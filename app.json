@@ -4,6 +4,9 @@
     "slug": "freedomscan",
     "scheme": "freedomscan",
     "version": "0.1.0",
+    "platforms": [
+      "ios"
+    ],
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#000000",
@@ -19,20 +22,6 @@
         "LSSupportsOpeningDocumentsInPlace": true,
         "CFBundleAllowMixedLocalizations": true
       }
-    },
-    "android": {
-      "package": "app.freedomscan",
-      "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.USE_BIOMETRIC",
-        "android.permission.USE_FINGERPRINT",
-        "android.permission.POST_NOTIFICATIONS"
-      ],
-      "blockedPermissions": [
-        "android.permission.RECORD_AUDIO",
-        "android.permission.ACCESS_FINE_LOCATION",
-        "android.permission.ACCESS_COARSE_LOCATION"
-      ]
     },
     "locales": {
       "zh-Hant": "./locales/zh-Hant.json",

@@ -1,9 +1,9 @@
 {
-  "name": "@freedomscan/mobile",
+  "name": "@freedomscan/ios",
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
-  "description": "Freedomscan / 自由掃描 for iOS and Android (Expo SDK 58, expo-router).",
+  "description": "Freedomscan / 自由掃描 for iOS (Expo SDK 58, expo-router).",
   "main": "expo-router/entry",
   "packageManager": "pnpm@12.18.0",
   "engines": {
@@ -12,10 +12,9 @@
   "scripts": {
     "start": "expo start",
     "ios": "expo run:ios",
-    "android": "expo run:android",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p test/tsconfig.json --noEmit",
     "test": "vitest run --maxWorkers=2",
-    "build": "expo export --platform ios --platform android --output-dir dist"
+    "build": "expo export --platform ios --output-dir dist"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.19",
