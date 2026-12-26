@@ -1,0 +1,113 @@
+/** Which icon and colour stands for a capture mode or a document type. */
+import type { CaptureMode, DocumentType } from "@freedomscan/schema";
+import type { HueName } from "@freedomscan/ui/tokens";
+import type { IconName } from "./icons.tsx";
+
+const MODE: Record<CaptureMode, IconName> = {
+  document: "doc",
+  id_card: "idCard",
+  passport: "passport",
+  customs: "customs",
+  id_photo: "idPhoto",
+  receipt: "receipt",
+  invoice: "bill",
+  bill: "card",
+  business_card: "businessCard",
+  book: "book",
+  exam_paper: "exam",
+  mistake: "mistakeBook",
+  whiteboard: "whiteboard",
+  handwritten_notes: "handwriting",
+  form: "form",
+  contract: "sign",
+  warranty: "warranty",
+  insurance_card: "insurance",
+  tax_form: "tax",
+  certificate: "certificate",
+  medical_record: "medical",
+  old_photo: "photo",
+  kids_art: "palette",
+};
+export const modeIcon = (m: CaptureMode): IconName => MODE[m];
+
+/** Like the tool or the kind of document that comes out of it. */
+const MODE_HUE: Record<CaptureMode, HueName> = {
+  document: "cobalt",
+  id_card: "teal",
+  passport: "teal",
+  customs: "sky",
+  id_photo: "sky",
+  receipt: "emerald",
+  invoice: "coral",
+  bill: "amber",
+  business_card: "violet",
+  book: "amber",
+  exam_paper: "coral",
+  mistake: "amber",
+  whiteboard: "sky",
+  handwritten_notes: "violet",
+  form: "teal",
+  contract: "cobalt",
+  warranty: "sky",
+  insurance_card: "teal",
+  tax_form: "violet",
+  certificate: "amber",
+  medical_record: "pink",
+  old_photo: "pink",
+  kids_art: "coral",
+};
+export const modeHue = (m: CaptureMode): HueName => MODE_HUE[m];
+
+const TYPE: Record<DocumentType, IconName> = {
+  id_card: "idCard",
+  passport: "passport",
+  drivers_license: "car",
+  id_photo: "idPhoto",
+  receipt: "receipt",
+  invoice: "bill",
+  bill: "card",
+  bank_statement: "bank",
+  pay_stub: "money",
+  tax_form: "tax",
+  contract: "sign",
+  lease: "key",
+  insurance_policy: "shield",
+  insurance_card: "insurance",
+  warranty: "warranty",
+  medical_record: "medical",
+  certificate: "certificate",
+  business_card: "businessCard",
+  exam_paper: "exam",
+  mistake: "mistakeBook",
+  notes: "note",
+  form: "form",
+  other: "doc",
+};
+export const docTypeIcon = (t: DocumentType): IconName => TYPE[t];
+
+const TYPE_HUE: Record<DocumentType, HueName> = {
+  id_card: "teal",
+  passport: "teal",
+  drivers_license: "teal",
+  id_photo: "sky",
+  receipt: "emerald",
+  invoice: "coral",
+  bill: "amber",
+  bank_statement: "cobalt",
+  pay_stub: "emerald",
+  tax_form: "violet",
+  contract: "cobalt",
+  lease: "amber",
+  insurance_policy: "sky",
+  insurance_card: "teal",
+  warranty: "sky",
+  medical_record: "pink",
+  certificate: "amber",
+  business_card: "violet",
+  exam_paper: "coral",
+  mistake: "amber",
+  notes: "violet",
+  form: "teal",
+  other: "ink",
+};
+export const docTypeHue = (t: DocumentType): HueName => TYPE_HUE[t];
