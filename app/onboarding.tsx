@@ -1,211 +1,473 @@
-/** First run (§8.1, §13.1, §13.2, §13.16). Driven by the pure state machine in src/lib/onboarding.ts. */
-import type { StorageProviderInfo } from "@freedomscan/regions";
+/**
+ * First run (§8.1, §13.1, §13.2, §13.16), driven by the pure state machine in src/lib/onboarding.ts:
+ * what the app does (shown, not told), what for, where files live, the camera. Every question can be
+ * skipped, and allowing the camera leads straight to the first scan.
+ */
+import { sceneAspect, type SceneArt } from "@freedomscan/ui/art/native";
+import type { HueName } from "@freedomscan/ui/tokens";
 import { UseCase, type StorageKind } from "@freedomscan/schema";
 import { useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { Linking, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { canGoBack } from "../src/lib/onboarding.ts";
-import { storageNeedsAccount, storageOptions } from "../src/lib/region.ts";
-import { openSystemSettings, platform } from "../src/native/platform.ts";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ScrollView, useWindowDimensions, View } from "react-native";
+import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight, ReduceMotion } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { canGoBack, visibleSteps, type OnboardingStep } from "../src/lib/onboarding.ts";
+import { backupOptions } from "../src/lib/region.ts";
+import { canMirror } from "../src/native/mirror.ts";
+import { openSystemSettings } from "../src/native/platform.ts";
 import { useApp } from "../src/state/app.tsx";
-import { Icon } from "../src/ui/icons.tsx";
-import { Banner, Button, Card, Screen, Sheet, Txt } from "../src/ui/kit.tsx";
-import { useTheme } from "../src/ui/theme.ts";
+import { HueTile, Panel, Scene, useHue } from "../src/ui/art.tsx";
+import { Icon, type IconName } from "../src/ui/icons.tsx";
+import { Banner, BottomBar, Button, IconButton, TextLink, Txt } from "../src/ui/kit.tsx";
+import { useReducedMotion } from "../src/ui/motion.ts";
+import { openCamera } from "../src/ui/navigate.ts";
+import { ScanDemo } from "../src/ui/onboarding/scan-demo.tsx";
+import { BrandTile } from "../src/ui/paper.tsx";
+import { Press } from "../src/ui/press.tsx";
+import { MirrorRow } from "../src/ui/mirror-row.tsx";
+import { SettingRow, SettingsPanel } from "../src/ui/setting-row.tsx";
+import { PLACE } from "../src/ui/storage-place.ts";
+import { pageInset, radius, useTheme } from "../src/ui/theme.ts";
+import { useBack } from "../src/ui/use-back.ts";
+
+/** Long texts and cards stay readable on a tablet. */
+const MAX_WIDTH = 560;
 
 export default function Onboarding() {
+  const { settings, onboard } = useApp();
+  const { c } = useTheme();
+  const reduced = useReducedMotion();
+  const o = settings.onboarding;
+  /** A button that knows where to go next does it itself. */
+  const leaving = useRef(false);
+  useEffect(() => {
+    if (o.step === "done" && !leaving.current) router.replace("/(tabs)");
+  }, [o.step]);
+  useBack(canGoBack(o) ? () => onboard({ type: "BACK" }) : null);
+
+  const steps = visibleSteps(o);
+  const index = steps.indexOf(o.step);
+  const before = useRef(index);
+  const forward = index >= before.current;
+  useEffect(() => {
+    before.current = index;
+  }, [index]);
+  // A fade is what remains with reduced motion; left to the system's setting it would not run at all.
+  const enter = reduced ? FadeIn.duration(160).reduceMotion(ReduceMotion.Never) : (forward ? FadeInRight : FadeInLeft).duration(260);
+
+  /** Ends the first run with something better than an empty home screen on top of it. */
+  const finishWith = (path: string) => {
+    leaving.current = true;
+    onboard({ type: o.step === "camera" ? "SKIP_CAMERA" : "SKIP_FIRST_SCAN" });
+    router.replace("/(tabs)");
+    router.push(path as never);
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {o.step === "welcome" ? (
+        <Welcome />
+      ) : (
+        <Animated.View key={o.step} entering={enter} style={{ flex: 1 }}>
+          {o.step === "consent" ? <Consent /> : null}
+          {o.step === "uses" ? <Uses /> : null}
+          {o.step === "storage" ? <Storage /> : null}
+          {o.step === "camera" ? <CameraStep onPhoto={() => finishWith("/import?from=photos")} /> : null}
+          {o.step === "firstScan" ? <FirstScan onPhoto={() => finishWith("/import?from=photos")} /> : null}
+        </Animated.View>
+      )}
+    </View>
+  );
+}
+
+/** Back, how far along, and the way around this question. */
+function TopBar({ skip }: { skip?: { label: string; hint?: string; onPress: () => void } }) {
   const { settings, onboard, t } = useApp();
   const { c } = useTheme();
+  const insets = useSafeAreaInsets();
   const o = settings.onboarding;
-
-  useEffect(() => {
-    if (o.step === "done") router.replace("/(tabs)");
-  }, [o.step]);
-
+  const asked: OnboardingStep[] = visibleSteps(o).filter((s) => s === "uses" || s === "storage" || s === "camera");
+  const at = o.step === "firstScan" ? asked.length : asked.indexOf(o.step);
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: c.bg }}>
-      {canGoBack(o) ? (
-        <View style={{ paddingHorizontal: 8 }}>
-          <Button kind="text" title={`‹ ${t("common.back")}`} onPress={() => onboard({ type: "BACK" })} style={{ alignSelf: "flex-start" }} />
+    <View style={{ paddingTop: insets.top, paddingHorizontal: 8 }}>
+      <View style={{ height: 54, flexDirection: "row", alignItems: "center" }}>
+        <View style={{ minWidth: 92, alignItems: "flex-start" }}>{canGoBack(o) ? <IconButton icon="back" label={t("common.back")} size={44} onPress={() => onboard({ type: "BACK" })} /> : null}</View>
+        <View style={{ flex: 1, flexDirection: "row", justifyContent: "center", gap: 6 }} accessible={at >= 0} accessibilityLabel={at >= 0 ? t("common.pageOf", { page: Math.min(at + 1, asked.length), total: asked.length }) : undefined}>
+          {at >= 0 ? asked.map((s, i) => <View key={s} style={{ width: 26, height: 5, borderRadius: 2.5, backgroundColor: i <= at ? c.primary : c.borderStrong }} />) : null}
         </View>
-      ) : null}
-      {o.step === "consent" ? <Consent /> : null}
-      {o.step === "welcome" ? <Welcome /> : null}
-      {o.step === "uses" ? <Uses /> : null}
-      {o.step === "storage" ? <Storage /> : null}
-      {o.step === "camera" ? <CameraStep /> : null}
-      {o.step === "firstScan" ? <FirstScan /> : null}
-    </SafeAreaView>
+        <View style={{ minWidth: 92, alignItems: "flex-end", paddingRight: 8 }}>{skip ? <TextLink label={skip.label} accessibilityHint={skip.hint} color={c.textSecondary} onPress={skip.onPress} /> : null}</View>
+      </View>
+    </View>
   );
 }
 
-function Consent() {
-  const { t, onboard, profile } = useApp();
+/** A question: bar, big title, choices, and the answer's button at the bottom. */
+function Step({ title, body, children, actions, skip, centered, first }: { title: string; body?: string; children: ReactNode; actions: ReactNode; skip?: { label: string; hint?: string; onPress: () => void }; /** One picture instead of a list: in the middle of the room there is. */ centered?: boolean; /** The very first screen: whose it is, instead of a bar with nothing in it. */ first?: boolean }) {
   const { c } = useTheme();
-  const at = () => new Date().toISOString();
+  const insets = useSafeAreaInsets();
   return (
-    <Screen>
-      <Txt v="title">{t("consent.title")}</Txt>
-      <Txt>{t("consent.intro")}</Txt>
-      {(["consent.camera", "consent.photos", "consent.sensitive"] as const).map((k) => (
-        <Txt key={k} v="secondary" color={c.textSecondary}>
-          {`· ${t(k)}`}
-        </Txt>
-      ))}
-      <View style={{ flexDirection: "row", gap: 16 }}>
-        <Button kind="text" title={`《${t("consent.userAgreement")}》`} onPress={() => void Linking.openURL(profile.legal.termsUrl)} />
-        <Button kind="text" title={`《${t("consent.privacyPolicy")}》`} onPress={() => void Linking.openURL(profile.legal.privacyPolicyUrl)} />
-      </View>
-      <Txt v="footnote" color={c.textSecondary}>
-        {t("consent.basicMode")}
-      </Txt>
-      {/* Agree and disagree are equally prominent (§12.6). */}
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Button kind="secondary" style={{ flex: 1 }} title={t("consent.disagree")} onPress={() => onboard({ type: "DISAGREE", at: at() })} />
-        <Button kind="secondary" style={{ flex: 1 }} title={t("consent.agree")} onPress={() => onboard({ type: "AGREE", at: at() })} />
-      </View>
-    </Screen>
+    <>
+      {first ? <View style={{ height: insets.top }} /> : <TopBar skip={skip} />}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: pageInset, paddingTop: first ? 36 : 14, paddingBottom: 24, gap: 14, flexGrow: 1, width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center" }}>
+        {first ? (
+          <View style={{ marginBottom: 10 }}>
+            <BrandTile size={56} />
+          </View>
+        ) : null}
+        <View style={{ gap: 6, marginBottom: 8 }}>
+          <Txt v="largeTitle" header>
+            {title}
+          </Txt>
+          {body ? (
+            <Txt v="callout" color={c.textSecondary} room={18}>
+              {body}
+            </Txt>
+          ) : null}
+        </View>
+        {centered ? <View style={{ flexGrow: 1, justifyContent: "center", gap: 14, paddingBottom: 24 }}>{children}</View> : children}
+      </ScrollView>
+      <BottomBar style={{ width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", paddingHorizontal: pageInset }}>{actions}</BottomBar>
+    </>
   );
 }
+
+const PROMISES: readonly { key: string; icon: IconName; hue: HueName }[] = [
+  { key: "onboarding.promise.free", icon: "heart", hue: "coral" },
+  { key: "onboarding.promise.yourPlace", icon: "folder", hue: "cobalt" },
+  { key: "onboarding.promise.aiConsent", icon: "shield", hue: "emerald" },
+];
 
 function Welcome() {
   const { t, onboard } = useApp();
-  const { c } = useTheme();
+  const { c, shadow } = useTheme();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const LAP = 30;
+  // The picture takes what the promises and the button leave, within its own shape. How much they need depends on the
+  // size of the type and the language, so it is measured; until then it is a guess.
+  const [room, setRoom] = useState(height - insets.bottom - 92);
+  const [words, setWords] = useState(202);
+  const art = Math.round(Math.max(290, Math.min(room - words - 36 + LAP, width * 1.42, 680)));
+  const rise = (i: number) => (reduced ? undefined : FadeInDown.delay(120 + i * 70).duration(360));
   return (
-    <Screen style={{ paddingTop: 48 }}>
-      <Txt v="largeTitle">{t("app.name")}</Txt>
-      {(["onboarding.promise.free", "onboarding.promise.yourPlace", "onboarding.promise.aiConsent"] as const).map((k) => (
-        <View key={k} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-          <Icon name="check" size={22} color={c.success} />
-          <Txt style={{ flex: 1 }}>{t(k)}</Txt>
+    <>
+      <StatusBar style="light" />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} bounces={false} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
+        <ScanDemo width={width} height={art} top={insets.top} bottom={LAP} />
+        <View style={{ flexGrow: 1, marginTop: -LAP, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, boxShadow: shadow.lg, paddingHorizontal: pageInset + 4, paddingTop: 24, paddingBottom: 12 }}>
+          <View onLayout={(e) => setWords(e.nativeEvent.layout.height)} style={{ width: "100%", maxWidth: MAX_WIDTH - 60, alignSelf: "center", gap: 20 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+              <BrandTile size={52} />
+              <View style={{ flex: 1, gap: 1 }}>
+                <Txt v="largeTitle" header style={{ fontSize: 27, lineHeight: 36 }}>
+                  {t("app.name")}
+                </Txt>
+                <Txt v="footnote" color={c.textSecondary}>
+                  {t("ob.noAccount")}
+                </Txt>
+              </View>
+            </View>
+            <View style={{ gap: 13 }}>
+              {PROMISES.map((p, i) => (
+                <Animated.View key={p.key} entering={rise(i)} style={{ flexDirection: "row", gap: 13, alignItems: "center" }}>
+                  <HueTile icon={p.icon} hue={p.hue} size={34} />
+                  <Txt v="callout" style={{ flex: 1 }}>
+                    {t(p.key)}
+                  </Txt>
+                </Animated.View>
+              ))}
+            </View>
+          </View>
         </View>
-      ))}
-      <Button title={t("common.start")} onPress={() => onboard({ type: "START" })} />
-      <Txt v="footnote" color={c.textSecondary} center>
-        {t("onboarding.noAccountNeeded")}
-      </Txt>
-    </Screen>
+      </ScrollView>
+      <BottomBar style={{ width: "100%", maxWidth: MAX_WIDTH, alignSelf: "center", paddingHorizontal: pageInset }}>
+        <Button kind="hero" title={t("common.start")} onPress={() => onboard({ type: "START" })} />
+      </BottomBar>
+    </>
   );
 }
+
+const USE_ART: Record<UseCase, { scene: SceneArt; hue: HueName; h: number }> = {
+  study: { scene: "grade", hue: "amber", h: 104 },
+  work: { scene: "sign", hue: "cobalt", h: 108 },
+  household: { scene: "receipt", hue: "emerald", h: 108 },
+  applications: { scene: "id_card", hue: "teal", h: 108 },
+};
 
 function Uses() {
   const { t, onboard, settings } = useApp();
-  const { c } = useTheme();
+  const { width } = useWindowDimensions();
   const selected = settings.onboarding.uses;
+  const col = (Math.min(width, MAX_WIDTH) - pageInset * 2 - 12) / 2;
   return (
-    <Screen>
-      <Txt v="title">{t("onboarding.useQuestion")}</Txt>
-      <Txt v="secondary" color={c.textSecondary}>
-        {t("onboarding.useQuestion.hint")}
-      </Txt>
-      {UseCase.options.map((u) => (
-        <Card key={u} selected={selected.includes(u)} onPress={() => onboard({ type: "TOGGLE_USE", use: u })} accessibilityLabel={t(`use.${u}`)}>
-          <Txt v="headline">{t(`use.${u}`)}</Txt>
-          <Txt v="footnote" color={c.textSecondary}>
-            {t(`use.${u}.desc`)}
-          </Txt>
-        </Card>
-      ))}
-      <Txt v="footnote" color={c.textSecondary}>
-        {t("onboarding.useSkipHint")}
-      </Txt>
-      <View style={{ flexDirection: "row", gap: 12 }}>
-        <Button kind="secondary" style={{ flex: 1 }} title={t("common.skip")} onPress={() => onboard({ type: "SKIP_USES" })} />
-        <Button style={{ flex: 1 }} title={t("common.next")} disabled={selected.length === 0} onPress={() => onboard({ type: "CONFIRM_USES" })} />
+    <Step
+      title={t("onboarding.useQuestion")}
+      body={t("ob.uses.d")}
+      skip={{ label: t("common.skip"), hint: t("onboarding.useSkipHint"), onPress: () => onboard({ type: "SKIP_USES" }) }}
+      actions={<Button title={t("common.next")} disabled={selected.length === 0} onPress={() => onboard({ type: "CONFIRM_USES" })} />}
+    >
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+        {UseCase.options.map((u) => (
+          <UseCard key={u} use={u} width={col} on={selected.includes(u)} onPress={() => onboard({ type: "TOGGLE_USE", use: u })} />
+        ))}
       </View>
-    </Screen>
+    </Step>
   );
 }
 
-export function StorageCard({ info, selected, onPress }: { info: StorageProviderInfo; selected: boolean; onPress: () => void }) {
+function UseCard({ use, width, on, onPress }: { use: UseCase; width: number; on: boolean; onPress: () => void }) {
   const { t } = useApp();
-  const { c } = useTheme();
-  const avail = (v: string) => t(`storage.availability.${v}`);
-  const bestFor = info.kind === "device" ? "device" : info.kind === "freedomscan_cloud" ? "cloud" : info.kind === "webdav" ? "nas" : info.advanced ? "technical" : "drive";
+  const { c, shadow } = useTheme();
+  const art = USE_ART[use];
+  const tone = useHue(art.hue);
+  const name = t(`use.${use}`);
   return (
-    <Card selected={selected} onPress={onPress} accessibilityLabel={t(`storage.${info.kind}`)}>
-      <Txt v="headline">{t(`storage.${info.kind}`)}</Txt>
-      <Txt v="footnote" color={c.textSecondary}>
-        {`${t(info.visibilityKey)} · ${t("storage.web")} ${avail(info.web)} · ${t("storage.remoteAi")} ${avail(info.remoteAi)}`}
-      </Txt>
-      <Txt v="footnote" color={c.textSecondary}>
-        {t(`storage.bestFor.${bestFor}`)}
-        {info.appleOnly ? ` · ${t("storage.appleOnly")}` : ""}
-      </Txt>
-    </Card>
+    <Press
+      accessibilityRole="checkbox"
+      accessibilityLabel={`${name}, ${t(`use.${use}.desc`)}`}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={{ width, borderRadius: radius.card, overflow: "hidden", backgroundColor: c.surface, boxShadow: on ? `0 0 0 2.5px ${c.primary}, ${shadow.md}` : shadow.sm }}
+    >
+      <View style={{ height: 116, overflow: "hidden", alignItems: "center", justifyContent: "flex-end", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+        <Scene name={art.scene} width={art.h * sceneAspect[art.scene]} />
+      </View>
+      <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 14, gap: 3, flexGrow: 1 }}>
+        <Txt v="headline">{name}</Txt>
+        <Txt v="footnote" color={c.textSecondary}>
+          {t(`use.${use}.desc`)}
+        </Txt>
+      </View>
+      <View style={{ position: "absolute", top: 10, right: 10 }}>
+        <Tick on={on} />
+      </View>
+    </Press>
   );
 }
+
+/** Round check mark on a picture. */
+function Tick({ on }: { on: boolean }) {
+  const { c, scheme } = useTheme();
+  return (
+    <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : scheme === "dark" ? "rgba(10,12,18,0.45)" : "rgba(255,255,255,0.8)", borderWidth: on ? 0 : 1.5, borderColor: c.borderControl }}>
+      {on ? <Icon name="check" size={18} color={c.onPrimary} /> : null}
+    </View>
+  );
+}
+
+type Place = "device" | "own";
 
 function Storage() {
-  const { t, onboard, profile } = useApp();
+  const { t, i18n, onboard, profile, settings } = useApp();
   const { c } = useTheme();
-  const [choice, setChoice] = useState<StorageKind | null>(null); // nothing preselected (decision #3)
-  const [help, setHelp] = useState(false);
-  const [advanced, setAdvanced] = useState(false);
-  const groups = storageOptions(profile, platform);
-  const chosen = [...groups.main, ...groups.advanced].find((s) => s.kind === choice);
+  const reduced = useReducedMotion();
+  const connected = settings.sync?.kind ?? null;
+  // Nothing is preselected (decision #3), except what was just connected.
+  const [choice, setChoice] = useState<Place | null>(connected ? "own" : null);
+  const places = backupOptions(profile);
+  const ready = choice === "device" || (choice === "own" && connected !== null);
+  const next = () => {
+    const kind: StorageKind = choice === "own" && connected ? connected : "device";
+    onboard({ type: "CHOOSE_STORAGE", kind });
+  };
   return (
-    <Screen>
-      <Txt v="title">{t("storage.title")}</Txt>
-      <Txt v="secondary" color={c.textSecondary}>
-        {t("storage.subtitle")}
-      </Txt>
-      {groups.main.map((s) => (
-        <StorageCard key={s.kind} info={s} selected={choice === s.kind} onPress={() => setChoice(s.kind)} />
-      ))}
-      {groups.advanced.length > 0 ? (
-        <Button kind="text" title={`${t("storage.advanced")} ${advanced ? "▴" : "▾"}`} onPress={() => setAdvanced(!advanced)} style={{ alignSelf: "flex-start" }} />
-      ) : null}
-      {advanced ? groups.advanced.map((s) => <StorageCard key={s.kind} info={s} selected={choice === s.kind} onPress={() => setChoice(s.kind)} />) : null}
-      {chosen && storageNeedsAccount(profile, chosen.kind) ? <Banner text={t("m.ob.storage.needsAccount", { name: t(`storage.${chosen.kind}`) })} /> : null}
-      <Button title={t("m.common.continue")} disabled={!choice} onPress={() => choice && onboard({ type: "CHOOSE_STORAGE", kind: choice })} />
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <Button kind="text" title={`${t("storage.help.title")} ›`} onPress={() => setHelp(true)} />
-        <Button kind="text" title={t("storage.chooseLater")} onPress={() => onboard({ type: "STORAGE_LATER" })} accessibilityHint={t("storage.chooseLater.desc")} />
-      </View>
-      <Sheet visible={help} onClose={() => setHelp(false)} title={t("storage.help.title")}>
-        {(["storage.help.existingDrive", "storage.help.thisPhoneOnly", "storage.help.easiest"] as const).map((k) => (
-          <Txt key={k}>{`· ${t(k)}`}</Txt>
-        ))}
-      </Sheet>
-    </Screen>
-  );
-}
-
-function CameraStep() {
-  const { t, onboard, settings } = useApp();
-  const { c } = useTheme();
-  const [perm, request] = useCameraPermissions();
-  const denied = settings.onboarding.camera === "denied" || (perm ? !perm.granted && !perm.canAskAgain : false);
-  return (
-    <Screen style={{ paddingTop: 48 }}>
-      <Icon name="scan" size={48} color={c.primary} />
-      <Txt v="title">{t("onboarding.camera.title")}</Txt>
-      <Txt color={c.textSecondary}>{t("onboarding.camera.reason")}</Txt>
-      {denied ? <Banner kind="warning" text={t("m.ob.camera.denied")} action={{ label: t("m.common.openSettings"), onPress: openSystemSettings }} /> : null}
-      <Button
-        title={t("m.ob.camera.allow")}
-        onPress={async () => {
-          const r = await request();
-          onboard({ type: "CAMERA_RESULT", granted: r.granted });
-        }}
+    <Step
+      title={t("ob.st.title")}
+      body={t("ob.st.d")}
+      skip={{ label: t("storage.chooseLater"), hint: t("storage.chooseLater.desc"), onPress: () => onboard({ type: "STORAGE_LATER" }) }}
+      actions={<Button title={t("m.common.continue")} disabled={!ready} onPress={next} />}
+    >
+      <PlaceCard
+        scene="device"
+        hue="cobalt"
+        title={t("ob.st.device")}
+        facts={[
+          { icon: "check", text: t("ob.st.device.1") },
+          { icon: "info", text: t("ob.st.device.2") },
+        ]}
+        on={choice === "device"}
+        onPress={() => setChoice("device")}
       />
-      <Button kind="text" title={t("m.common.notNow")} onPress={() => onboard({ type: "SKIP_CAMERA" })} />
-    </Screen>
+      {places.length > 0 ? (
+        <PlaceCard
+          scene="backup"
+          hue="sky"
+          title={t("ob.st.own")}
+          facts={[
+            { icon: "check", text: t("ob.st.own.1") },
+            { icon: "info", text: t(places.some((p) => p.kind === "jianguoyun") ? "ob.st.own.2.cn" : "ob.st.own.2") },
+          ]}
+          on={choice === "own"}
+          onPress={() => setChoice("own")}
+        />
+      ) : null}
+      {choice === "own" ? (
+        <Animated.View entering={reduced ? undefined : FadeInDown.duration(220)} style={{ gap: 8 }}>
+          {connected ? (
+            <Panel style={{ flexDirection: "row", alignItems: "center", gap: 12, padding: 14 }}>
+              <Icon name="checkCircle" size={24} color={c.success} />
+              <Txt v="callout" weight="600" style={{ flex: 1 }}>
+                {t("ob.st.connected", { name: i18n.storage(connected) })}
+              </Txt>
+            </Panel>
+          ) : (
+            <SettingsPanel title={t("ob.st.which")}>
+              {places.map((p) => (
+                <SettingRow key={p.kind} icon={PLACE[p.kind]?.icon ?? "cloud"} hue={PLACE[p.kind]?.hue ?? "sky"} label={t(`storage.${p.kind}`)} desc={t(`st.place.${p.kind}`)} onPress={() => router.push({ pathname: "/me/connect", params: { kind: p.kind } })} />
+              ))}
+            </SettingsPanel>
+          )}
+        </Animated.View>
+      ) : null}
+      {canMirror && choice ? (
+        <Animated.View entering={reduced ? undefined : FadeInDown.duration(220)}>
+          <SettingsPanel>
+            <MirrorRow />
+          </SettingsPanel>
+        </Animated.View>
+      ) : null}
+    </Step>
   );
 }
 
-function FirstScan() {
+/** One answer to "where": picture, name, what speaks for it and what to keep in mind. */
+function PlaceCard({ scene, hue, title, facts, on, onPress }: { scene: SceneArt; hue: HueName; title: string; facts: { icon: IconName; text: string }[]; on: boolean; onPress: () => void }) {
+  const { c, shadow } = useTheme();
+  const tone = useHue(hue);
+  return (
+    <Press
+      accessibilityRole="radio"
+      accessibilityLabel={[title, ...facts.map((f) => f.text)].join(", ")}
+      accessibilityState={{ checked: on }}
+      onPress={onPress}
+      style={{ borderRadius: radius.card, overflow: "hidden", flexDirection: "row", backgroundColor: c.surface, boxShadow: on ? `0 0 0 2.5px ${c.primary}, ${shadow.md}` : shadow.sm }}
+    >
+      <View style={{ width: 116, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+        <Scene name={scene} width={scene === "backup" ? 158 : 186} />
+      </View>
+      <View style={{ flex: 1, paddingVertical: 16, paddingLeft: 14, paddingRight: 14, gap: 7, justifyContent: "center", minHeight: 124 }}>
+        <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
+          <Txt v="headline" style={{ flex: 1 }}>
+            {title}
+          </Txt>
+          <Tick on={on} />
+        </View>
+        {facts.map((f) => (
+          <View key={f.text} style={{ flexDirection: "row", gap: 6 }}>
+            <View style={{ paddingTop: 2 }}>
+              <Icon name={f.icon} size={16} color={f.icon === "check" ? c.success : c.textTertiary} />
+            </View>
+            <Txt v="footnote" color={c.textSecondary} style={{ flex: 1 }}>
+              {f.text}
+            </Txt>
+          </View>
+        ))}
+      </View>
+    </Press>
+  );
+}
+
+/** Before and after, on a card that takes the width. */
+function BeforeAfter() {
+  const { width } = useWindowDimensions();
+  const tone = useHue("cobalt");
+  const w = Math.min(width, MAX_WIDTH) - pageInset * 2;
+  return (
+    <View style={{ borderRadius: radius.card, overflow: "hidden", alignItems: "center", paddingVertical: 44, backgroundColor: tone.tint, backgroundImage: tone.css }}>
+      <Scene name="hero" width={Math.min(w - 24, 400)} />
+    </View>
+  );
+}
+
+function CameraStep({ onPhoto }: { onPhoto: () => void }) {
+  const { t, onboard, settings, useProfile } = useApp();
+  const [perm, request] = useCameraPermissions();
+  const granted = perm?.granted === true;
+  const denied = !granted && (settings.onboarding.camera === "denied" || (perm ? !perm.canAskAgain : false));
+  const allow = async () => {
+    const ok = granted || (await request()).granted;
+    onboard({ type: "CAMERA_RESULT", granted: ok });
+    if (ok) openCamera(useProfile.cameraDefaultMode);
+  };
+  return (
+    <Step
+      centered
+      title={t("ob.cam.title")}
+      body={t("ob.cam.d")}
+      skip={{ label: t("common.skip"), onPress: () => onboard({ type: "SKIP_CAMERA" }) }}
+      actions={
+        <>
+          <Button kind="hero" title={t(granted ? "m.ob.firstScan.go" : "m.ob.camera.allow")} icon="camera" onPress={() => void allow()} />
+          <Button kind="ghost" title={t("ob.cam.photo")} icon="photos" onPress={onPhoto} />
+        </>
+      }
+    >
+      <BeforeAfter />
+      {denied ? <Banner kind="warning" text={t("m.ob.camera.denied")} action={{ label: t("m.common.openSettings"), onPress: openSystemSettings }} /> : null}
+    </Step>
+  );
+}
+
+/** Seen only by someone who came back from the camera without a scan. */
+function FirstScan({ onPhoto }: { onPhoto: () => void }) {
   const { t, onboard, useProfile, i18n } = useApp();
-  const { c } = useTheme();
   const mode = useProfile.cameraDefaultMode;
   return (
-    <Screen style={{ paddingTop: 48 }}>
-      <Txt v="title">{t("m.ob.firstScan.title")}</Txt>
-      <Txt color={c.textSecondary}>{t("m.ob.firstScan.body", { mode: i18n.mode(mode) })}</Txt>
-      <Button title={t("m.ob.firstScan.go")} icon="scan" onPress={() => router.push({ pathname: "/camera", params: { mode } })} />
-      <Button kind="text" title={t("m.ob.firstScan.skip")} onPress={() => onboard({ type: "SKIP_FIRST_SCAN" })} />
-    </Screen>
+    <Step
+      centered
+      title={t("ob.first.title")}
+      body={t("ob.first.d", { mode: i18n.mode(mode) })}
+      skip={{ label: t("common.skip"), onPress: () => onboard({ type: "SKIP_FIRST_SCAN" }) }}
+      actions={
+        <>
+          <Button kind="hero" title={t("m.ob.firstScan.go")} icon="camera" onPress={() => openCamera(mode)} />
+          <Button kind="ghost" title={t("ob.cam.photo")} icon="photos" onPress={onPhoto} />
+        </>
+      }
+    >
+      <BeforeAfter />
+    </Step>
+  );
+}
+
+const CONSENT: readonly { key: string; icon: IconName; hue: HueName }[] = [
+  { key: "camera", icon: "camera", hue: "cobalt" },
+  { key: "photos", icon: "photos", hue: "pink" },
+  { key: "sensitive", icon: "lock", hue: "emerald" },
+];
+
+/** China edition, before anything else. Agree and disagree are equally prominent (§12.6). */
+function Consent() {
+  const { t, onboard } = useApp();
+  const { c } = useTheme();
+  const at = () => new Date().toISOString();
+  return (
+    <Step
+      first
+      title={t("consent.title")}
+      body={t("consent.intro")}
+      actions={
+        <>
+          <Txt v="footnote" center color={c.textSecondary} style={{ marginBottom: 2 }}>
+            {t("ob.consent.basic")}
+          </Txt>
+          <Button kind="secondary" title={t("consent.agree")} onPress={() => onboard({ type: "AGREE", at: at() })} />
+          <Button kind="secondary" title={t("consent.disagree")} onPress={() => onboard({ type: "DISAGREE", at: at() })} />
+        </>
+      }
+    >
+      <SettingsPanel>
+        {CONSENT.map((x) => (
+          <SettingRow key={x.key} icon={x.icon} hue={x.hue} label={t(`ob.consent.${x.key}`)} desc={t(`ob.consent.${x.key}.d`)} />
+        ))}
+      </SettingsPanel>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 6, paddingHorizontal: 4 }}>
+        <TextLink label={t("ob.consent.doc", { name: t("lg.terms") })} onPress={() => router.push("/legal?doc=terms" as never)} />
+        <TextLink label={t("ob.consent.doc", { name: t("lg.privacy") })} onPress={() => router.push("/legal?doc=privacy" as never)} />
+      </View>
+    </Step>
   );
 }

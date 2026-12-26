@@ -1,233 +1,189 @@
-/** Document page (§8.8.2): pages, share/print/Photos/trash, info panel (type, fields, tags, folder, reminders, versions, text). */
-import { DocumentType, TRASH_RETENTION_DAYS, type VersionInfo } from "@freedomscan/schema";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { Alert, Image, ScrollView, TextInput, useWindowDimensions, View } from "react-native";
-import {
-  moveDocument,
-  moveToTrash,
-  pdfPathOf,
-  readVersionHistory,
-  renameDocument,
-  restoreFromTrash,
-  updateDocumentMeta,
-} from "../../src/lib/library/documents.ts";
-import { pagePreviewPath } from "../../src/lib/library/files.ts";
-import type { DocumentRecord, FolderRecord, ReminderRecord } from "../../src/lib/library/types.ts";
-import { fieldRows, safeFileName, type Labels } from "../../src/lib/pipeline/document.ts";
-import { printImages, printPdf, saveToPhotos, shareFile } from "../../src/native/platform.ts";
-import { useApp, useSyncStatus } from "../../src/state/app.tsx";
-import { SyncBadge } from "../../src/ui/sync-badge.tsx";
-import { useLibraryQuery } from "../../src/state/hooks.ts";
-import { Badge, Banner, Button, Chip, ChipRow, EmptyState, Row, Screen, Section, Sheet, ToggleRow, Txt } from "../../src/ui/kit.tsx";
-import { radius, useTheme } from "../../src/ui/theme.ts";
-import { toast } from "../../src/ui/toast.tsx";
+/**
+ * A document: its pages one below the other as white paper, what was read on them at the top, and
+ * everything you can do with it at the bottom. Tap a page to look at it closely.
+ */
+import { Image } from "expo-image";
+import { router, useLocalSearchParams } from "expo-router";
+import { memo, useCallback, useEffect, useMemo, useState } from "react";
+import { FlatList, useWindowDimensions, View } from "react-native";
+import { docLineText } from "../../src/lib/doc-line.ts";
+import { renameDocument } from "../../src/lib/library/documents.ts";
+import { safeFileName } from "../../src/lib/pipeline/document.ts";
+import { suggestTools } from "../../src/lib/suggest.ts";
+import { useDocs, type PageState } from "../../src/native/docs.ts";
+import { organizer } from "../../src/native/organize.ts";
+import { prepareStage } from "../../src/native/stage.tsx";
+import { useApp } from "../../src/state/app.tsx";
+import { captureModeOf, useDocStatus, useDocument, usePageUri } from "../../src/state/docs.ts";
+import { AddPagesSheet } from "../../src/ui/add-pages.tsx";
+import { Dock, SuggestionRow } from "../../src/ui/dock.tsx";
+import { cameIn, ownDay } from "../../src/ui/doc-row.tsx";
+import { DocSummary } from "../../src/ui/doc-summary.tsx";
+import { TextSheet } from "../../src/ui/edit-sheets.tsx";
+import { LeftEditNotice } from "../../src/ui/editor/left.tsx";
+import { toastError } from "../../src/ui/errors.ts";
+import { Banner, EmptyState, IconButton, Txt } from "../../src/ui/kit.tsx";
+import { NavBar } from "../../src/ui/nav-bar.tsx";
+import { openToolOn } from "../../src/ui/navigate.ts";
+import { PaperLines } from "../../src/ui/paper.tsx";
+import { Press } from "../../src/ui/press.tsx";
+import { OwnScript } from "../../src/ui/read/script-offer.tsx";
+import { sheets } from "../../src/ui/sheet-store.ts";
+import { camera, onCamera, pageInset, radius, useTheme } from "../../src/ui/theme.ts";
 
-type SheetKind = null | "type" | "folder" | "rename" | "tag" | { field: string };
+const GAP = 14;
 
 export default function DocumentPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { t, i18n, library, deps, refresh, syncReminders, settings } = useApp();
-  const sync = useSyncStatus();
+  const { t, i18n, deps, refresh } = useApp();
   const { c } = useTheme();
-  const { width } = useWindowDimensions();
-  const [reveal, setReveal] = useState(false);
-  const [sheet, setSheet] = useState<SheetKind>(null);
-  const [text, setText] = useState("");
-  const [folders, setFolders] = useState<FolderRecord[]>([]);
-  const data = useLibraryQuery(
-    async () => {
-      if (!library) return null;
-      const doc = await library.repo.getDocument(id);
-      if (!doc) return { doc: null, versions: [] as VersionInfo[], reminders: [] as ReminderRecord[] };
-      const [versions, reminders] = await Promise.all([readVersionHistory(library.files, id), library.repo.listReminders()]);
-      return { doc, versions, reminders: reminders.filter((r) => r.documentId === id) };
-    },
-    [library, id],
-    null,
-  );
-  const doc = data?.doc;
-  if (!library || !deps || !data) return <Screen><Txt>{t("m.common.working")}</Txt></Screen>;
-  if (!doc) return <Screen><EmptyState title={t("error.notFound")} /></Screen>;
+  const { width, height } = useWindowDimensions();
+  const docs = useDocs();
+  const open = useDocument(id);
+  const status = useDocStatus(id);
+  const [current, setCurrent] = useState(0);
+  const [headerH, setHeaderH] = useState(0);
+  const [sheet, setSheet] = useState<null | "add" | "rename">(null);
 
-  const labels: Labels = { docType: (ty) => i18n.docType(ty), field: (k) => i18n.field(k, doc.type), date: (d) => i18n.date(d), money: (a, cur) => i18n.money(a, cur) };
-  const pageUris = Array.from({ length: doc.pages }, (_, i) => library.files.uri(pagePreviewPath(doc.id, i + 1)));
-  const pdfUri = library.files.uri(pdfPathOf(doc));
-  const ready = doc.fileStatus === "ready";
-  const run = async (fn: () => Promise<unknown>) => {
+  const pages = open?.state.pages ?? [];
+  const paperW = Math.min(width - pageInset * 2, 720);
+  const heights = useMemo(() => pages.map((p) => Math.round(paperW / (p.width / p.height || Math.SQRT1_2))), [pages, paperW]);
+  const suggested = useMemo(() => (open ? suggestTools(open.doc) : []), [open?.doc]);
+  const view = useCallback((key: string) => router.push(`/doc/${id}/view?page=${key}` as never), [id]);
+
+  // The editor is one tap away: its page is laid out ready.
+  useEffect(prepareStage, []);
+
+  if (open === undefined) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (open === null)
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <NavBar title="" />
+        <EmptyState icon="doc" title={t("dp.empty")} />
+      </View>
+    );
+
+  const { doc } = open;
+  const inView = Math.min(current, pages.length - 1);
+  const onScroll = (y: number, viewH: number) => {
+    // The page in the middle of the screen is the one the buttons work on.
+    const middle = y + viewH / 2 - headerH;
+    let top = 0;
+    let i = 0;
+    while (i < heights.length - 1 && top + (heights[i] as number) + GAP < middle) {
+      top += (heights[i] as number) + GAP;
+      i++;
+    }
+    if (i !== current) setCurrent(i);
+  };
+  const reading = status.reading > 0;
+  // The day stands under the name, so a name that begins with it gives its room to the words after it.
+  const line = docLineText(doc, "document_date");
+  const meta = reading
+    ? t("dp.reading", { count: status.reading })
+    : [doc.documentDate ? ownDay(i18n, doc.documentDate) : cameIn(i18n, doc.capturedAt), t("common.pages", { count: pages.length }), doc.sizeBytes ? i18n.bytes(doc.sizeBytes) : null].filter(Boolean).join(" · ");
+  const details = () => router.push(`/doc/${id}/info` as never);
+  const rename = async (title: string) => {
+    if (!deps) return;
     try {
-      await fn();
+      organizer.decided(id, { title: true });
+      await renameDocument(id, title, safeFileName(title), deps);
       refresh();
     } catch (e) {
-      toast(t("m.common.failed", { reason: e instanceof Error ? e.message : String(e) }));
+      toastError(t, e);
     }
   };
-  const confirmSensitive = (go: () => void) => {
-    if (doc.sensitivity !== "sensitive") return go();
-    Alert.alert(t("error.shareSensitive"), undefined, [
-      { text: t("common.cancel"), style: "cancel" },
-      { text: t("error.shareSensitive.shareAnyway"), onPress: go },
-    ]);
-  };
-  const share = () => confirmSensitive(() => void (ready ? shareFile(pdfUri, "application/pdf", doc.title) : shareFile(pageUris[0] as string, "image/jpeg", doc.title)));
-  const trash = () =>
-    run(async () => {
-      await moveToTrash(doc.id, deps);
-      void syncReminders();
-      toast(t("status.movedToTrash", { days: TRASH_RETENTION_DAYS }), {
-        label: t("common.undo"),
-        onPress: () => void restoreFromTrash(doc.id, deps).then(() => refresh()),
-      });
-      router.back();
-    });
+  const key = pages[inView]?.key ?? "";
 
   return (
-    <Screen>
-      <Stack.Screen options={{ title: doc.title }} />
-      <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }}>
-        {pageUris.map((uri, i) => (
-          <View key={uri} style={{ width, paddingHorizontal: 16 }}>
-            <Image source={{ uri }} resizeMode="contain" style={{ width: "100%", height: 440, backgroundColor: c.bgSecondary, borderRadius: radius.md }} accessibilityLabel={t("common.pageOf", { page: i + 1, total: doc.pages })} />
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <NavBar
+        title={line.lead ? doc.title : line.name}
+        subtitle={meta}
+        busy={reading}
+        onTitle={() => setSheet("rename")}
+        titleHint={t("dp.rename")}
+        actions={
+          <>
+            <IconButton icon="grid" label={t("dp.manage")} onPress={() => router.push(`/doc/${id}/pages` as never)} size={42} />
+            <IconButton icon="info" label={t("dp.details")} onPress={details} size={42} />
+          </>
+        }
+      />
+      <View style={{ flex: 1 }}>
+        <FlatList
+          keyboardShouldPersistTaps="handled"
+          data={pages}
+          keyExtractor={(p) => p.key}
+          initialNumToRender={2}
+          windowSize={5}
+          maxToRenderPerBatch={3}
+          scrollEventThrottle={32}
+          onScroll={(e) => onScroll(e.nativeEvent.contentOffset.y, e.nativeEvent.layoutMeasurement.height)}
+          contentContainerStyle={{ paddingBottom: 28, alignItems: "center", minHeight: height * 0.4 }}
+          ListHeaderComponent={
+            <View onLayout={(e) => setHeaderH(e.nativeEvent.layout.height)} style={{ width: paperW, paddingTop: 6, paddingBottom: GAP, gap: 12 }}>
+              {status.pdf === "failed" ? <Banner kind="warning" text={t("dp.pdfFailed")} action={{ label: t("dp.retry"), onPress: () => void docs.ensurePdf(id).then(refresh, (e: unknown) => toastError(t, e)) }} /> : null}
+              <LeftEditNotice docId={id} state={open.state} />
+              <DocSummary doc={doc} onDetails={details} />
+              <OwnScript read={pages.some((p) => p.ocr !== null)} />
+            </View>
+          }
+          ItemSeparatorComponent={Gap}
+          renderItem={({ item, index }) => <PageCard docId={id} page={item} width={paperW} height={heights[index] as number} label={t("common.pageOf", { page: index + 1, total: pages.length })} onOpen={view} />}
+        />
+        {pages.length > 1 ? (
+          <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, bottom: 12, alignItems: "center" }}>
+            <View style={{ borderRadius: radius.full, backgroundColor: camera.hintPillBg, paddingHorizontal: 12, height: 28, justifyContent: "center" }}>
+              <Txt v="label" color={onCamera} tabular>
+                {`${inView + 1} / ${pages.length}`}
+              </Txt>
+            </View>
           </View>
-        ))}
-      </ScrollView>
-      <Txt v="footnote" color={c.textSecondary} center>
-        {t("common.pages", { count: doc.pages })}
-      </Txt>
-      {!ready ? <Banner text={t("m.doc.pendingPdf")} /> : null}
-      <ChipRow>
-        <Chip icon="share" label={t("common.share")} onPress={share} />
-        <Chip icon="print" label={t("common.print")} onPress={() => void (ready ? printPdf(pdfUri) : printImages(pageUris))} />
-        <Chip icon="photos" label={t("m.doc.saveToPhotos")} onPress={() => void saveToPhotos(pageUris, t("app.name")).then((ok) => toast(ok ? t("m.doc.savedToPhotos") : t("m.review.photosFailed")))} />
-        <Chip label={t("common.rename")} onPress={() => { setText(doc.title); setSheet("rename"); }} />
-        <Chip icon="trash" label={t("m.doc.moveToTrash")} onPress={() => void trash()} />
-      </ChipRow>
-      <Section title={t("m.doc.info")}>
-        <Row title={`${t("m.review.type")}: ${i18n.docType(doc.type)}`} onPress={() => setSheet("type")} chevron />
-        <Row
-          title={`${t("m.doc.location")}: ${doc.folderPath.split("/").join(" › ")}`}
-          subtitle={t("m.doc.scanned", { date: i18n.date(doc.capturedAt) })}
-          onPress={async () => {
-            setFolders(await library.repo.listFolders());
-            setSheet("folder");
-          }}
-          chevron
-        />
-        {doc.sensitivity === "sensitive" ? <Badge label={t("sensitivity.sensitive")} /> : null}
-        {settings.sync && sync.state !== "off" ? (
-          <Row
-            title={`${t("m.sync.title")}: ${i18n.storage(settings.sync.kind)}`}
-            right={<SyncBadge state={sync.states[doc.id] ?? "local"} />}
-            onPress={sync.states[doc.id] === "conflict" ? () => router.push({ pathname: "/conflict/[id]", params: { id: doc.id } }) : undefined}
-            chevron={sync.states[doc.id] === "conflict"}
-          />
         ) : null}
-      </Section>
-      <Section title={t("m.review.fields")} action={{ label: reveal ? t("m.review.hide") : t("m.review.reveal"), onPress: () => setReveal(!reveal) }}>
-        {fieldRows(doc.meta, labels, { reveal }).map((r) => (
-          <Row
-            key={r.key}
-            title={r.display || "—"}
-            subtitle={r.label}
-            right={r.needsConfirm ? <Badge tone="warning" label={t("confidence.pleaseConfirm")} /> : null}
-            onPress={() => {
-              setText(r.value === null ? "" : String(r.value));
-              setSheet({ field: r.key });
-            }}
-          />
-        ))}
-      </Section>
-      <Section title={t("m.doc.tags")}>
-        <ChipRow>
-          {doc.tags.map((tag) => (
-            <Chip key={tag} label={`#${tag} ✕`} onPress={() => void run(() => updateDocumentMeta(doc.id, { tags: doc.tags.filter((x) => x !== tag) }, deps))} />
-          ))}
-          <Chip icon="plus" label={t("m.doc.addTag")} onPress={() => { setText(""); setSheet("tag"); }} />
-        </ChipRow>
-      </Section>
-      {data.reminders.length > 0 ? (
-        <Section title={t("m.doc.reminders")}>
-          {data.reminders.map((r) => (
-            <ToggleRow
-              key={r.id}
-              title={t(`reminder.${r.kind}`)}
-              desc={`${i18n.date(r.dueDate)} · ${i18n.relativeDays(r.dueDate)}`}
-              value={r.enabled}
-              onChange={(enabled) =>
-                void run(async () => {
-                  await library.repo.replaceReminders(doc.id, data.reminders.map((x) => (x.id === r.id ? { ...x, enabled } : x)));
-                  await syncReminders();
-                })
-              }
-            />
-          ))}
-        </Section>
-      ) : null}
-      <Section title={t("m.doc.versions")}>
-        {data.versions
-          .slice()
-          .reverse()
-          .map((v) => (
-            <Row
-              key={v.number}
-              title={`${t("m.doc.version", { number: v.number })}${v.label ? ` · ${v.label === "blank" ? t("exam.blank") : v.label === "original" ? t("exam.original") : v.label}` : ""}`}
-              subtitle={`${v.author.device ? t("m.doc.author.meOn", { device: v.author.device }) : t("m.doc.author.me")} · ${i18n.date(v.createdAt)}`}
-            />
-          ))}
-        <Txt v="footnote" color={c.textSecondary}>
-          {t("status.originalUnchanged")}
-        </Txt>
-      </Section>
-      <Section title={t("m.doc.text")}>
-        <Txt v="secondary" selectable color={doc.text ? c.text : c.textSecondary}>
-          {doc.text || t("m.doc.noText")}
-        </Txt>
-      </Section>
-
-      <Sheet visible={sheet === "type"} onClose={() => setSheet(null)} title={t("m.review.chooseType")}>
-        <ChipRow>
-          {DocumentType.options.map((ty) => (
-            <Chip key={ty} label={i18n.docType(ty)} selected={doc.type === ty} onPress={() => { setSheet(null); void run(() => updateDocumentMeta(doc.id, { type: ty }, deps)); }} />
-          ))}
-        </ChipRow>
-      </Sheet>
-      <Sheet visible={sheet === "folder"} onClose={() => setSheet(null)} title={t("m.doc.moveTitle")}>
-        {folders.map((f) => (
-          <Row
-            key={f.id}
-            title={f.path.split("/").join(" › ")}
-            onPress={() => {
-              setSheet(null);
-              void run(async () => {
-                const moved: DocumentRecord = await moveDocument(doc.id, f, deps);
-                toast(t("m.doc.moved", { path: moved.folderPath.split("/").join(" › ") }));
-              });
-            }}
-          />
-        ))}
-      </Sheet>
-      <Sheet
-        visible={sheet !== null && sheet !== "type" && sheet !== "folder"}
-        onClose={() => setSheet(null)}
-        title={sheet === "rename" ? t("m.doc.renameTitle") : sheet === "tag" ? t("m.doc.addTag") : typeof sheet === "object" && sheet ? t("m.review.editField", { field: i18n.field(sheet.field, doc.type) }) : ""}
+      </View>
+      <Dock
+        actions={[
+          { icon: "addPage", label: t("dp.add"), onPress: () => setSheet("add") },
+          { icon: "edit", label: t("dp.edit"), onPress: () => router.push(`/doc/${id}/edit?page=${key}` as never) },
+          { icon: "share", label: t("common.share"), hero: true, onPress: () => sheets.open({ kind: "share", id }) },
+          { icon: "text", label: t("dp.text"), onPress: () => router.push(`/doc/${id}/text?page=${key}` as never) },
+          { icon: "more", label: t("common.more"), onPress: () => sheets.open({ kind: "doc", id }) },
+        ]}
       >
-        <TextInput value={text} onChangeText={setText} autoFocus style={{ borderWidth: 1, borderColor: c.borderStrong, borderRadius: radius.md, padding: 12, fontSize: 17, color: c.text }} />
-        <Button
-          title={t("common.save")}
-          onPress={() => {
-            const s = sheet;
-            setSheet(null);
-            const v = text.trim();
-            if (s === "rename" && v) void run(() => renameDocument(doc.id, v, safeFileName(v), deps));
-            else if (s === "tag" && v) void run(() => updateDocumentMeta(doc.id, { tags: [...new Set([...doc.tags, v.replace(/^#/, "")])] }, deps));
-            else if (typeof s === "object" && s) {
-              const fields = doc.meta.fields.map((f) => (f.key === s.field ? { ...f, value: typeof f.value === "number" && v !== "" && !Number.isNaN(Number(v)) ? Number(v) : v, confirmed: true, confidence: 1 } : f));
-              if (!fields.some((f) => f.key === s.field)) fields.push({ key: s.field, value: v, confidence: 1, confirmed: true });
-              void run(() => updateDocumentMeta(doc.id, { fields, needsReview: false }, deps));
-            }
-          }}
+        <SuggestionRow
+          tools={suggested}
+          onTool={(tool) => openToolOn(tool, id)}
+          first={doc.type === "business_card" ? { icon: "personAdd", hue: "violet", label: t("rd.ct.add"), onPress: () => router.push(`/doc/${id}/text?page=${key}&contact=1` as never) } : undefined}
         />
-      </Sheet>
-    </Screen>
+      </Dock>
+      <AddPagesSheet visible={sheet === "add"} onClose={() => setSheet(null)} docId={id} mode={captureModeOf(doc)} count={pages.length} current={pages.length > 1 ? inView : null} />
+      <TextSheet visible={sheet === "rename"} title={t("dp.rename")} initial={doc.title} onClose={() => setSheet(null)} onSave={(v) => void rename(v)} />
+    </View>
   );
 }
+
+const Gap = () => <View style={{ height: GAP }} />;
+
+const PageCard = memo(function PageCard({ docId, page, width, height, label, onOpen }: { docId: string; page: PageState; width: number; height: number; label: string; onOpen: (key: string) => void }) {
+  const { c, shadow } = useTheme();
+  const docs = useDocs();
+  const uri = usePageUri(docId, page, "image");
+  const [shown, setShown] = useState(false);
+  return (
+    <Press accessibilityRole="imagebutton" accessibilityLabel={label} onPress={() => onOpen(page.key)} style={{ width, height, borderRadius: radius.paper + 2, backgroundColor: c.paper, boxShadow: shadow.paper }}>
+      {!shown && !page.thumb ? <PaperLines width={width} height={height} seed={page.key} /> : null}
+      <Image cachePolicy="memory"
+        source={uri ? { uri } : null}
+        placeholder={page.thumb ? { uri: docs.uri(page.thumb) } : null}
+        placeholderContentFit="fill"
+        contentFit="fill"
+        transition={80}
+        recyclingKey={page.key}
+        onLoad={() => setShown(true)}
+        style={{ width, height, borderRadius: radius.paper + 2 }}
+        accessibilityIgnoresInvertColors
+      />
+    </Press>
+  );
+});

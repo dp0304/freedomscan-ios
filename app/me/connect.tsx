@@ -1,80 +1,178 @@
-/** Connect a credential-based storage target (WebDAV, 堅果雲, S3, Freedomscan Cloud, self-hosted). */
+/**
+ * Connecting a backup place of one's own: NAS or WebDAV, Nutstore, S3 with address and password; an own server with a
+ * code. With `again`, the place that is connected already: its password, its key or its address has changed.
+ */
 import type { StorageKind } from "@freedomscan/schema";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
-import { TextInput } from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { useEffect, useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newId } from "../../src/lib/ids.ts";
-import { accountLabel, credentialFields, isCredentialKind, normalizeCredentials, syncRootPath, withServerUrl } from "../../src/lib/sync/targets.ts";
-import { buildProvider, saveCredentials, testConnection } from "../../src/native/sync.ts";
+import type { SyncSettings } from "../../src/lib/settings.ts";
+import { accountLabel, credentialFields, isCredentialKind, isServerKind, normalizeCredentials, samePlace, syncRootPath, type CredentialKind, type Credentials } from "../../src/lib/sync/targets.ts";
+import { buildProvider, loadCredentials, saveCredentials, syncController, testAgain, testConnection } from "../../src/native/sync.ts";
 import { useApp } from "../../src/state/app.tsx";
-import { Banner, Button, Screen, Section, Txt } from "../../src/ui/kit.tsx";
-import { radius, useTheme } from "../../src/ui/theme.ts";
+import { Panel, Scene, useHue } from "../../src/ui/art.tsx";
+import { ask } from "../../src/ui/ask.tsx";
+import { BasicModeNote, useBasicMode } from "../../src/ui/basic-mode.tsx";
+import { syncErrorText } from "../../src/ui/errors.ts";
+import { Icon } from "../../src/ui/icons.tsx";
+import { Banner, Button, EmptyState, TextField, Txt, useKeyboardHeight } from "../../src/ui/kit.tsx";
+import { BarScreen, goBack, NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
+import { ServerSignIn } from "../../src/ui/server/sign-in.tsx";
+import { pageInset, radius, useTheme } from "../../src/ui/theme.ts";
 import { toast } from "../../src/ui/toast.tsx";
 
 export default function Connect() {
-  const { kind: raw } = useLocalSearchParams<{ kind?: string }>();
-  const { t, i18n, update, profile, library } = useApp();
+  const { kind: raw, again } = useLocalSearchParams<{ kind?: string; again?: string }>();
+  const { t, settings, library } = useApp();
   const { c } = useTheme();
+  const kind = (raw ?? "") as StorageKind;
+  if (useBasicMode())
+    return (
+      <BarScreen bar={{ title: t("st.backup") }}>
+        <BasicModeNote />
+      </BarScreen>
+    );
+  if (library && isServerKind(kind)) return <ServerSignIn again={again && isServerKind(settings.sync?.kind) ? settings.sync : null} />;
+  if (library && isCredentialKind(kind)) return <ByPassword kind={kind} again={again && settings.sync?.kind === kind ? settings.sync : null} />;
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <NavBar title={t("st.backup")} />
+      <EmptyState icon="cloud" title={t("m.common.unavailable")} />
+    </View>
+  );
+}
+
+function ByPassword({ kind, again }: { kind: CredentialKind; /** The place that is connected, when it does not let the app in any more. */ again: SyncSettings | null }) {
+  const { t, i18n, update, library } = useApp();
+  const { c } = useTheme();
+  const tone = useHue("sky");
+  const insets = useSafeAreaInsets();
+  const keyboard = useKeyboardHeight();
+  const { under, onScroll } = useUnder();
   const [values, setValues] = useState<Record<string, string>>({});
+  const [missing, setMissing] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const kind = (raw ?? "") as StorageKind;
-  if (!isCredentialKind(kind) || !library) return <Screen><Banner kind="warning" text={t("m.common.unavailable")} /></Screen>;
+  const [ready, setReady] = useState(!again);
+  const old = useRef<Credentials | null>(null);
   const fields = credentialFields(kind);
   const name = i18n.storage(kind);
-  const rootPath = syncRootPath(library.rootName);
+  const rootPath = again?.rootPath ?? syncRootPath(kind, library?.rootName ?? "");
 
-  const connect = async () => {
-    const { credentials, missing } = normalizeCredentials(kind, values);
-    if (missing.length) {
-      setError(t("m.sync.missing", { fields: fields.filter((f) => missing.includes(f.key)).map((f) => t(f.label)).join(", ") }));
-      return;
-    }
-    setBusy(true);
+  useEffect(() => {
+    if (!again) return;
+    // Everything is filled in but what is secret.
+    void loadCredentials(again.targetId)
+      .catch(() => null)
+      .then((k) => {
+        old.current = k;
+        if (k) setValues(Object.fromEntries(fields.filter((f) => !f.secret).map((f) => [f.key, k[f.key] ?? ""])));
+        setReady(true);
+      });
+  }, []);
+
+  /** A place that was not connected so far. */
+  const connectNew = async (credentials: Credentials) => {
+    await testConnection(buildProvider({ kind, rootPath }, credentials), rootPath);
+    if (again) await syncController.disconnect(again, library);
+    const targetId = newId();
+    await saveCredentials(targetId, credentials);
+    update((s) => ({
+      ...s,
+      onboarding: { ...s.onboarding, storage: kind, storageChosenLater: false },
+      sync: { targetId, kind, rootPath, accountLabel: accountLabel(kind, credentials), connectedAt: new Date().toISOString(), lastSyncAt: null, adopted: false },
+    }));
+    toast(t("m.sync.connected"), { tone: "success" });
+    goBack();
+  };
+  const attempt = async (fn: () => Promise<void>) => {
     setError(null);
+    setBusy(true);
     try {
-      const full = withServerUrl(kind, credentials, profile.domains.api);
-      await testConnection(buildProvider({ kind, rootPath }, full), rootPath);
-      const targetId = newId();
-      await saveCredentials(targetId, full);
-      update((s) => ({
-        ...s,
-        onboarding: { ...s.onboarding, storage: kind, storageChosenLater: false },
-        sync: { targetId, kind, rootPath, accountLabel: accountLabel(kind, full), connectedAt: new Date().toISOString(), lastSyncAt: null, adopted: false },
-      }));
-      toast(t("m.sync.connected"));
-      router.back();
+      await fn();
     } catch (e) {
-      setError(t("m.sync.connectFailed", { reason: e instanceof Error ? e.message : String(e) }));
+      setError(syncErrorText(t, e));
     } finally {
       setBusy(false);
     }
   };
 
+  const connect = async () => {
+    const { credentials, missing: empty } = normalizeCredentials(kind, values);
+    setMissing(empty);
+    setError(null);
+    if (empty.length) return;
+    if (!again) return attempt(() => connectNew(credentials));
+    const label = accountLabel(kind, credentials);
+    // A phone that was set up from the backup of an old one has no keys: then what was written under the name has to do.
+    if (old.current ? !samePlace(kind, old.current, credentials) : again.accountLabel !== label) {
+      return ask(t("m.sync.otherPlace"), t("sv.other.body", { old: again.accountLabel, new: label }), [
+        { text: t("common.cancel"), style: "cancel" },
+        { text: t("sv.other.go"), onPress: () => void attempt(() => connectNew(credentials)) },
+      ]);
+    }
+    return attempt(async () => {
+      await testAgain(buildProvider({ kind, rootPath }, credentials), rootPath);
+      await saveCredentials(again.targetId, credentials);
+      update((s) => (s.sync?.targetId === again.targetId ? { ...s, sync: { ...s.sync, accountLabel: label } } : s));
+      syncController.renew();
+      toast(t("m.sync.again.done"), { tone: "success" });
+      goBack();
+    });
+  };
+
   return (
-    <Screen>
-      <Stack.Screen options={{ title: t("m.sync.connectTitle", { name }) }} />
-      {kind === "jianguoyun" ? <Banner kind="info" text={t("m.sync.jianguoyunHint")} /> : null}
-      {fields.map((f) => (
-        <Section key={f.key} title={t(f.label)}>
-          <TextInput
-            value={values[f.key] ?? ""}
-            onChangeText={(v) => setValues((o) => ({ ...o, [f.key]: v }))}
-            secureTextEntry={f.secret}
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType={f.keyboard === "url" ? "url" : f.keyboard === "email" ? "email-address" : "default"}
-            placeholder={f.placeholder}
-            placeholderTextColor={c.textDisabled}
-            accessibilityLabel={t(f.label)}
-            style={{ borderWidth: 1, borderColor: c.borderStrong, borderRadius: radius.md, padding: 12, fontSize: 17, color: c.text }}
-          />
-        </Section>
-      ))}
-      <Txt v="footnote">{t("m.sync.folderNote", { root: rootPath.slice(1) })}</Txt>
-      <Txt v="footnote">{t("m.sync.keychainNote")}</Txt>
-      {error ? <Banner kind="error" text={error} /> : null}
-      <Button title={t("m.sync.connect")} loading={busy} onPress={() => void connect()} />
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <NavBar title={again ? t(kind === "s3" ? "m.sync.again.key" : "m.sync.again.password") : t("m.sync.connectTitle", { name })} line={under} />
+      <ScrollView
+        onScroll={onScroll}
+        scrollEventThrottle={32}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        contentContainerStyle={{ paddingHorizontal: pageInset, paddingTop: 8, paddingBottom: Math.max(keyboard, insets.bottom) + 28, gap: 18, width: "100%", maxWidth: 560, alignSelf: "center" }}
+      >
+        <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+          <Scene name="backup" width={148} style={{ marginLeft: -14, marginVertical: 8 }} />
+          <Txt v="footnote" color={c.text} style={{ flex: 1, paddingRight: 16, paddingVertical: 14 }}>
+            {again ? t("m.sync.again.note") : t("m.sync.folderNote", { root: rootPath.slice(1) })}
+          </Txt>
+        </View>
+        <Panel style={{ padding: 16, gap: 16 }}>
+          {fields.map((f, i) => (
+            <TextField
+              // The place for the password is ready to type in once the rest is there.
+              key={ready ? f.key : `${f.key} empty`}
+              autoFocus={Boolean(again && ready && f.secret)}
+              label={t(f.label)}
+              value={values[f.key] ?? ""}
+              onChangeText={(v) => {
+                setValues((o) => ({ ...o, [f.key]: v }));
+                setError(null);
+                if (missing.includes(f.key)) setMissing((m) => m.filter((k) => k !== f.key));
+              }}
+              error={missing.includes(f.key) ? t("m.sync.needed") : null}
+              helper={kind === "jianguoyun" && f.secret ? t("m.sync.jianguoyunHint") : f.keyboard === "url" && /^http:/i.test((values[f.key] ?? "").trim()) ? t("m.sync.plain") : undefined}
+              secure={f.secret}
+              revealLabel={t("m.sync.reveal")}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType={f.keyboard === "url" ? "url" : f.keyboard === "email" ? "email-address" : "default"}
+              returnKeyType={i === fields.length - 1 ? "done" : "next"}
+              placeholder={f.placeholder}
+            />
+          ))}
+        </Panel>
+        {error ? <Banner kind="error" text={error} /> : null}
+        <Button title={t("m.sync.connect")} icon="link" loading={busy} onPress={() => void connect()} />
+        <View style={{ flexDirection: "row", gap: 8, paddingHorizontal: 4 }}>
+          <Icon name="lock" size={17} color={c.textTertiary} />
+          <Txt v="footnote" color={c.textTertiary} style={{ flex: 1 }}>
+            {t("m.sync.keychainNote")}
+          </Txt>
+        </View>
+      </ScrollView>
+    </View>
   );
 }
