@@ -1,0 +1,121 @@
+# Builds the app for a simulator, starts it there and takes a picture. For machines without Xcode, and as proof
+# that the Swift code compiles. By hand only: Actions > iOS > Run workflow.
+#
+# It builds what is pushed, with the commit of `freedomscan` that is pinned here.
+name: iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      region:
+        description: Edition
+        type: choice
+        options: [intl-us, cn]
+        default: intl-us
+      dev_tools:
+        description: With the screens for trying parts of the app (freedomscan://dev/inference and others)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios
+  cancel-in-progress: true
+
+env:
+  EXPO_NO_TELEMETRY: "1"
+  COCOAPODS_DISABLE_STATS: "true"
+  LANG: en_US.UTF-8
+  EXPO_PUBLIC_REGION: ${{ inputs.region }}
+  EXPO_PUBLIC_DEV_TOOLS: ${{ inputs.dev_tools && '1' || '0' }}
+  APP: build/Build/Products/Release-iphonesimulator/Freedomscan.app
+
+jobs:
+  simulator:
+    # Expo's compiled modules need Xcode 26.4 or later; this image has a newer one.
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          # The built-in token is enough while `freedomscan` is public. In a private copy, put one that reads both
+          # into the secret CHECKOUT_TOKEN.
+          token: ${{ secrets.CHECKOUT_TOKEN || github.token }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Packages
+        run: |
+          npm install --global "$(node -p 'require("./package.json").packageManager.split("+")[0]')"
+          pnpm install --frozen-lockfile
+
+      - name: Networks that read text (31 MB)
+        run: pnpm models
+
+      - name: ONNX Runtime (139 MB)
+        run: sh modules/fs-inference/ios/onnxruntime.sh
+
+      - name: Engine
+        run: pnpm engine
+
+      - name: Xcode project
+        run: |
+          npx expo prebuild --platform ios --no-install
+          # A simulator has no Wi-Fi to join, and this permission can only be signed with a certificate.
+          /usr/libexec/PlistBuddy -c 'Delete :com.apple.developer.networking.HotspotConfiguration' ios/Freedomscan/Freedomscan.entitlements
+
+      - name: Pods
+        working-directory: ios
+        run: pod install
+
+      - name: Build
+        run: |
+          xcodebuild -version
+          xcodebuild build \
+            -workspace ios/Freedomscan.xcworkspace -scheme Freedomscan -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ARCHS=arm64 COMPILER_INDEX_STORE_ENABLE=NO > xcodebuild.log 2>&1 || {
+              grep -E 'error:|\*\* BUILD' xcodebuild.log | sort -u | head -80
+              exit 1
+            }
+          # Our own code should have no warnings.
+          grep -E '/modules/fs-[a-z]+/.*warning:' xcodebuild.log | sort -u | head -40 || true
+          du -sh "$APP"
+
+      - name: Pack
+        run: ditto -c -k --keepParent "$APP" Freedomscan-simulator.zip
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Freedomscan-simulator
+          path: Freedomscan-simulator.zip
+
+      - name: Start
+        run: |
+          phone=$(xcrun simctl list devices available --json | jq -r '[.devices | to_entries[] | select(.key | contains(".iOS-")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl bootstatus "$phone" -b
+          xcrun simctl install "$phone" "$APP"
+          xcrun simctl launch "$phone" app.freedomscan
+          sleep 30
+          xcrun simctl io "$phone" screenshot start.png
+          # It has to be running still.
+          if ! xcrun simctl spawn "$phone" launchctl list | grep -E '^[0-9]+.*app\.freedomscan'; then
+            echo "The app has stopped"
+            find ~/Library/Logs/DiagnosticReports -name 'Freedomscan*' -exec head -c 6000 {} \;
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: start-and-log
+          path: |
+            start.png
+            xcodebuild.log
+          if-no-files-found: ignore
