@@ -7,6 +7,37 @@ import { initialOnboarding, type OnboardingState, type OnboardingStep } from "./
 
 export type ThemePref = "system" | "light" | "dark";
 export type AfterCapture = "review" | "save";
+/** How the Documents tab lays out documents (remembered, spec › Mobile screens › Documents). */
+export type DocumentsView = "grid" | "list";
+
+/** What the camera screen remembers from the last time. */
+export interface CameraPrefs {
+  flash: "off" | "on" | "auto" | "torch";
+  /** Largest photos the phone can take; off: faster and smaller. */
+  hd: boolean;
+  grid: boolean;
+  /** Take the picture by itself when the page lies still. */
+  auto: boolean;
+  /** Several pages into one document, or one page and done. */
+  multi: boolean;
+  /** Look of new pages; null: what suits the page. */
+  look: string | null;
+  sound: boolean;
+  /** Says the tips aloud. */
+  voice: boolean;
+}
+export const DEFAULT_CAMERA_PREFS: CameraPrefs = { flash: "off", hd: true, grid: false, auto: true, multi: true, look: null, sound: true, voice: false };
+
+/** Folder on the phone that exported files go to (Android's folder picker). */
+export interface SaveFolder {
+  uri: string;
+  name: string;
+}
+/** Folder that keeps a second copy of every PDF (`src/native/mirror.ts`). */
+export interface MirrorSettings extends SaveFolder {
+  /** Sensitive documents too: other apps can read that folder. */
+  sensitive: boolean;
+}
 
 export interface AppSettings {
   version: 1;
@@ -14,16 +45,29 @@ export interface AppSettings {
   locale: "system" | Locale;
   theme: ThemePref;
   afterCapture: AfterCapture;
+  documentsView: DocumentsView;
   appLock: { enabled: boolean; timeoutSec: number };
   writeSidecars: boolean;
-  /** Fill fields from sample text while no on-device OCR engine is connected (demo). */
-  sampleOcr: boolean;
-  notifications: { asked: boolean; granted: boolean };
+  /** `granted`: reminders ring. `muted`: switched off in the app, whatever the system allows. */
+  notifications: { asked: boolean; granted: boolean; muted: boolean };
   firstDocumentSavedAt: string | null;
   /** Fixed when the library is first created, so changing the UI language never moves it. */
   libraryRootName: string | null;
   /** Cloud sync target (null = this device only, the default). Credentials live in the keychain. */
   sync: SyncSettings | null;
+  camera: CameraPrefs;
+  saveFolder: SaveFolder | null;
+  mirror: MirrorSettings | null;
+  /** Tools on the home screen, chosen by the user; null: by what they use the app for. */
+  homeTools: string[] | null;
+  /** Ask for the fingerprint before the ID wallet opens. */
+  walletLock: boolean;
+  /** Android: other apps' file picker shows the library (never with the app lock on). */
+  inPicker: boolean;
+  /** What was looked for lately, newest first. */
+  recentSearches: string[];
+  /** Last choices of the tools ("compress.target", "translate.to"…), see `usePref`. */
+  prefs: Record<string, unknown>;
 }
 
 export interface SyncSettings {
@@ -47,13 +91,21 @@ export function defaultSettings(requiresConsent: boolean): AppSettings {
     locale: "system",
     theme: "system",
     afterCapture: "review",
+    documentsView: "grid",
     appLock: { enabled: false, timeoutSec: 0 },
     writeSidecars: false,
-    sampleOcr: false,
-    notifications: { asked: false, granted: false },
+    notifications: { asked: false, granted: false, muted: false },
     firstDocumentSavedAt: null,
     libraryRootName: null,
     sync: null,
+    camera: { ...DEFAULT_CAMERA_PREFS },
+    saveFolder: null,
+    mirror: null,
+    homeTools: null,
+    walletLock: false,
+    inPicker: true,
+    recentSearches: [],
+    prefs: {},
   };
 }
 
@@ -61,6 +113,8 @@ const STEPS: OnboardingStep[] = ["consent", "welcome", "uses", "storage", "camer
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const bool = (v: unknown, d: boolean) => (typeof v === "boolean" ? v : d);
 const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
+const strings = (v: readonly unknown[]): string[] => v.filter((x): x is string => typeof x === "string");
+const usesIn = (raw: unknown): UseCase[] | null => (Array.isArray(raw) ? raw.filter((u): u is UseCase => UseCase.safeParse(u).success) : null);
 
 function parseOnboarding(raw: unknown, fallback: OnboardingState): OnboardingState {
   if (!isObj(raw)) return fallback;
@@ -77,7 +131,8 @@ function parseOnboarding(raw: unknown, fallback: OnboardingState): OnboardingSta
       consent === "agreed" || consent === "declined" || consent === "not_required" ? consent : fallback.consent,
     consentAt: str(raw.consentAt),
     basicMode: bool(raw.basicMode, false),
-    uses: Array.isArray(raw.uses) ? raw.uses.filter((u): u is UseCase => UseCase.safeParse(u).success) : [],
+    uses: usesIn(raw.uses) ?? [],
+    usesBefore: usesIn(raw.usesBefore),
     usesSkipped: bool(raw.usesSkipped, false),
     storage: storage.success ? storage.data : null,
     storageChosenLater: bool(raw.storageChosenLater, false),
@@ -105,16 +160,44 @@ export function parseSettings(raw: unknown, requiresConsent: boolean): AppSettin
     locale,
     theme,
     afterCapture: raw.afterCapture === "save" ? "save" : "review",
+    documentsView: raw.documentsView === "list" ? "list" : "grid",
     appLock: {
       enabled: bool(lock.enabled, false),
       timeoutSec: (APP_LOCK_TIMEOUTS as readonly number[]).includes(timeout) ? timeout : 0,
     },
     writeSidecars: bool(raw.writeSidecars, false),
-    sampleOcr: bool(raw.sampleOcr, false),
-    notifications: { asked: bool(notif.asked, false), granted: bool(notif.granted, false) },
+    notifications: { asked: bool(notif.asked, false), granted: bool(notif.granted, false), muted: bool(notif.muted, false) },
     firstDocumentSavedAt: str(raw.firstDocumentSavedAt),
     libraryRootName: str(raw.libraryRootName),
     sync: parseSync(raw.sync),
+    camera: parseCamera(raw.camera),
+    saveFolder: parseFolder(raw.saveFolder),
+    mirror: isObj(raw.mirror) && parseFolder(raw.mirror) ? { ...parseFolder(raw.mirror)!, sensitive: bool(raw.mirror.sensitive, false) } : null,
+    homeTools: Array.isArray(raw.homeTools) ? strings(raw.homeTools) : null,
+    walletLock: bool(raw.walletLock, false),
+    inPicker: bool(raw.inPicker, true),
+    recentSearches: Array.isArray(raw.recentSearches) ? strings(raw.recentSearches).slice(0, 8) : [],
+    prefs: isObj(raw.prefs) ? raw.prefs : {},
+  };
+}
+
+function parseFolder(raw: unknown): SaveFolder | null {
+  const uri = isObj(raw) ? str(raw.uri) : null;
+  return uri ? { uri, name: str((raw as Record<string, unknown>).name) ?? "" } : null;
+}
+
+function parseCamera(raw: unknown): CameraPrefs {
+  const d = DEFAULT_CAMERA_PREFS;
+  if (!isObj(raw)) return { ...d };
+  return {
+    flash: raw.flash === "on" || raw.flash === "auto" || raw.flash === "torch" ? raw.flash : "off",
+    hd: bool(raw.hd, d.hd),
+    grid: bool(raw.grid, d.grid),
+    auto: bool(raw.auto, d.auto),
+    multi: bool(raw.multi, d.multi),
+    look: str(raw.look),
+    sound: bool(raw.sound, d.sound),
+    voice: bool(raw.voice, d.voice),
   };
 }
 
@@ -143,5 +226,27 @@ export function shouldLock(
   if (!lock.enabled) return false;
   if (!state.unlocked) return true;
   if (state.backgroundedAt === null) return false;
-  return state.now - state.backgroundedAt >= lock.timeoutSec * 1000;
+  const away = state.now - state.backgroundedAt;
+  // Less than nothing: the clock was set back, and nobody knows for how long the app was away.
+  return away < 0 || away >= lock.timeoutSec * 1000;
+}
+
+/**
+ * All there is to do before a locked app is to unlock it: so it asks by itself, once each time somebody comes to it.
+ * After "cancel" it waits for the button. On older phones the question is a screen of the system, and the app is in the
+ * background for it: whoever cancels there would be asked again and again, if that counted as having been away.
+ */
+export function lockAsker(ask: () => Promise<void>): { /** Somebody is in front of the app. */ front: () => void; /** They have left it. */ away: () => void } {
+  let asked = false;
+  let asking = false;
+  return {
+    front: () => {
+      if (asked) return;
+      asked = asking = true;
+      void ask().finally(() => (asking = false));
+    },
+    away: () => {
+      if (!asking) asked = false;
+    },
+  };
 }

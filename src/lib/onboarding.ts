@@ -28,6 +28,8 @@ export interface OnboardingState {
   basicMode: boolean;
   /** Selected uses in selection order (§3.1: first 4 shortcuts follow this order). */
   uses: UseCase[];
+  /** Shown once more from the settings: the uses named before. Skipping the question keeps them. */
+  usesBefore: UseCase[] | null;
   usesSkipped: boolean;
   storage: StorageKind | null;
   storageChosenLater: boolean;
@@ -59,12 +61,21 @@ export function initialOnboarding(opts: { requiresConsent: boolean }): Onboardin
     consentAt: null,
     basicMode: false,
     uses: [],
+    usesBefore: null,
     usesSkipped: false,
     storage: null,
     storageChosenLater: false,
     camera: "unknown",
     firstDocumentSaved: false,
   };
+}
+
+/**
+ * The welcome pages once more. The uses stay marked: they choose the tools on home and the mode of the camera,
+ * and who only wants to look at the pages again must not find another home afterwards.
+ */
+export function onboardingAgain(state: OnboardingState): OnboardingState {
+  return { ...initialOnboarding({ requiresConsent: state.requiresConsent }), uses: state.uses, usesBefore: state.uses };
 }
 
 function go(state: OnboardingState, step: OnboardingStep, patch: Partial<OnboardingState> = {}): OnboardingState {
@@ -107,7 +118,7 @@ export function onboardingReducer(state: OnboardingState, event: OnboardingEvent
       return go(state, afterUses(state), { usesSkipped: false });
     case "SKIP_USES":
       if (state.step !== "uses") return state;
-      return go(state, afterUses(state), { uses: [], usesSkipped: true });
+      return go(state, afterUses(state), { uses: state.usesBefore ?? [], usesSkipped: true });
     case "CHOOSE_STORAGE":
       if (state.step !== "storage") return state;
       if (event.allowed && !event.allowed.includes(event.kind)) return state;

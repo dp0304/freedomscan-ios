@@ -18,6 +18,11 @@ export function isoDateTimeLocal(d: Date = new Date()): string {
   );
 }
 
+/** The day of a stored moment: as written with its own offset, in world time ("…Z", from the web app or a server) the day it was here. */
+export function dayOf(iso: string): string {
+  return /T\d{2}:.*Z$/i.test(iso) ? isoDate(new Date(iso)) : iso.slice(0, 10);
+}
+
 /** Parse `YYYY-MM-DD` as a local date at midnight (avoids the UTC shift of `new Date("2026-01-01")`). */
 export function parseIsoDate(s: string): Date | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s);
@@ -36,15 +41,5 @@ export function daysBetween(from: Date, to: Date): number {
 export function addDays(d: Date, days: number): Date {
   const r = new Date(d.getTime());
   r.setDate(r.getDate() + days);
-  return r;
-}
-
-export function addMonths(d: Date, months: number): Date {
-  const r = new Date(d.getTime());
-  const day = r.getDate();
-  r.setDate(1);
-  r.setMonth(r.getMonth() + months);
-  const last = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
-  r.setDate(Math.min(day, last));
   return r;
 }

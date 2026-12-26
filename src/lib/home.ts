@@ -191,3 +191,43 @@ const CAPTURE_MODES: ReadonlySet<string> = new Set<string>(CaptureMode.options);
 export function isCaptureMode(v: unknown): v is CaptureMode {
   return typeof v === "string" && CAPTURE_MODES.has(v);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Home layout helpers (visual language › Mobile screens › Home)
+// ---------------------------------------------------------------------------------------------
+
+export type Greeting = "morning" | "afternoon" | "evening";
+
+/** Large-title greeting by local time: 05–11 morning, 12–17 afternoon, otherwise evening. */
+export function greetingFor(now: Date): Greeting {
+  const h = now.getHours();
+  if (h >= 5 && h < 12) return "morning";
+  if (h >= 12 && h < 18) return "afternoon";
+  return "evening";
+}
+
+export interface FolderPreview<F, D> {
+  folder: F;
+  /** Documents in the folder and its subfolders (same rule as the folder screen). */
+  count: number;
+  /** Up to three newest documents for the paper fan. */
+  previews: D[];
+}
+
+/**
+ * Folder cards for home and Documents: top-level folders with their document count and the three
+ * most recently captured documents (subfolders included), in the repository's folder order, the empty ones last.
+ */
+export function folderPreviews<F extends { path: string; parentId: string | null }, D extends { id: string; folderPath: string; capturedAt: string }>(
+  folders: readonly F[],
+  docs: readonly D[],
+): FolderPreview<F, D>[] {
+  const newest = [...docs].sort((a, b) => (a.capturedAt < b.capturedAt ? 1 : a.capturedAt > b.capturedAt ? -1 : 0));
+  return folders
+    .filter((f) => f.parentId === null)
+    .map((folder) => {
+      const inside = newest.filter((d) => d.folderPath === folder.path || d.folderPath.startsWith(`${folder.path}/`));
+      return { folder, count: inside.length, previews: inside.slice(0, 3) };
+    })
+    .sort((a, b) => Number(b.count > 0) - Number(a.count > 0));
+}

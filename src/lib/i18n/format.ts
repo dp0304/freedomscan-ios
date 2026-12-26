@@ -1,10 +1,12 @@
 /**
- * Local message formatting and number/date formatting, used for the app's own catalog and
- * whenever @freedomscan/i18n is unavailable. Same ICU-lite dialect as the shared library:
+ * Messages of the app's own catalog. Same ICU-lite dialect as the shared library:
  * `{name}`, `{count, plural, =0 {…} one {# page} other {# pages}}`, `{x, select, a {…} other {…}}`.
  */
 import type { Locale } from "@freedomscan/schema";
 import { parseIsoDate } from "../time.ts";
+
+/** One text of the app. Locales other than Chinese read the English one. */
+export type Row = readonly [en: string, zhHant: string, zhHans: string];
 
 export type Params = Record<string, string | number>;
 
@@ -108,7 +110,7 @@ export function formatMessage(template: string, params: Params | undefined, loca
 }
 
 /** BCP-47 tag for Intl (zh-Hant → zh-Hant-TW keeps traditional numerals/months). */
-export function intlTag(locale: Locale): string {
+function intlTag(locale: Locale): string {
   if (locale === "zh-Hant") return "zh-Hant-TW";
   if (locale === "zh-Hans") return "zh-Hans-CN";
   return locale;
@@ -123,25 +125,8 @@ function toDate(date: string | Date): Date | null {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-export function localFormatDate(date: string | Date, locale: Locale, style: "short" | "medium" | "long" = "medium"): string {
-  const d = toDate(date);
-  if (!d) return String(date);
-  const iso = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-  if (style === "short") return iso;
-  try {
-    return new Intl.DateTimeFormat(intlTag(locale), {
-      year: "numeric",
-      month: style === "long" ? "long" : "short",
-      day: "numeric",
-    }).format(d);
-  } catch {
-    if (locale.startsWith("zh") || locale === "ja") return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日`;
-    return iso;
-  }
-}
-
 /** "March 2026" / "2026年3月" — list group headers (§8.8.1 grouped by month). */
-export function localFormatMonth(date: string | Date, locale: Locale): string {
+export function formatMonth(date: string | Date, locale: Locale): string {
   const d = toDate(date);
   if (!d) return String(date);
   try {
@@ -150,37 +135,6 @@ export function localFormatMonth(date: string | Date, locale: Locale): string {
     if (locale.startsWith("zh") || locale === "ja") return `${d.getFullYear()}年${d.getMonth() + 1}月`;
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
   }
-}
-
-export function localFormatNumber(n: number, locale: Locale, opts?: Intl.NumberFormatOptions): string {
-  try {
-    return new Intl.NumberFormat(intlTag(locale), opts).format(n);
-  } catch {
-    const digits = opts?.maximumFractionDigits;
-    return digits === undefined ? String(n) : n.toFixed(digits);
-  }
-}
-
-/** Amount in major units (83.2 → "$83.20"). */
-export function localFormatMoney(amount: number, currency: string, locale: Locale): string {
-  try {
-    return new Intl.NumberFormat(intlTag(locale), { style: "currency", currency }).format(amount);
-  } catch {
-    const symbol: Record<string, string> = { USD: "$", EUR: "€", CNY: "¥", TWD: "NT$", HKD: "HK$", GBP: "£", JPY: "¥" };
-    return `${symbol[currency] ?? `${currency} `}${amount.toFixed(currency === "JPY" ? 0 : 2)}`;
-  }
-}
-
-export function localFormatBytes(bytes: number, locale: Locale): string {
-  const units = ["B", "KB", "MB", "GB", "TB"];
-  let v = bytes;
-  let u = 0;
-  while (v >= 1024 && u < units.length - 1) {
-    v /= 1024;
-    u++;
-  }
-  const digits = u === 0 || v >= 100 ? 0 : 1;
-  return `${localFormatNumber(Number(v.toFixed(digits)), locale, { maximumFractionDigits: digits })} ${units[u]}`;
 }
 
 /** Argument names used by a message (including those nested in plural/select branches). */
@@ -209,11 +163,4 @@ export function messageArgs(template: string): string[] {
   };
   visit(template);
   return [...out].sort();
-}
-
-const ZERO_DECIMAL = new Set(["JPY", "KRW", "VND", "CLP", "ISK", "UGX", "XAF", "XOF"]);
-
-/** PlanPrice amounts are minor units (cents / fen); convert for display. */
-export function fromMinorUnits(amount: number, currency: string): number {
-  return ZERO_DECIMAL.has(currency.toUpperCase()) ? amount : amount / 100;
 }
