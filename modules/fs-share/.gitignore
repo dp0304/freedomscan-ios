@@ -1,0 +1,4 @@
+# Gradle output
+build/
+.gradle/
+.kotlin/

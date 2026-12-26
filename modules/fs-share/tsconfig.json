@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["ios/check", "test", "vitest.config.ts", "../../src/native/fs-share.ts", "../../src/native/deliver.ts", "../../src/native/mirror.ts"]
+}

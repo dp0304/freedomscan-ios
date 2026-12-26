@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.fsshare'
+version = '0.1.0'
+
+android {
+  namespace 'expo.modules.fsshare'
+  defaultConfig {
+    versionCode 1
+    versionName '0.1.0'
+  }
+  // The page that the computer shows. iOS takes the same file (`FsShare.podspec`).
+  sourceSets.main.assets.srcDirs += ['../web']
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+  testImplementation 'junit:junit:4.13.2'
+}

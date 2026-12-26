@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@android:id/background"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/fs_entry_widget_ground"
+  android:orientation="horizontal"
+  android:padding="6dp">
+
+  <LinearLayout
+    android:id="@+id/fs_entry_scan"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/fs_entry_widget_main"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingStart="10dp"
+    android:paddingEnd="12dp">
+
+    <ImageView
+      android:layout_width="26dp"
+      android:layout_height="26dp"
+      android:importantForAccessibility="no"
+      android:src="@drawable/fs_entry_widget_scan" />
+
+    <TextView
+      android:id="@+id/fs_entry_scan_word"
+      android:layout_width="wrap_content"
+      android:layout_height="wrap_content"
+      android:layout_marginStart="8dp"
+      android:ellipsize="end"
+      android:fontFamily="sans-serif-medium"
+      android:maxLines="2"
+      android:text="@string/fs_entry_tile"
+      android:textColor="@color/fs_entry_on_brand"
+      android:textSize="15sp" />
+  </LinearLayout>
+</LinearLayout>

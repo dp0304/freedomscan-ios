@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- In the lists of tiles and widgets, until the app has said its own words (`nameTile`, `nameWidget`). -->
+  <string name="fs_entry_tile">扫描文件</string>
+  <string name="fs_entry_id_card">扫描证件</string>
+  <string name="fs_entry_text">提取文字</string>
+  <string name="fs_entry_qr_scan">扫码</string>
+  <string name="fs_entry_widget_about">在桌面按一下就扫描</string>
+</resources>

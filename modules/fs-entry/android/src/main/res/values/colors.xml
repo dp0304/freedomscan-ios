@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- `hue` in packages/ui/src/tokens.ts: text on tint2, light. -->
+<resources>
+  <color name="fs_entry_cobalt">#1E43D6</color>
+  <color name="fs_entry_cobalt_ground">#D3E1FF</color>
+  <color name="fs_entry_teal">#0B6E66</color>
+  <color name="fs_entry_teal_ground">#C2EFEA</color>
+  <color name="fs_entry_violet">#5B35D9</color>
+  <color name="fs_entry_violet_ground">#E0D6FF</color>
+  <color name="fs_entry_amber">#93450A</color>
+  <color name="fs_entry_amber_ground">#FFE6BC</color>
+  <!-- The widget. On the blue button everything is white, by day and by night. -->
+  <color name="fs_entry_brand">#4A74FF</color>
+  <color name="fs_entry_brand_deep">#1F45D8</color>
+  <color name="fs_entry_on_brand">#FFFFFF</color>
+  <color name="fs_entry_widget_ground">#FFFFFF</color>
+  <color name="fs_entry_widget_text">#1B2333</color>
+  <color name="fs_entry_widget_press">#1F1E43D6</color>
+  <color name="fs_entry_widget_teal">#0B6E66</color>
+  <color name="fs_entry_widget_violet">#5B35D9</color>
+  <color name="fs_entry_widget_amber">#93450A</color>
+</resources>

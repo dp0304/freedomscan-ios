@@ -1,0 +1,24 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <!-- To tell Wi-Fi from mobile data: the page for the computer is only served in the local network. -->
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+  <queries>
+    <intent>
+      <action android:name="android.intent.action.SEND_MULTIPLE" />
+      <data android:mimeType="*/*" />
+    </intent>
+  </queries>
+
+  <application>
+    <provider
+      android:name=".ShareProvider"
+      android:authorities="${applicationId}.fsshare"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/fs_share_paths" />
+    </provider>
+  </application>
+</manifest>

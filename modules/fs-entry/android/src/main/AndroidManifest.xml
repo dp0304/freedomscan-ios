@@ -1,0 +1,40 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- The tile in the quick settings. Only the system may bind it. -->
+    <service
+      android:name=".ScanTile"
+      android:exported="true"
+      android:icon="@drawable/fs_entry_tile"
+      android:label="@string/fs_entry_tile"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
+
+    <!-- The scanner on the home screen. -->
+    <receiver
+      android:name=".ScanWidget"
+      android:exported="false"
+      android:label="@string/fs_entry_tile">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/fs_entry_widget" />
+    </receiver>
+
+    <!-- The library in the system's file picker. Only the system may ask; it passes on single files, the ones somebody chose. -->
+    <provider
+      android:name=".LibraryProvider"
+      android:authorities="${applicationId}.library"
+      android:exported="true"
+      android:grantUriPermissions="true"
+      android:permission="android.permission.MANAGE_DOCUMENTS">
+      <intent-filter>
+        <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
+      </intent-filter>
+    </provider>
+  </application>
+</manifest>

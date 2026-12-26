@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <!-- In the lists of tiles and widgets, until the app has said its own words (`nameTile`, `nameWidget`). -->
+  <string name="fs_entry_tile">Scan</string>
+  <string name="fs_entry_id_card">ID card</string>
+  <string name="fs_entry_text">Text</string>
+  <string name="fs_entry_qr_scan">QR code</string>
+  <string name="fs_entry_widget_about">Scan, one tap from the home screen</string>
+</resources>

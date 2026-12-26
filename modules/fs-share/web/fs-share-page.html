@@ -1,0 +1,467 @@
+<!doctype html>
+<!-- The page that a computer sees under the phone's address. One file, nothing from outside: there may be no internet. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<title>Freedomscan</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5.4' fill='%232E5BFF'/%3E%3Cg transform='translate(4.2 4.2) scale(.65)' fill='none' stroke='white' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.75 9.5V7a2 2 0 0 1 2-2h2.5M3.75 14.5V17a2 2 0 0 0 2 2h2.5M13.25 19h2.5a2 2 0 0 0 2-2v-2.5M13.25 5h7.5'/%3E%3C/g%3E%3C/svg%3E">
+<style nonce="{{nonce}}">
+:root {
+  --bg: #f3f5fa; --bg2: #e8ecf4; --surface: #fff; --elevated: #fff; --border: #e3e7ef; --control: #838c9d;
+  --text: #101828; --text2: #475467; --text3: #5f697e; --primary: #2e5bff; --pressed: #2148e0; --subtle: #eef3ff; --subtle2: #dce6ff; --ptext: #1e43d6; --on: #fff;
+  --ok: #067647; --okbg: #ecfdf3; --bad: #d1281c; --badbg: #fef3f2; --glow: rgba(46, 91, 255, .10); --scrim: rgba(16, 24, 40, .45);
+  --card: 0 1px 2px rgba(31, 45, 92, .05), 0 4px 16px -6px rgba(31, 45, 92, .10);
+  --lift: 0 2px 4px rgba(31, 45, 92, .06), 0 18px 48px -12px rgba(31, 45, 92, .22);
+  --paper: 0 0 0 1px rgba(16, 24, 40, .06), 0 1px 2px rgba(16, 24, 40, .06), 0 6px 14px -6px rgba(16, 24, 40, .16);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0e0f13; --bg2: #23262f; --surface: #181a20; --elevated: #20232b; --border: #282c35; --control: #6b7381;
+    --text: #f2f4f7; --text2: #b4bcc8; --text3: #929cac; --primary: #7d9bff; --pressed: #9db3ff; --subtle: #1a2547; --subtle2: #22305c; --ptext: #a9bcff; --on: #0b1020;
+    --ok: #47cd89; --okbg: #0f2a1d; --bad: #f97066; --badbg: #34171a; --glow: rgba(125, 155, 255, .13); --scrim: rgba(0, 0, 0, .6);
+    --card: 0 0 0 1px rgba(255, 255, 255, .06); --lift: 0 0 0 1px rgba(255, 255, 255, .08), 0 18px 48px -12px rgba(0, 0, 0, .7);
+    --paper: 0 0 0 1px rgba(255, 255, 255, .06), 0 6px 14px -6px rgba(0, 0, 0, .5);
+  }
+  .thumb { filter: brightness(.92); }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html { background: var(--bg); color: var(--text); font: 16px/1.5 -apple-system, "Segoe UI", Roboto, "PingFang TC", "Microsoft JhengHei UI", "Noto Sans CJK TC", "Noto Sans TC", sans-serif; -webkit-font-smoothing: antialiased; }
+html[lang="zh-Hans"] { font-family: -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", sans-serif; }
+body { min-height: 100vh; display: flex; flex-direction: column; background: radial-gradient(900px 420px at 50% -120px, var(--glow), transparent) no-repeat; }
+svg.i { width: 22px; height: 22px; fill: currentColor; flex: none; }
+button, .btn { font: inherit; font-weight: 600; border: 0; cursor: pointer; text-decoration: none; color: inherit; background: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: 14px; transition: background-color .12s, transform .12s; }
+button:active, .btn:active { transform: scale(.97); }
+:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.primary { background: var(--primary); color: var(--on); height: 46px; padding: 0 20px; }
+.primary:hover { background: var(--pressed); }
+.tonal { background: var(--subtle); color: var(--ptext); height: 46px; padding: 0 20px; }
+.tonal:hover { background: var(--subtle2); }
+.icon { width: 44px; height: 44px; border-radius: 12px; color: var(--text2); }
+.icon:hover { background: var(--bg2); }
+.icon.go { background: var(--subtle); color: var(--ptext); }
+.icon.go:hover { background: var(--subtle2); }
+
+header { width: 100%; max-width: 1080px; margin: 0 auto; padding: 22px 24px; display: flex; align-items: center; gap: 12px; }
+.tile { border-radius: 22.5%; background: linear-gradient(135deg, #5b7cff 0%, #2e5bff 55%, #2148e0 100%); flex: none; display: block; }
+.brand { font-size: 18px; font-weight: 700; letter-spacing: .01em; }
+.phone { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; color: var(--text2); font-size: 14px; }
+.phone b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 4px; background: var(--ok); flex: none; }
+
+#gate { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px 20px 16vh; }
+.door { width: 100%; max-width: 440px; background: var(--surface); border-radius: 28px; box-shadow: var(--lift); padding: 40px 32px 34px; text-align: center; }
+.door .tile { margin: 0 auto; }
+.door h1 { font-size: 24px; line-height: 1.35; margin: 22px 0 6px; }
+.door p { color: var(--text2); }
+.digits { position: relative; display: grid; grid-template-columns: repeat(3, 1fr) 6px repeat(3, 1fr); gap: 8px; margin: 28px 0 14px; }
+.digits span { height: 60px; border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--border); font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; display: flex; align-items: center; justify-content: center; }
+.digits:focus-within span.now { box-shadow: inset 0 0 0 2px var(--primary); }
+.digits input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 20px; border: 0; cursor: text; }
+.digits.wrong span { box-shadow: inset 0 0 0 1.5px var(--bad); }
+.digits.wrong { animation: shake .3s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.note { min-height: 24px; font-size: 14px; }
+.note.bad { color: var(--bad); }
+
+main { width: 100%; max-width: 1080px; margin: 0 auto; padding: 8px 24px 64px; display: grid; gap: 24px; align-items: start; }
+@media (min-width: 880px) { main { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); } }
+section > .top { display: flex; align-items: center; gap: 12px; min-height: 46px; margin-bottom: 12px; padding-left: 4px; }
+h2 { font-size: 20px; line-height: 1.4; margin-right: auto; }
+.card { background: var(--surface); border-radius: 20px; box-shadow: var(--card); overflow: hidden; }
+.row { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; position: relative; }
+.row + .row::before { content: ""; position: absolute; left: 76px; right: 0; top: 0; height: 1px; background: var(--border); }
+.thumb { width: 44px; height: 58px; border-radius: 4px; background: #fff; box-shadow: var(--paper); object-fit: cover; object-position: top; flex: none; display: block; }
+/* No picture yet: a page with lines, never a blank one. */
+span.thumb { background: linear-gradient(#c9cfda, #c9cfda) 8px 10px / 18px 3px no-repeat, repeating-linear-gradient(#e3e7ef 0 2px, transparent 2px 7px) 8px 19px / 28px 30px no-repeat, #fff; }
+.what { flex: 1; min-width: 0; }
+.name { font-weight: 500; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sub { font-size: 14px; color: var(--text3); font-variant-numeric: tabular-nums; }
+.void { padding: 44px 24px 48px; text-align: center; color: var(--text2); }
+.void b { display: block; color: var(--text); font-size: 17px; margin-bottom: 4px; }
+
+.drop { padding: 34px 24px 32px; text-align: center; border-radius: 20px; background: var(--surface); box-shadow: var(--card); position: relative; }
+.drop::after { content: ""; position: absolute; inset: 10px; border: 1.5px dashed var(--control); opacity: .45; border-radius: 14px; pointer-events: none; }
+.sheets { position: relative; width: 104px; height: 84px; margin: 0 auto 14px; }
+.sheets i { position: absolute; top: 4px; left: 26px; width: 54px; height: 70px; border-radius: 5px; background: #fff; box-shadow: var(--paper); }
+.sheets i:first-child { transform: rotate(-9deg) translateX(-12px); }
+.sheets i:nth-child(2) { transform: rotate(7deg) translateX(11px); }
+.sheets .badge { position: absolute; left: 50%; bottom: -4px; margin-left: -18px; width: 36px; height: 36px; border-radius: 18px; color: #fff; background: linear-gradient(135deg, #5b7cff, #2148e0); display: flex; align-items: center; justify-content: center; }
+.drop b { display: block; font-size: 17px; }
+.drop p { color: var(--text2); font-size: 14px; margin: 2px 0 18px; }
+#sent { margin-top: 16px; }
+#sent .row { padding-left: 18px; }
+#sent .row + .row::before { left: 18px; }
+.bar { height: 6px; border-radius: 3px; background: var(--bg2); overflow: hidden; margin: 8px 0 2px; }
+.bar i { display: block; height: 100%; width: 100%; border-radius: 3px; background: linear-gradient(90deg, #5b7cff, #2e5bff); transform: translateX(-100%); transition: transform .2s linear; }
+.state { width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex: none; }
+.state svg { width: 20px; height: 20px; }
+.state.ok { color: var(--ok); background: var(--okbg); }
+.state.bad { color: var(--bad); background: var(--badbg); }
+
+.over { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; background: var(--scrim); z-index: 2; }
+#catch { background: color-mix(in srgb, var(--primary) 16%, var(--bg)); pointer-events: none; }
+#catch div { font-size: 24px; font-weight: 700; color: var(--ptext); border: 3px dashed var(--primary); border-radius: 28px; position: absolute; inset: 20px; display: flex; align-items: center; justify-content: center; }
+#lost .door { padding: 32px; }
+#lost h1 { margin-top: 0; font-size: 21px; }
+#lost button { margin-top: 22px; width: 100%; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@media (max-width: 480px) {
+  .door { padding: 32px 20px 26px; }
+  .digits { gap: 6px; }
+  .digits span { height: 54px; font-size: 24px; }
+  .row { padding-left: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg class="sr" aria-hidden="true">
+  <symbol id="down" viewBox="0 0 24 24"><path d="M18 15v3H6v-3H4v3c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-3h-2zm-1-4-1.41-1.41L13 12.17V4h-2v8.17L8.41 9.59 7 11l5 5 5-5z"/></symbol>
+  <symbol id="up" viewBox="0 0 24 24"><path d="M18 15v3H6v-3H4v3c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2v-3h-2zM7 9l1.41 1.41L11 7.83V16h2V7.83l2.59 2.58L17 9l-5-5-5 5z"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M12 6c3.79 0 7.17 2.13 8.82 5.5C19.17 14.87 15.79 17 12 17s-7.17-2.13-8.82-5.5C4.83 8.13 8.21 6 12 6m0-2C7 4 2.73 7.11 1 11.5 2.73 15.89 7 19 12 19s9.27-3.11 11-7.5C21.27 7.11 17 4 12 4zm0 5c1.38 0 2.5 1.12 2.5 2.5S13.38 14 12 14s-2.5-1.12-2.5-2.5S10.62 9 12 9m0-2c-2.48 0-4.5 2.02-4.5 4.5S9.52 16 12 16s4.5-2.02 4.5-4.5S14.48 7 12 7z"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></symbol>
+  <symbol id="bang" viewBox="0 0 24 24"><path d="M11 17h2v2h-2zM11 5h2v9h-2z"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></symbol>
+  <symbol id="again" viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+  <symbol id="mark" viewBox="0 0 24 24"><g transform="translate(4.2 4.2) scale(.65)" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M3.75 9.5V7a2 2 0 0 1 2-2h2.5M3.75 14.5V17a2 2 0 0 0 2 2h2.5M13.25 19h2.5a2 2 0 0 0 2-2v-2.5M13.25 5h7.5"/></g></symbol>
+</svg>
+<div class="sr" role="status" aria-live="polite" id="say"></div>
+
+<div id="gate" hidden>
+  <div class="door">
+    <svg class="tile" width="64" height="64" id="tile" aria-hidden="true"><use href="#mark"/></svg>
+    <h1 data-t="code"></h1>
+    <p data-t="codeWhere"></p>
+    <div class="digits" id="digits">
+      <span></span><span></span><span></span><i></i><span></span><span></span><span></span>
+      <input id="code" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </div>
+    <div class="note" id="note" role="alert"></div>
+  </div>
+</div>
+
+<div id="room" hidden>
+  <header>
+    <svg class="tile" width="36" height="36" aria-hidden="true"><use href="#mark"/></svg>
+    <span class="brand" data-t="app"></span>
+    <span class="phone"><span class="dot"></span><b id="phone"></b></span>
+  </header>
+  <main>
+    <section aria-labelledby="hFiles">
+      <div class="top"><h2 id="hFiles" data-t="files"></h2><a class="btn primary" id="all" download hidden><svg class="i"><use href="#down"/></svg><span data-t="all"></span></a></div>
+      <div class="card" id="files"></div>
+    </section>
+    <section aria-labelledby="hSend">
+      <div class="top"><h2 id="hSend" data-t="send"></h2></div>
+      <div class="drop">
+        <div class="sheets" aria-hidden="true"><i></i><i></i><span class="badge"><svg class="i"><use href="#up"/></svg></span></div>
+        <b data-t="drop"></b>
+        <p data-t="dropWhat"></p>
+        <button class="tonal" id="choose" data-t="choose"></button>
+        <input type="file" id="pick" multiple hidden>
+      </div>
+      <div class="card" id="sent" hidden></div>
+    </section>
+  </main>
+</div>
+
+<div class="over" id="catch" hidden><div data-t="letGo"></div></div>
+<div class="over" id="lost" role="alertdialog" aria-labelledby="hLost" hidden>
+  <div class="door">
+    <h1 id="hLost" data-t="lost"></h1>
+    <p data-t="lostWhat"></p>
+    <button class="primary" id="again" data-t="again"></button>
+  </div>
+</div>
+
+<script nonce="{{nonce}}">
+"use strict";
+const TEXT = {
+  en: {
+    app: "Freedomscan", title: "Freedomscan · Send to computer", code: "Enter the number on your phone", codeWhere: "It’s on the “Send to computer” screen.",
+    wrong: "That’s not the number on the phone.", wait: "Too many tries. Again in {n} s.", files: "On the phone", all: "Download all", send: "Send to the phone",
+    drop: "Drop files here", dropWhat: "PDFs, photos and other files, straight to your phone", choose: "Choose files", letGo: "Let go to send to the phone",
+    none: "No files chosen on the phone", noneWhat: "Tap “Add files” on the phone and they show up here.", making: "The phone is preparing it…",
+    open: "Look at {name}", down: "Download {name}", sending: "{a} of {b}", sent: "On the phone", failed: "Didn’t arrive", full: "Not enough space on the phone", empty: "The file is empty",
+    retry: "Send again", stop: "Cancel", lost: "The phone has closed the connection", lostWhat: "Open “Send to computer” on the phone again. Both have to be in the same Wi-Fi.", again: "Try again", waiting: "Waiting",
+  },
+  "zh-Hant": {
+    app: "自由掃描", title: "自由掃描 · 傳到電腦", code: "輸入手機上的號碼", codeWhere: "六位數，就在手機的「傳到電腦」畫面上",
+    wrong: "號碼不對，再看一次手機", wait: "試太多次了，{n} 秒後再試", files: "手機上的檔案", all: "全部下載", send: "傳到手機",
+    drop: "把檔案拖到這裡", dropWhat: "PDF、照片或其他檔案，直接進手機", choose: "選擇檔案", letGo: "放開就傳到手機",
+    none: "手機上還沒選檔案", noneWhat: "在手機上點「加檔案」，這裡就會出現", making: "手機正在準備…",
+    open: "看看 {name}", down: "下載 {name}", sending: "{a} / {b}", sent: "已傳到手機", failed: "沒有傳成功", full: "手機空間不夠", empty: "檔案是空的",
+    retry: "重傳", stop: "取消", lost: "手機已經關閉傳輸", lostWhat: "在手機上重新打開「傳到電腦」。手機和電腦要連同一個 Wi-Fi。", again: "再試一次", waiting: "等待中",
+  },
+  "zh-Hans": {
+    app: "自由扫描", title: "自由扫描 · 传到电脑", code: "输入手机上的号码", codeWhere: "六位数，就在手机的“传到电脑”页面上",
+    wrong: "号码不对，再看一眼手机", wait: "试太多次了，{n} 秒后再试", files: "手机上的文件", all: "全部下载", send: "传到手机",
+    drop: "把文件拖到这里", dropWhat: "PDF、照片或其他文件，直接进手机", choose: "选择文件", letGo: "松开就传到手机",
+    none: "手机上还没选文件", noneWhat: "在手机上点“加文件”，这里就会出现", making: "手机正在准备…",
+    open: "看看 {name}", down: "下载 {name}", sending: "{a} / {b}", sent: "已传到手机", failed: "没有传成功", full: "手机空间不够", empty: "文件是空的",
+    retry: "重传", stop: "取消", lost: "手机已经关闭传输", lostWhat: "在手机上重新打开“传到电脑”。手机和电脑要连同一个 Wi-Fi。", again: "再试一次", waiting: "等待中",
+  },
+};
+const wanted = (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"]).find((l) => /^(zh|en)/i.test(l)) || "en";
+const lang = /^zh/i.test(wanted) ? (/hant|tw|hk|mo/i.test(wanted) ? "zh-Hant" : "zh-Hans") : "en";
+const t = (key, values) => TEXT[lang][key].replace(/\{(\w+)\}/g, (_, k) => values[k]);
+const $ = (id) => document.getElementById(id);
+const size = (n) => (n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + " KB" : n < 1e9 ? (n / 1e6).toFixed(1) + " MB" : (n / 1e9).toFixed(1) + " GB");
+const say = (text) => { $("say").textContent = text; };
+
+/** el("div", { class: "x", text: "…" }, child, …): text never becomes markup. */
+function el(tag, props, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) k === "text" ? (node.textContent = v) : k === "on" ? node.addEventListener("click", v) : v !== false && v != null && node.setAttribute(k, v === true ? "" : v);
+  node.append(...children.filter(Boolean));
+  return node;
+}
+function icon(name) {
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(NS, "svg");
+  svg.setAttribute("class", "i");
+  svg.setAttribute("aria-hidden", "true");
+  svg.append(document.createElementNS(NS, "use"));
+  svg.firstChild.setAttribute("href", "#" + name);
+  return svg;
+}
+
+document.documentElement.lang = lang;
+document.title = t("title");
+for (const node of document.querySelectorAll("[data-t]")) node.textContent = t(node.dataset.t);
+$("code").setAttribute("aria-label", t("code"));
+
+// ---------------------------------------------------------------- the number
+let blocked = 0;
+function showGate() {
+  $("room").hidden = true;
+  $("lost").hidden = true;
+  $("gate").hidden = false;
+  drawDigits();
+  $("code").focus();
+}
+function drawDigits() {
+  const v = $("code").value;
+  [...$("digits").querySelectorAll("span")].forEach((s, i) => {
+    s.textContent = v[i] || "";
+    s.className = i === Math.min(v.length, 5) ? "now" : "";
+  });
+}
+function note(text, bad) {
+  $("note").textContent = text;
+  $("note").className = bad ? "note bad" : "note";
+}
+$("code").addEventListener("input", () => {
+  // Chinese keyboards may type full-width digits; a pasted number may have a space in it.
+  const v = $("code").value.normalize("NFKC").replace(/\D/g, "").slice(0, 6);
+  $("code").value = v;
+  $("digits").classList.remove("wrong");
+  if (!blocked) note("");
+  drawDigits();
+  if (v.length === 6) enter(v);
+});
+$("code").addEventListener("keydown", (e) => { if (e.key === "Enter" && $("code").value.length === 6) enter($("code").value); });
+
+async function enter(code) {
+  if (blocked) return;
+  let answer, body;
+  try {
+    answer = await fetch("/enter", { method: "POST", headers: { "X-FS": "1" }, body: code });
+    body = await answer.json().catch(() => ({}));
+  } catch {
+    return lost();
+  }
+  if (answer.ok) return load(true);
+  $("code").value = "";
+  drawDigits();
+  $("digits").classList.add("wrong");
+  $("code").focus();
+  if (answer.status === 429) countdown(body.wait || 30);
+  else note(t("wrong"), true);
+}
+function countdown(seconds) {
+  clearInterval(blocked);
+  const until = Date.now() + seconds * 1000;
+  $("code").disabled = true;
+  const tick = () => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    if (left > 0) return note(t("wait", { n: left }), true);
+    clearInterval(blocked);
+    blocked = 0;
+    $("code").disabled = false;
+    $("digits").classList.remove("wrong");
+    note("");
+    $("code").focus();
+  };
+  blocked = setInterval(tick, 500);
+  tick();
+}
+
+// ---------------------------------------------------------------- files on the phone
+let free = Infinity, drawn = "", misses = 0, inside = false;
+async function load(first) {
+  let answer;
+  try {
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 8000);
+    answer = await fetch("/files", { signal: stop.signal });
+    clearTimeout(timer);
+    if (answer.status === 401) {
+      inside = false;
+      return showGate();
+    }
+    const list = await answer.json();
+    misses = 0;
+    inside = true;
+    free = list.free;
+    $("lost").hidden = true;
+    $("gate").hidden = true;
+    $("room").hidden = false;
+    $("phone").textContent = list.phone;
+    drawFiles(list.files);
+  } catch {
+    // One lost answer is nothing; an upload in progress proves that the phone is there.
+    if (first || (++misses > 1 && !sending)) lost();
+  }
+}
+function lost() {
+  $("lost").hidden = false;
+  $("again").focus();
+}
+$("again").addEventListener("click", () => load(true));
+setInterval(() => { if (!document.hidden && (inside || !$("lost").hidden)) load(false); }, 3000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && inside) load(false); });
+
+function drawFiles(files) {
+  const now = JSON.stringify(files);
+  if (now === drawn) return;
+  drawn = now;
+  const ready = files.filter((f) => f.ready);
+  $("all").hidden = ready.length < 2 || ready.length < files.length;
+  const day = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  $("all").href = "/all.zip?name=" + encodeURIComponent(t("app") + " " + day);
+  $("files").replaceChildren(...(files.length ? files.map(fileRow) : [el("div", { class: "void" }, el("b", { text: t("none") }), t("noneWhat"))]));
+}
+function fileRow(f) {
+  const paper = f.thumb ? el("img", { class: "thumb", src: "/thumb/" + f.id, alt: "" }) : el("span", { class: "thumb" });
+  return el("div", { class: "row" }, paper,
+    el("div", { class: "what" }, el("div", { class: "name", text: f.name }), el("div", { class: "sub", text: f.ready ? [f.detail, size(f.size)].filter(Boolean).join(" · ") : t("making") })),
+    f.ready && f.look && el("a", { class: "btn icon", href: "/file/" + f.id + "?look", target: "_blank", rel: "noopener", title: t("open", { name: f.name }), "aria-label": t("open", { name: f.name }) }, icon("eye")),
+    f.ready && el("a", { class: "btn icon go", href: "/file/" + f.id, download: f.name, title: t("down", { name: f.name }), "aria-label": t("down", { name: f.name }) }, icon("down")));
+}
+
+// ---------------------------------------------------------------- files to the phone
+const queue = [];
+let sending = null;
+function add(files) {
+  for (const file of files) {
+    const job = { file, sub: el("div", { class: "sub", text: t("waiting") }), fill: el("i"), end: el("span") };
+    job.bar = el("div", { class: "bar" }, job.fill);
+    job.row = el("div", { class: "row" }, el("div", { class: "what" }, el("div", { class: "name", text: file.name }), job.bar, job.sub), job.end);
+    $("sent").hidden = false;
+    $("sent").prepend(job.row);
+    start(job);
+  }
+}
+function start(job) {
+  job.bar.hidden = false;
+  job.fill.style.transform = "translateX(-100%)";
+  job.sub.textContent = t("waiting");
+  end(job, el("button", { class: "icon", title: t("stop"), "aria-label": t("stop") + " " + job.file.name, on: () => cancel(job) }, icon("close")));
+  queue.push(job);
+  next();
+}
+function end(job, node) {
+  job.end.replaceWith(node);
+  job.end = node;
+}
+function cancel(job) {
+  const at = queue.indexOf(job);
+  if (at >= 0) queue.splice(at, 1);
+  job.gone = true;
+  if (job.request) job.request.abort();
+  job.row.remove();
+  $("sent").hidden = !$("sent").children.length;
+}
+function next() {
+  if (sending || !queue.length) return;
+  const job = (sending = queue.shift());
+  const { file } = job;
+  if (!file.size) return fail(job, "empty");
+  if (file.size > free) return fail(job, "full");
+  const x = (job.request = new XMLHttpRequest());
+  x.open("POST", "/send?name=" + encodeURIComponent(file.name));
+  x.setRequestHeader("X-FS", "1");
+  x.upload.onprogress = (e) => {
+    job.fill.style.transform = "translateX(" + (e.loaded / e.total - 1) * 100 + "%)";
+    job.sub.textContent = t("sending", { a: size(e.loaded), b: size(e.total) });
+  };
+  x.onload = () => {
+    if (x.status === 401) showGate();
+    if (x.status !== 200) return fail(job, x.status === 507 ? "full" : "failed");
+    job.bar.hidden = true;
+    job.sub.textContent = size(file.size) + " · " + t("sent");
+    say(file.name + " " + t("sent"));
+    end(job, el("span", { class: "state ok" }, icon("check")));
+    done();
+  };
+  x.onerror = () => fail(job, "failed");
+  x.onabort = done;
+  x.send(file);
+}
+function done() {
+  sending = null;
+  next();
+}
+function fail(job, why) {
+  if (!job.gone) {
+    job.bar.hidden = true;
+    job.sub.textContent = t(why);
+    say(job.file.name + " " + t(why));
+    end(job, why === "failed" ? el("button", { class: "icon", title: t("retry"), "aria-label": t("retry") + " " + job.file.name, on: () => start(job) }, icon("again")) : el("span", { class: "state bad" }, icon("bang")));
+  }
+  done();
+}
+$("choose").addEventListener("click", () => $("pick").click());
+$("pick").addEventListener("change", () => {
+  add($("pick").files);
+  $("pick").value = "";
+});
+
+/** Folders that are dropped are sent file by file. */
+async function filesIn(entry) {
+  if (entry.isFile) return [await new Promise((ok, no) => entry.file(ok, no))];
+  const reader = entry.createReader();
+  const out = [];
+  for (;;) {
+    const some = await new Promise((ok, no) => reader.readEntries(ok, no));
+    if (!some.length) return out;
+    for (const e of some) if (!e.name.startsWith(".")) out.push(...(await filesIn(e)));
+  }
+}
+const hasFiles = (e) => inside && e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+addEventListener("dragover", (e) => { if (hasFiles(e)) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; $("catch").hidden = false; } });
+addEventListener("dragleave", (e) => { if (!e.relatedTarget) $("catch").hidden = true; });
+addEventListener("drop", async (e) => {
+  $("catch").hidden = true;
+  if (!hasFiles(e)) return;
+  e.preventDefault();
+  const plain = [...e.dataTransfer.files];
+  const entries = [...e.dataTransfer.items].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  if (!entries.some((x) => x.isDirectory)) return add(plain);
+  for (const entry of entries) add(await filesIn(entry).catch(() => []));
+});
+addEventListener("beforeunload", (e) => { if (sending) e.preventDefault(); });
+
+// ---------------------------------------------------------------- start
+const scanned = /^#(\d{6})$/.exec(location.hash);
+if (location.hash) history.replaceState(null, "", "/");
+if (scanned) enter(scanned[1]).then(() => { if ($("room").hidden && $("lost").hidden) showGate(); });
+else load(true);
+</script>
+</body>
+</html>

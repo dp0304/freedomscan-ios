@@ -1,0 +1,11 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["expo.modules.fsentry.FsEntryModule"]
+  },
+  "apple": {
+    "modules": ["FsEntryModule"],
+    "appDelegateSubscribers": ["FsEntryDelegate"],
+    "podspecPath": "FsEntry.podspec"
+  }
+}
