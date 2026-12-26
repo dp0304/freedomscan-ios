@@ -1,0 +1,19 @@
+html, body { margin: 0; padding: 0; background: transparent; overflow: hidden; -webkit-text-size-adjust: none; }
+main { font: var(--weight, 400) var(--size, 16px) / var(--line, 24px) system-ui, sans-serif; color: var(--ink, #111); overflow-wrap: anywhere; padding: 1px 0; }
+p { margin: 0 0 8px; }
+p:last-child { margin-bottom: 0; }
+b, .hd { font-weight: 700; }
+.li { display: flex; gap: 8px; margin-bottom: 6px; }
+.li:last-child { margin-bottom: 0; }
+.mk { min-width: 14px; font-variant-numeric: tabular-nums; }
+.li > div, .st > div { flex: 1; min-width: 0; }
+/* A step: its number in a disc, a thin line to the next one. */
+.st { display: flex; gap: 12px; position: relative; padding-bottom: 18px; }
+.st:last-child { padding-bottom: 0; }
+.st:not(:last-child)::before { content: ""; position: absolute; left: 11.25px; top: 28px; bottom: 4px; width: 1.5px; border-radius: 1px; background: var(--rule, #ddd); }
+.no { flex: none; width: 24px; height: 24px; border-radius: 12px; background: var(--disc, #eee); color: var(--disc-ink, #111); font-size: 13px; line-height: 24px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+.tt { font-weight: 600; margin-bottom: 3px; }
+/* KaTeX: a little smaller than its default next to our text, and long lines scroll instead of being cut. */
+.katex { font-size: 1.12em; line-height: 1.25; }
+.katex-display { margin: 8px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.katex-display > .katex { text-align: left; }

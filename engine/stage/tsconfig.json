@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": [".", "../../src/native/stage.tsx", "../../expo-env.d.ts"],
+  "exclude": []
+}
