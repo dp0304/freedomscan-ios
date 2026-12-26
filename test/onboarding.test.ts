@@ -5,6 +5,7 @@ import {
   initialOnboarding,
   isOnboardingComplete,
   networkAllowed,
+  onboardingAgain,
   onboardingReducer as reduce,
   permissionsAllowed,
   shouldAskNotifications,
@@ -12,6 +13,7 @@ import {
   type OnboardingEvent,
   type OnboardingState,
 } from "../src/lib/onboarding.ts";
+import { parseSettings } from "../src/lib/settings.ts";
 
 const run = (s: OnboardingState, ...events: OnboardingEvent[]) => events.reduce(reduce, s);
 const at = "2026-12-21T09:00:00+08:00";
@@ -45,6 +47,21 @@ describe("onboarding (international)", () => {
     expect(s.storageChosenLater).toBe(true);
     expect(effectiveStorage(s)).toBe("device");
     expect(s.step).toBe("camera");
+  });
+
+  it("shown again from the settings, the uses stay as they were until somebody chooses others", () => {
+    const first = run(initialOnboarding({ requiresConsent: false }), { type: "START" }, { type: "TOGGLE_USE", use: "work" }, { type: "CONFIRM_USES" });
+    const again = onboardingAgain({ ...first, step: "done" });
+    expect(again.step).toBe("welcome");
+    // Home and the camera go by this list, already while the pages are open.
+    expect(again.uses).toEqual(["work"]);
+    expect(run(again, { type: "START" }, { type: "SKIP_USES" }).uses).toEqual(["work"]);
+    expect(run(again, { type: "START" }, { type: "TOGGLE_USE", use: "study" }, { type: "SKIP_USES" }).uses).toEqual(["work"]);
+    const other = run(again, { type: "START" }, { type: "TOGGLE_USE", use: "work" }, { type: "TOGGLE_USE", use: "study" }, { type: "CONFIRM_USES" });
+    expect(other.uses).toEqual(["study"]);
+    // The settings file knows it, too: the app may be closed between two pages.
+    const file = JSON.parse(JSON.stringify({ onboarding: run(again, { type: "START" }) })) as unknown;
+    expect(run(parseSettings(file, false).onboarding, { type: "SKIP_USES" }).uses).toEqual(["work"]);
   });
 
   it("back goes to the previous step", () => {

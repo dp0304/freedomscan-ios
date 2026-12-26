@@ -1,142 +1,217 @@
+/** Documents and folders as entries of the library: names, places, fields, trash. Pages: `docs.test.ts`. */
 import { describe, expect, it } from "vitest";
-import type { DocumentMeta } from "@freedomscan/schema";
-import { encodeJpeg } from "../src/lib/codec/jpeg.ts";
-import {
-  moveDocument,
-  moveToTrash,
-  renameDocument,
-  purgeExpiredTrash,
-  rebuildPendingPdfs,
-  restoreFromTrash,
-  saveDocument,
-  saveNewVersion,
-  updateDocumentMeta,
-  type DocumentDeps,
-  type PageImage,
-  type PdfApi,
-} from "../src/lib/library/documents.ts";
-import { MemoryFileStore, pagePreviewPath, pendingMetaPath, thumbPath } from "../src/lib/library/files.ts";
-import { resolveTargetFolder, type FolderNamer } from "../src/lib/library/folders.ts";
+import { daysLeftInTrash, deleteForever, deleteFromTrash, moveDocument, moveToTrash, purgeExpiredTrash, renameDocument, restoreFromTrash, updateDocumentMeta, type DocumentDeps } from "../src/lib/library/documents.ts";
+import { deleteFolder, ensureChildFolder, ensureFolder, FolderError, renameFolder, repairFolders } from "../src/lib/library/folders.ts";
 import { MemoryLibraryRepository } from "../src/lib/library/memory.ts";
+import { pagesDir } from "../src/lib/library/pages.ts";
+import { SqliteLibraryRepository } from "../src/lib/library/sqlite.ts";
+import type { FolderRecord, LibraryRepository } from "../src/lib/library/types.ts";
+import { namer, testLibrary, type TestLibrary } from "./helpers/docs.ts";
 import { meta } from "./helpers/fixtures.ts";
+import { openNodeSqlite } from "./helpers/node-sqlite.ts";
 
-const namer: FolderNamer = { folder: (k) => ({ finance: "Finance", finance_receipts: "Receipts", inbox: "Inbox", ids: "IDs" })[k as string] ?? k };
-
-function page(): PageImage {
-  const data = new Uint8ClampedArray(16 * 20 * 4).fill(200);
-  return { jpeg: encodeJpeg({ width: 16, height: 20, data }, 0.8), width: 16, height: 20, dpi: 150 };
+let serial = 0;
+async function setup(repo?: LibraryRepository) {
+  let today = new Date(2026, 2, 14, 12);
+  const l = testLibrary({ ...(repo ? { repo } : {}), now: () => today });
+  const deps: DocumentDeps = { repo: l.repo, files: l.files, docs: l.docs, now: () => today };
+  const receipts = await ensureFolder(l.repo, l.files, "finance_receipts", namer, { year: 2026 });
+  const inbox = await ensureFolder(l.repo, l.files, "inbox", namer, { year: 2026 });
+  const save = async (name: string, folder: FolderRecord): Promise<string> => {
+    const res = await l.docs.create({ meta: meta({ id: `01JENTRY${String(++serial).padStart(18, "0")}`, title: name }), fileName: name, folder, pages: [l.page(name)], needsReview: true, mode: "receipt" });
+    await l.quiet();
+    return res.record.id;
+  };
+  return { l, deps, receipts, inbox, save, on: (d: Date) => (today = d) };
 }
+const doc = async (l: TestLibrary, id: string) => (await l.repo.getDocument(id))!;
 
-const fakePdf: PdfApi = {
-  async imagesToPdf(pages) {
-    return new TextEncoder().encode(`%PDF-fake pages=${pages.length}`);
-  },
-  async embedDocumentMeta(pdf, m: DocumentMeta) {
-    return new Uint8Array([...pdf, ...new TextEncoder().encode(` meta=${m.id}`)]);
-  },
-};
-const missingPdf: PdfApi = {
-  imagesToPdf: () => Promise.reject(new Error("@freedomscan/pdf: imagesToPdf is not implemented yet")),
-  embedDocumentMeta: () => Promise.reject(new Error("@freedomscan/pdf: embedDocumentMeta is not implemented yet")),
-};
-
-async function setup(pdf: PdfApi) {
-  const repo = new MemoryLibraryRepository();
-  const files = new MemoryFileStore();
-  const deps: DocumentDeps = { repo, files, pdf, now: () => new Date(2026, 2, 14, 12) };
-  const folder = await resolveTargetFolder(repo, files, { folderOverride: null, folderKey: "finance_receipts", type: "receipt", documentDate: "2026-03-14" }, namer, { year: 2026 });
-  return { repo, files, deps, folder };
-}
-
-describe("saving documents", () => {
-  it("writes <folder>/<name>.pdf with embedded meta, page images and index rows", async () => {
-    const { repo, files, deps, folder } = await setup(fakePdf);
-    expect(folder.path).toBe("Finance/Receipts/2026");
-    const res = await saveDocument(
-      { meta: meta(), fileName: "2026-03-14 Receipt Costco 83.20", folder, pages: [page(), page()], text: "COSTCO", needsReview: false, mode: "receipt" },
-      deps,
-    );
-    expect(res.pending).toBe(false);
-    expect(res.pdfPath).toBe("Finance/Receipts/2026/2026-03-14 Receipt Costco 83.20.pdf");
-    const pdf = new TextDecoder().decode(await files.read(res.pdfPath as string));
-    expect(pdf).toContain("pages=2");
-    expect(pdf).toContain(`meta=${res.record.id}`);
-    expect(await files.exists(pagePreviewPath(res.record.id, 2))).toBe(true);
-    expect(await files.exists(thumbPath(res.record.id))).toBe(true);
-    expect((await repo.getDocument(res.record.id))?.meta.folder).toBe("Finance/Receipts/2026");
-
-    // Same name again → unique file name, never overwrite.
-    const again = await saveDocument(
-      { meta: meta({ id: "01JTESTDOC0000000000000002" }), fileName: "2026-03-14 Receipt Costco 83.20", folder, pages: [page()], text: "", needsReview: true, mode: "receipt" },
-      deps,
-    );
-    expect(again.record.fileName).not.toBe(res.record.fileName);
-    expect(again.record.fileName.endsWith(".pdf")).toBe(true);
+describe("a document in the library", () => {
+  it("is renamed and moved with its file; the PDF is written again with the new name inside", async () => {
+    const { l, deps, receipts, inbox, save } = await setup();
+    const id = await save("Costco", receipts);
+    await save("Taken", receipts);
+    expect(await renameDocument(id, "Taken!", "Taken", deps)).toMatchObject({ title: "Taken!", fileStatus: "pending_pdf" });
+    const name = (await doc(l, id)).fileName;
+    expect(name).not.toBe("Taken.pdf");
+    expect(await l.files.exists("Finance/Receipts/Costco.pdf")).toBe(false);
+    expect((await moveDocument(id, inbox, deps)).meta.folder).toBe("Inbox");
+    await l.quiet();
+    expect(await l.pdf(id)).toMatchObject({ title: "Taken!", meta: { title: "Taken!", folder: "Inbox" } });
+    expect(await doc(l, id)).toMatchObject({ folderPath: "Inbox", fileName: name, fileStatus: "ready", versionNumber: 1 });
   });
 
-  it("creates reminders from date fields (passport: 9 and 6 months before)", async () => {
-    const { deps, folder } = await setup(fakePdf);
-    const res = await saveDocument(
-      {
-        meta: meta({ type: "passport", fields: [{ key: "expiryDate", value: "2027-09-02", confidence: 0.99 }] }),
-        fileName: "Passport",
-        folder,
-        pages: [page()],
-        text: "",
-        needsReview: false,
-        mode: "passport",
-      },
-      deps,
-    );
-    expect(res.reminders).toHaveLength(1);
-    expect(res.reminders[0]?.kind).toBe("passport_expiry");
-    expect(res.reminders[0]?.nextFireAt?.startsWith("2026-12-02")).toBe(true);
+  it("takes new fields; what lies in a sensitive folder stays sensitive", async () => {
+    const { l, deps, inbox, save } = await setup();
+    const id = await save("Lease", inbox);
+    const changed = await updateDocumentMeta(id, { type: "contract", documentDate: "2026-01-05", language: "de", sensitivity: "sensitive", tags: ["home"], needsReview: false }, deps);
+    expect(changed).toMatchObject({ type: "contract", documentDate: "2026-01-05", sensitivity: "sensitive", tags: ["home"], needsReview: false });
+    expect(changed.meta).toMatchObject({ documentDate: "2026-01-05", language: "de", sensitivity: "sensitive" });
+    expect((await updateDocumentMeta(id, { sensitivity: "normal", language: null, documentDate: null }, deps)).meta.language).toBeUndefined();
+    expect(await doc(l, id)).toMatchObject({ sensitivity: "normal", documentDate: null });
+    const ids = await ensureFolder(l.repo, l.files, "ids", namer, { year: 2026 });
+    await moveDocument(id, ids, deps);
+    expect((await updateDocumentMeta(id, { sensitivity: "normal" }, deps)).sensitivity).toBe("sensitive");
   });
 
-  it("falls back to images + document.json while the pdf library is missing, then rebuilds", async () => {
-    const { repo, files, deps, folder } = await setup(missingPdf);
-    const res = await saveDocument({ meta: meta(), fileName: "Receipt", folder, pages: [page()], text: "", needsReview: false, mode: "receipt" }, deps);
-    expect(res.pending).toBe(true);
-    expect(res.record.fileStatus).toBe("pending_pdf");
-    expect(await files.exists(pendingMetaPath(res.record.id))).toBe(true);
-    expect(await rebuildPendingPdfs(deps)).toEqual({ rebuilt: 0, stillPending: 1 });
+  it("lies in the trash for 30 days, comes back whole, and leaves nothing when it goes", async () => {
+    const { l, deps, inbox, save, on } = await setup();
+    const id = await save("Exam", inbox);
+    await moveToTrash(id, deps);
+    expect(await l.files.exists("Inbox/Exam.pdf")).toBe(false);
+    expect(await l.repo.listDocuments()).toEqual([]);
+    const other = await save("Exam", inbox);
+    const back = (await restoreFromTrash(id, deps))!;
+    expect(back.trashedAt).toBeNull();
+    expect(back.fileName).not.toBe((await doc(l, other)).fileName);
+    expect((await l.pdf(id)).pages).toEqual(["Exam"]);
+    expect((await l.docs.state(id)).pages).toHaveLength(1);
 
-    const result = await rebuildPendingPdfs({ ...deps, pdf: fakePdf });
-    expect(result).toEqual({ rebuilt: 1, stillPending: 0 });
-    expect((await repo.getDocument(res.record.id))?.fileStatus).toBe("ready");
-    expect(await files.exists("Finance/Receipts/2026/Receipt.pdf")).toBe(true);
-    expect(await files.exists(pendingMetaPath(res.record.id))).toBe(false);
+    await moveToTrash(id, deps);
+    on(new Date(2026, 3, 1));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    on(new Date(2026, 5, 1));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    on(new Date(2026, 5, 2));
+    expect(await purgeExpiredTrash(deps)).toBe(1);
+    expect(await l.repo.getDocument(id)).toBeNull();
+    expect(await l.files.exists(pagesDir(id))).toBe(false);
+    await deleteForever(other, deps);
+    expect(await l.files.exists("Inbox/Exam.pdf")).toBe(false);
   });
 
-  it("keeps originals: new versions, trash for 30 days, restore", async () => {
-    const { repo, files, deps, folder } = await setup(fakePdf);
-    const res = await saveDocument({ meta: meta(), fileName: "Exam", folder, pages: [page()], text: "", needsReview: false, mode: "exam_paper" }, deps);
-    const v2 = await saveNewVersion(res.record.id, [page()], { author: { kind: "device", device: "test" }, label: "blank" }, deps);
-    expect(v2.versionNumber).toBe(2);
-    expect(v2.meta.version.label).toBe("blank");
-    expect(await files.exists(`.freedomscan/versions/${res.record.id}/1.pdf`)).toBe(true);
+  it("keeps what is in the trash for 30 days, whatever the phone's clock says for a while", async () => {
+    const { l, deps, save, inbox, on } = await setup();
+    const id = await save("Contract", inbox);
+    await moveToTrash(id, deps);
+    // Set ahead for an evening (some games want that), and right again the next day.
+    on(new Date(2027, 0, 1, 20));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    on(new Date(2027, 0, 1, 23));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    on(new Date(2026, 2, 15, 12));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    // A few minutes past the thirtieth midnight are not 30 days.
+    on(new Date(2026, 3, 13, 0, 5));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    expect(daysLeftInTrash((await doc(l, id)).trashedAt!, new Date(2026, 3, 13, 0, 5))).toBe(1);
+    on(new Date(2026, 3, 13, 12, 5));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    on(new Date(2026, 3, 14, 12, 5));
+    expect(await purgeExpiredTrash(deps)).toBe(1);
+  });
 
-    const renamed = await updateDocumentMeta(res.record.id, { title: "Math exam", needsReview: false }, deps);
-    expect(renamed.title).toBe("Math exam");
-    const r2 = await renameDocument(res.record.id, "Math exam", "2026-03-14 Math exam", deps);
-    expect(await files.exists("Finance/Receipts/2026/2026-03-14 Math exam.pdf")).toBe(true);
-    const inbox = await resolveTargetFolder(repo, files, { folderOverride: null, folderKey: "inbox", type: "other", documentDate: null }, namer, { year: 2026 });
-    const moved = await moveDocument(r2.id, inbox, deps);
-    expect(moved.meta.folder).toBe("Inbox");
-    expect(await files.exists("Inbox/2026-03-14 Math exam.pdf")).toBe(true);
-    await moveDocument(r2.id, (await repo.findFolderByPath("Finance/Receipts/2026"))!, deps);
-    await renameDocument(r2.id, "Exam", "Exam", deps);
+  it("counts from now when it was deleted while the clock stood in the past", async () => {
+    const { l, deps, save, inbox, on } = await setup();
+    const id = await save("Contract", inbox);
+    // The battery was empty: the phone begins at some old date.
+    on(new Date(2020, 0, 1));
+    await moveToTrash(id, deps);
+    for (const day of [15, 16, 17, 30]) {
+      on(new Date(2026, 2, day));
+      expect(await purgeExpiredTrash(deps)).toBe(0);
+    }
+    on(new Date(2026, 3, 16));
+    expect(await purgeExpiredTrash(deps)).toBe(1);
+    expect(await l.repo.getDocument(id)).toBeNull();
+  });
 
+  it("never goes by a date that can't be read", async () => {
+    const { l, deps, save, inbox, on } = await setup();
+    const id = await save("Contract", inbox);
+    await moveToTrash(id, deps);
+    await l.repo.trashDocument(id, "yesterday");
+    on(new Date(2026, 5, 1));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    on(new Date(2026, 6, 1));
+    expect(await purgeExpiredTrash(deps)).toBe(0);
+    expect(daysLeftInTrash("yesterday", new Date(2026, 6, 1))).toBe(30);
+  });
+
+  it("does not delete what came back while somebody was looking at the trash", async () => {
+    const { l, deps, save, inbox } = await setup();
+    const id = await save("Contract", inbox);
+    await moveToTrash(id, deps);
+    // Another device restored it, and sync brought it back.
+    await restoreFromTrash(id, deps);
+    expect(await deleteFromTrash(id, deps)).toBe(false);
+    expect((await l.pdf(id)).pages).toEqual(["Contract"]);
+    await moveToTrash(id, deps);
+    expect(await deleteFromTrash(id, deps)).toBe(true);
+    expect(await l.repo.getDocument(id)).toBeNull();
+  });
+
+  it("is built after all when it was deleted before its PDF was ready", async () => {
+    const { l, deps, inbox } = await setup();
+    const res = await l.docs.create({ meta: meta({ id: "01JENTRYQUICK0000000000001" }), fileName: "Quick", folder: inbox, pages: [l.page("q")], needsReview: false, mode: null });
     await moveToTrash(res.record.id, deps);
-    expect(await files.exists("Finance/Receipts/2026/Exam.pdf")).toBe(false);
-    expect(await repo.listDocuments()).toEqual([]);
-    const restored = await restoreFromTrash(res.record.id, deps);
-    expect(restored?.trashedAt).toBeNull();
-    expect(await files.exists("Finance/Receipts/2026/Exam.pdf")).toBe(true);
+    await l.quiet();
+    expect(await l.files.exists("Inbox/Quick.pdf")).toBe(false);
+    await restoreFromTrash(res.record.id, deps);
+    await l.quiet();
+    expect((await l.pdf(res.record.id)).pages).toEqual(["q"]);
+  });
+});
 
-    await moveToTrash(res.record.id, deps);
-    expect(await purgeExpiredTrash({ ...deps, now: () => new Date(2026, 3, 1) })).toBe(0);
-    expect(await purgeExpiredTrash({ ...deps, now: () => new Date(2026, 5, 1) })).toBe(1);
-    expect(await repo.getDocument(res.record.id)).toBeNull();
+const failed = (p: Promise<unknown>) => p.then(() => "ok", (e: unknown) => (e instanceof FolderError ? e.code : String(e)));
+
+describe.each(["memory", "sqlite"])("folders (%s)", (kind) => {
+  const open = async () => {
+    const repo = kind === "memory" ? new MemoryLibraryRepository() : new SqliteLibraryRepository(openNodeSqlite());
+    await repo.init();
+    return setup(repo);
+  };
+
+  it("are renamed with everything inside, on disk and in the index", async () => {
+    const { l, receipts, save, deps } = await open();
+    const [a, gone] = [await save("A", receipts), await save("Gone", receipts)];
+    await moveToTrash(gone, deps);
+    const finance = (await l.repo.findFolderByPath("Finance"))!;
+    expect(await renameFolder(l.repo, l.files, finance.id, "Money: 2026")).toMatchObject({ name: "Money 2026", path: "Money 2026" });
+    expect(await doc(l, a)).toMatchObject({ folderPath: "Money 2026/Receipts" });
+    expect((await l.repo.getFolder(receipts.id))!.path).toBe("Money 2026/Receipts");
+    expect((await l.pdf(a)).pages).toEqual(["A"]);
+    expect(await l.files.exists("Finance")).toBe(false);
+    expect((await restoreFromTrash(gone, deps))!.folderPath).toBe("Money 2026/Receipts");
+    expect((await l.pdf(gone)).pages).toEqual(["Gone"]);
+    expect(await failed(renameFolder(l.repo, l.files, finance.id, "Inbox"))).toBe("name_taken");
+    // Only the case: some file systems take both for the same directory.
+    expect((await renameFolder(l.repo, l.files, finance.id, "money 2026")).path).toBe("money 2026");
+    expect((await l.pdf(a)).pages).toEqual(["A"]);
+  });
+
+  it("keep their name when the index can't be written, and find their files again when the app was stopped there", async () => {
+    const { l, receipts, save } = await open();
+    const a = await save("A", receipts);
+    const finance = (await l.repo.findFolderByPath("Finance"))!;
+    const rename = l.repo.renameFolder.bind(l.repo);
+    l.repo.renameFolder = () => Promise.reject(new Error("disk full"));
+    await expect(renameFolder(l.repo, l.files, finance.id, "Money")).rejects.toThrow("disk full");
+    expect((await l.pdf(a)).pages).toEqual(["A"]);
+    // Stopped before the directory was back.
+    const move = l.files.move.bind(l.files);
+    l.files.move = (from, to) => (to === "Finance" ? Promise.reject(new Error("killed")) : move(from, to));
+    await expect(renameFolder(l.repo, l.files, finance.id, "Money")).rejects.toThrow("disk full");
+    expect(await l.files.exists("Finance")).toBe(false);
+    l.files.move = move;
+    l.repo.renameFolder = rename;
+    await repairFolders(l.repo, l.files);
+    expect((await l.pdf(a)).pages).toEqual(["A"]);
+  });
+
+  it("are deleted with their subfolders; the documents move, the app's own folders stay", async () => {
+    const { l, inbox, save } = await open();
+    const trip = await ensureChildFolder(l.repo, l.files, await ensureFolder(l.repo, l.files, "archive", namer, { year: 2026 }), "Trip");
+    const hotel = await ensureChildFolder(l.repo, l.files, trip, "Hotel");
+    const [a, b] = [await save("Ticket", trip), await save("Ticket", hotel)];
+    expect(await failed(deleteFolder(l.repo, l.files, trip.id, { moveTo: hotel }))).toBe("target_inside");
+    expect(await failed(deleteFolder(l.repo, l.files, inbox.id, { moveTo: trip }))).toBe("protected");
+    await deleteFolder(l.repo, l.files, trip.id, { moveTo: inbox });
+    expect((await l.repo.listFolders()).map((f) => f.path)).not.toContain(hotel.path);
+    expect(await l.files.exists(trip.path)).toBe(false);
+    const [x, y] = [await doc(l, a), await doc(l, b)];
+    expect([x.folderPath, y.folderPath]).toEqual(["Inbox", "Inbox"]);
+    expect(x.fileName).not.toBe(y.fileName);
+    expect((await l.pdf(b)).pages).toEqual(["Ticket"]);
   });
 });

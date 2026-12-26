@@ -7,25 +7,21 @@ vi.mock("@freedomscan/imaging", async (importOriginal) => {
     ...actual,
     detectDocument: vi.fn(),
     assessQuality: vi.fn(),
-    warpPerspective: vi.fn(),
-    applyFilter: vi.fn(),
-    resize: vi.fn(),
-    rotate: vi.fn(),
-    removeShadows: vi.fn(),
-    enhanceWhiteboard: vi.fn(),
-    fadeRuledLines: vi.fn(),
   };
 });
 
 const imaging = await import("@freedomscan/imaging");
-const { analyzePage, renderPage, downscale } = await import("../src/lib/pipeline/capture.ts");
+const { analyzePage, downscale } = await import("../src/lib/pipeline/capture.ts");
 
 const img = (w: number, h: number, v = 128): RgbaImage => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4).fill(v) });
-const notImplemented = (name: string) => () => {
-  throw new Error(`@freedomscan/imaging: ${name} is not implemented yet`);
+const fails = () => {
+  throw new RangeError("out of memory");
 };
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.spyOn(console, "warn").mockImplementation(() => undefined);
+});
 
 describe("capture pipeline", () => {
   it("uses the detected quad and quality report from @freedomscan/imaging", () => {
@@ -38,9 +34,17 @@ describe("capture pipeline", () => {
     expect(a.confidence).toBe(0.9);
   });
 
-  it("falls back to the whole frame when detection is missing or nonsense", () => {
-    vi.mocked(imaging.detectDocument).mockImplementation(notImplemented("detectDocument"));
-    vi.mocked(imaging.assessQuality).mockImplementation(notImplemented("assessQuality"));
+  it("takes a picture that is the page already as it is, and asks nothing", () => {
+    const frame: Quad = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 120 }, { x: 0, y: 120 }];
+    vi.mocked(imaging.detectDocument).mockReturnValue({ quad: frame, confidence: 1, edgeSupport: [1, 1, 1, 1], reliable: true, whole: true });
+    const a = analyzePage(img(100, 120), "document");
+    expect(imaging.detectDocument).toHaveBeenCalledWith(expect.anything(), { expect: "page", whole: true });
+    expect(a).toMatchObject({ detected: true, uncertain: false, quad: [{ x: 0, y: 0 }, { x: 99, y: 0 }, { x: 99, y: 119 }, { x: 0, y: 119 }] });
+  });
+
+  it("takes the whole picture when nothing sensible was found or the search failed", () => {
+    vi.mocked(imaging.detectDocument).mockImplementation(fails);
+    vi.mocked(imaging.assessQuality).mockImplementation(fails);
     const a = analyzePage(img(100, 120), "document");
     expect(a.detected).toBe(false);
     expect(a.quad).toEqual([{ x: 0, y: 0 }, { x: 99, y: 0 }, { x: 99, y: 119 }, { x: 0, y: 119 }]);
@@ -51,25 +55,10 @@ describe("capture pipeline", () => {
     expect(analyzePage(img(100, 120), "document").detected).toBe(false);
   });
 
-  it("render: warp → filter (library), or local crop + filter when the library is missing", () => {
-    const warped = img(50, 60, 10);
-    const filtered = img(50, 60, 20);
-    vi.mocked(imaging.warpPerspective).mockReturnValue(warped);
-    vi.mocked(imaging.applyFilter).mockReturnValue(filtered);
-    const quad: Quad = [{ x: 10, y: 10 }, { x: 60, y: 10 }, { x: 60, y: 70 }, { x: 10, y: 70 }];
-    expect(renderPage(img(100, 120), { quad, filter: "bw", mode: "document", rotation: 0 })).toBe(filtered);
-    expect(imaging.applyFilter).toHaveBeenCalledWith(warped, "bw");
-
-    vi.mocked(imaging.warpPerspective).mockImplementation(notImplemented("warpPerspective"));
-    vi.mocked(imaging.applyFilter).mockImplementation(notImplemented("applyFilter"));
-    vi.mocked(imaging.rotate).mockImplementation(notImplemented("rotate"));
-    const out = renderPage(img(100, 120), { quad, filter: "grayscale", mode: "document", rotation: 90 });
-    expect([out.width, out.height]).toEqual([60, 50]); // cropped 50×60, rotated
-  });
-
-  it("downscale falls back to bilinear resize", () => {
-    vi.mocked(imaging.resize).mockImplementation(notImplemented("resize"));
+  it("makes big pictures smaller and leaves small ones alone", () => {
     const out = downscale(img(400, 200), 100);
     expect([out.width, out.height]).toEqual([100, 50]);
+    const small = img(80, 60);
+    expect(downscale(small, 100)).toBe(small);
   });
 });

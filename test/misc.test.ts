@@ -1,26 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { modeSpec, nextFlash, shouldSuggestRetake, topHint } from "../src/lib/camera.ts";
-import { decodeJpeg, encodeJpeg, encodePngStored, jpegDimensions } from "../src/lib/codec/jpeg.ts";
+import { flawOf, mayFire, modeSpec, stillTip, wayTo } from "../src/lib/camera.ts";
+import { docStatusOf } from "../src/lib/doc-status.ts";
 import { loadRegionProfile, resolveRegionCode, storageOptions } from "../src/lib/region.ts";
-import { localGenerateReminders, localNextFireDate, planNotifications } from "../src/lib/reminders.ts";
-import { defaultSettings, parseSettings, shouldLock } from "../src/lib/settings.ts";
+import { defaultSettings, lockAsker, parseSettings, shouldLock } from "../src/lib/settings.ts";
 import { SessionStore, type SessionPage } from "../src/lib/session.ts";
-import { shortcutTarget, TOOLS } from "../src/lib/tools.ts";
-
-describe("jpeg codec (pure JS, Hermes-safe)", () => {
-  it("round-trips and reads dimensions", () => {
-    const data = new Uint8ClampedArray(32 * 24 * 4);
-    for (let i = 0; i < data.length; i += 4) data.set([200, 100, 50, 255], i);
-    const jpeg = encodeJpeg({ width: 32, height: 24, data }, 0.9);
-    expect(jpegDimensions(jpeg)).toEqual({ width: 32, height: 24 });
-    const back = decodeJpeg(jpeg);
-    expect([back.width, back.height]).toEqual([32, 24]);
-    expect(Math.abs((back.data[0] as number) - 200)).toBeLessThan(12);
-    expect((globalThis as { Buffer?: unknown }).Buffer).toBeDefined(); // Node's own Buffer left alone
-    const png = encodePngStored({ width: 2, height: 2, data: new Uint8ClampedArray(16).fill(255) });
-    expect([...png.slice(1, 4)].map((c) => String.fromCharCode(c)).join("")).toBe("PNG");
-  });
-});
+import { APP_CATALOG } from "../src/lib/i18n/app-catalog.ts";
+import { createAppI18n } from "../src/lib/i18n/index.ts";
+import { dayOf, isoDateTimeLocal } from "../src/lib/time.ts";
+import { ALL_TOOLS, docRoute, findTools, tool, TOOL_IDS, type ToolId } from "../src/lib/tools.ts";
 
 describe("region", () => {
   it("resolves EXPO_PUBLIC_REGION and lists storage per platform", () => {
@@ -36,33 +23,20 @@ describe("region", () => {
 });
 
 describe("camera helpers", () => {
-  it("mode specs, hints and flash cycle", () => {
+  it("mode specs", () => {
     expect(modeSpec("id_card").sides).toEqual(["front", "back"]);
-    expect(modeSpec("receipt").defaultFilter).toBe("bw");
+    expect(modeSpec("receipt").defaultFilter).toBe("auto");
     expect(modeSpec("id_photo").guide).toBe("portrait");
-    expect(topHint({ hints: ["too_dark", "blurry"] })?.key).toBe("m.camera.hint.blurry");
-    expect(shouldSuggestRetake({ hints: ["blurry"] })).toBe(true);
-    expect(nextFlash("auto")).not.toBe("auto");
   });
-});
 
-describe("reminders", () => {
-  it("passport expiry → 9 and 6 months before, at 09:00", () => {
-    const now = new Date(2026, 11, 21);
-    const specs = localGenerateReminders({ type: "passport", fields: [{ key: "expiryDate", value: "2027-09-02", confidence: 1 }] }, now);
-    expect(specs).toHaveLength(1);
-    const fire = localNextFireDate(specs[0] as (typeof specs)[0], now);
-    expect(fire?.getMonth()).toBe(2); // 2027-03-02 (6 months before; 9 months is already past)
-    expect(fire?.getHours()).toBe(9);
-    expect(localGenerateReminders({ type: "receipt", fields: [{ key: "returnBy", value: "2027-01-10", confidence: 1 }] }, now)[0]?.enabled).toBe(false);
-    const plan = planNotifications(
-      [
-        { id: "x", documentId: "d", kind: "id_expiry", title: "ID", fieldKey: "expiryDate", dueDate: "2027-01-30", leadTimes: [{ days: 14 }], enabled: true, nextFireAt: null, notificationId: null },
-        { id: "y", documentId: "d", kind: "return_by", title: "R", fieldKey: "returnBy", dueDate: "2027-01-30", leadTimes: [{ days: 1 }], enabled: false, nextFireAt: null, notificationId: null },
-      ],
-      now,
-    );
-    expect(plan.map((p) => p.reminderId)).toEqual(["x"]);
+  it("says why a photo should be taken again", () => {
+    expect(flawOf({ hints: ["blurry", "finger"], glareRatio: 0 }, "document")).toBe("blurry");
+    expect(flawOf({ hints: ["glare"], glareRatio: 0.03 }, "id_card")).toBe("glare");
+    expect(flawOf({ hints: ["glare", "blurry"], glareRatio: 0.03 }, "receipt")).toBe("both");
+    // Dim light and fingers are repaired, a glint in a corner hides nothing, and whiteboards always shine.
+    expect(flawOf({ hints: ["too_dark", "finger", "glare"], glareRatio: 0.004 }, "document")).toBeNull();
+    expect(flawOf({ hints: ["glare"], glareRatio: 0.03 }, "whiteboard")).toBeNull();
+    expect(flawOf(null, "document")).toBeNull();
   });
 });
 
@@ -78,12 +52,39 @@ describe("settings & app lock", () => {
     expect(cn.onboarding.step).toBe("consent");
   });
 
+  it("remembers the documents layout (grid by default)", () => {
+    expect(defaultSettings(false).documentsView).toBe("grid");
+    expect(parseSettings({ documentsView: "list" }, false).documentsView).toBe("list");
+    expect(parseSettings({ documentsView: "table" }, false).documentsView).toBe("grid");
+  });
+
   it("locks after the timeout in the background", () => {
     const lock = { enabled: true, timeoutSec: 60 };
     expect(shouldLock(lock, { backgroundedAt: null, now: 0, unlocked: false })).toBe(true);
     expect(shouldLock(lock, { backgroundedAt: 0, now: 30_000, unlocked: true })).toBe(false);
     expect(shouldLock(lock, { backgroundedAt: 0, now: 61_000, unlocked: true })).toBe(true);
+    // The clock was set back meanwhile.
+    expect(shouldLock(lock, { backgroundedAt: 5_000_000, now: 1_000_000, unlocked: true })).toBe(true);
     expect(shouldLock({ enabled: false, timeoutSec: 0 }, { backgroundedAt: 0, now: 1e9, unlocked: false })).toBe(false);
+  });
+
+  it("asks by itself once each time somebody comes to the locked app", async () => {
+    let asked = 0;
+    let answer = () => {};
+    const lock = lockAsker(() => (asked++, new Promise((done) => (answer = done))));
+    lock.front();
+    expect(asked).toBe(1);
+    // The question is a screen of the system: the app goes away for it, and comes back when it is cancelled.
+    lock.away();
+    lock.front();
+    answer();
+    await new Promise((r) => setTimeout(r));
+    lock.front();
+    expect(asked).toBe(1);
+    // Somebody left the app, and opens it again.
+    lock.away();
+    lock.front();
+    expect(asked).toBe(2);
   });
 });
 
@@ -104,18 +105,112 @@ describe("capture session store & tools", () => {
     expect(calls).toBe(6);
   });
 
-  it("every ready tool has a target and shortcuts map to tools or the camera", () => {
-    expect(TOOLS.filter((t) => t.target.kind !== "soon").map((t) => t.id)).toEqual([
-      "merge",
-      "compressToSize",
-      "imagesToPdf",
-      "examClean",
-      "bookScan",
-      "idFrontBack",
-      "idPhoto",
-      "passport",
-    ]);
-    expect(shortcutTarget("scan_receipt", "document")).toEqual({ kind: "camera", mode: "receipt" });
-    expect(shortcutTarget("scan", "exam_paper")).toEqual({ kind: "camera", mode: "exam_paper" });
+  it("every tool has a name, a description and somewhere to go", () => {
+    for (const id of TOOL_IDS) {
+      for (const k of [`tool2.${id}`, `tool2.${id}.d`]) expect(k in APP_CATALOG, k).toBe(true);
+      // A tool that asks for a page must know what to do with it.
+      if (tool(id).open.kind === "source") expect(docRoute(id, "d1"), id).toMatch(/^\/doc(ument)?\/d1/);
+    }
+  });
+
+  it("the full list shows every tool once", () => {
+    const listed = ALL_TOOLS.flatMap((g) => g.tools);
+    expect(new Set(listed).size).toBe(listed.length);
+    const hidden = TOOL_IDS.filter((id) => !listed.includes(id));
+    // "all" is the list itself; the others are reached from a neighbour (ID card, guide on the toolbox).
+    expect(hidden.sort()).toEqual(["all", "copies", "guide", "student_card"]);
+  });
+
+  it("finds tools by name, description and extra words", () => {
+    const words = (lang: 0 | 1 | 2) => (id: ToolId) => ["", ".k", ".d"].map((x) => APP_CATALOG[`tool2.${id}${x}` as keyof typeof APP_CATALOG]?.[lang] ?? "");
+    const zh = words(1);
+    expect(findTools("馬賽克", zh)).toEqual(["redact"]);
+    expect(findTools("轉 word", zh)[0]).toBe("word");
+    expect(findTools("身分證", zh)[0]).toBe("id_card");
+    expect(findTools("  ", zh)).toEqual([]);
+    // Written in the other script or in full width.
+    expect(findTools("证件", zh)).toEqual(findTools("證件", zh));
+    expect(findTools("水印", zh)).toContain("watermark");
+    expect(findTools("ＷＯＲＤ", zh)[0]).toBe("word");
+    // In English a word is found from its start: "id" is not in "grid".
+    expect(findTools("id", words(0))).toContain("id_card");
+    expect(findTools("id", words(0))).not.toContain("collage");
+    // Every tool is found by its own name, in every language, among the first three.
+    for (const lang of [0, 1, 2] as const) for (const id of TOOL_IDS) if (id !== "all") expect(findTools(words(lang)(id)[0] as string, words(lang)).slice(0, 3), `${id} ${lang}`).toContain(id);
+  });
+});
+
+describe("document status (lists and grids)", () => {
+  it("shows the most urgent status only", () => {
+    const doc = { needsReview: true, fileStatus: "pending_pdf" as const };
+    expect(docStatusOf(doc, "conflict")).toEqual({ kind: "sync", state: "conflict" });
+    expect(docStatusOf(doc, "failed")).toEqual({ kind: "sync", state: "failed" });
+    expect(docStatusOf(doc, "syncing")).toEqual({ kind: "toSort" });
+    expect(docStatusOf({ needsReview: false, fileStatus: "pending_pdf" }, "offline")).toEqual({ kind: "pendingPdf" });
+    expect(docStatusOf({ needsReview: false, fileStatus: "ready" }, "local")).toEqual({ kind: "sync", state: "local" });
+    expect(docStatusOf({ needsReview: false, fileStatus: "ready" }, "synced")).toBeNull();
+    expect(docStatusOf({ needsReview: false, fileStatus: "ready" }, null)).toBeNull();
+  });
+});
+
+describe("what the camera says while the page lies still", () => {
+  it("after the front of a card: turn it over, not the next page", () => {
+    expect(stillTip({ auto: true, taken: true, sides: 2, done: 1 })).toBe("ca.h.turn");
+    expect(stillTip({ auto: false, taken: true, sides: 2, done: 1 })).toBe("ca.h.turn");
+    // Turned over: another picture in view.
+    expect(stillTip({ auto: true, taken: false, sides: 2, done: 1 })).toBe("ca.h.ready");
+    expect(stillTip({ auto: true, taken: false, sides: 2, done: 0 })).toBe("ca.h.ready");
+  });
+  it("the button, after a shot that failed: the finder won't try this page again", () => {
+    expect(stillTip({ auto: true, taken: false, missed: true, sides: null, done: 3 })).toBe("ca.h.tap");
+    expect(stillTip({ auto: true, taken: false, missed: true, sides: 2, done: 1 })).toBe("ca.h.tap");
+    // Pressed: that one is in the scan.
+    expect(stillTip({ auto: true, taken: true, missed: true, sides: null, done: 4 })).toBe("ca.h.next");
+  });
+  it("counts down only when the shot will be taken: the finder gives the word once", () => {
+    const ok = { auto: true, ready: true, focused: true, busy: false, covered: false };
+    expect(mayFire(ok)).toBe(true);
+    // Opened over a page that lies there already: it is found before the camera says that it is ready.
+    expect(mayFire({ ...ok, ready: false })).toBe(false);
+    for (const no of [{ auto: false }, { focused: false }, { busy: true }, { covered: true }]) expect(mayFire({ ...ok, ...no })).toBe(false);
+  });
+  it("pages: the next one, and the button when nothing is taken by itself", () => {
+    expect(stillTip({ auto: true, taken: true, sides: null, done: 1 })).toBe("ca.h.next");
+    expect(stillTip({ auto: true, taken: false, sides: null, done: 0 })).toBe("ca.h.ready");
+    expect(stillTip({ auto: false, taken: false, sides: null, done: 3 })).toBe("ca.h.tap");
+  });
+});
+
+describe("which way to move the phone", () => {
+  const page = (x0: number, y0: number, x1: number, y1: number) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  it("one side cut off, room on the other: that way; else further away", () => {
+    expect(wayTo(page(-0.08, 0.2, 0.7, 0.8))).toBe("go_left");
+    expect(wayTo(page(0.3, 0.2, 1.05, 0.8))).toBe("go_right");
+    expect(wayTo(page(0.2, -0.05, 0.8, 0.7))).toBe("go_up");
+    expect(wayTo(page(0.2, 0.3, 0.8, 1.1))).toBe("go_down");
+    // Mostly the finder ends the page at the edge of the picture.
+    expect(wayTo(page(0, 0.2, 0.7, 0.8))).toBe("go_left");
+    expect(wayTo(page(0.2, 0.3, 0.8, 0.995))).toBe("go_down");
+    // Two sides that meet: the one that is missing more comes first, else the one with more room behind it.
+    expect(wayTo(page(-0.03, 0.3, 0.7, 1.1))).toBe("go_down");
+    expect(wayTo(page(0, 0.2, 0.7, 1))).toBe("go_left");
+    // It doesn't fit at all, or would be cut off on the other side.
+    expect(wayTo(page(-0.05, 0.1, 1.04, 0.9))).toBeNull();
+    expect(wayTo(page(-0.05, 0.1, 0.96, 0.9))).toBeNull();
+    // Nothing is missing, or nothing is there.
+    expect(wayTo(page(0.1, 0.1, 0.9, 0.9))).toBeNull();
+    expect(wayTo(null)).toBeNull();
+  });
+});
+
+describe("the day of a moment", () => {
+  it("is the one it was here, also shortly after midnight", () => {
+    const late = new Date(2026, 11, 24, 2, 43);
+    expect(dayOf(late.toISOString())).toBe("2026-12-24");
+    expect(dayOf(isoDateTimeLocal(late))).toBe("2026-12-24");
+    // Written somewhere else: the day it was there.
+    expect(dayOf("2026-12-21T23:22:05-08:00")).toBe("2026-12-21");
+    expect(dayOf("2026-12-21")).toBe("2026-12-21");
+    expect(createAppI18n("zh-Hant").date(late.toISOString())).toBe("2026年12月24日");
   });
 });

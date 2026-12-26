@@ -1,6 +1,7 @@
 import { USE_CASE_CAMERA_MODE } from "@freedomscan/schema";
 import { describe, expect, it } from "vitest";
-import { buildHomeModel, buildUseProfile, homeSectionOrder, initialCameraMode } from "../src/lib/home.ts";
+import { homeTools } from "../src/lib/tools.ts";
+import { buildHomeModel, buildUseProfile, folderPreviews, greetingFor, homeSectionOrder, initialCameraMode } from "../src/lib/home.ts";
 
 describe("use profile (§7.4)", () => {
   it("no uses → generic shortcuts and Document mode", () => {
@@ -55,5 +56,47 @@ describe("home sections", () => {
     expect(ids).toEqual(["expiring", "recent"]);
     const expiring = sections[0];
     expect(expiring?.id === "expiring" && expiring.items.map((i) => i.documentId)).toEqual(["b", "a"]);
+  });
+});
+
+describe("home layout helpers", () => {
+  it("home tools: the user's purposes first, then the common ones, seven in all", () => {
+    // Who skipped the question gets the ordinary ones, on home and on the page that arranges them.
+    const none = homeTools(buildUseProfile([]));
+    expect(none).toEqual(["id_card", "text", "word", "excel", "id_photo", "no_handwriting", "translate"]);
+    const study = homeTools(buildUseProfile(["study"]));
+    expect(study.slice(0, 2)).toEqual(["no_handwriting", "book"]);
+    expect(new Set(study).size).toBe(7);
+    // "scan" is the scan button's job.
+    expect(homeTools(buildUseProfile(["work"]))).not.toContain("scan");
+    // A choice made in settings wins.
+    expect(homeTools(buildUseProfile(["work"]), ["qr_scan", "count"])).toEqual(["qr_scan", "count"]);
+  });
+
+  it("greets by local time", () => {
+    expect(greetingFor(new Date(2026, 11, 22, 4, 59))).toBe("evening");
+    expect(greetingFor(new Date(2026, 11, 22, 5, 0))).toBe("morning");
+    expect(greetingFor(new Date(2026, 11, 22, 11, 59))).toBe("morning");
+    expect(greetingFor(new Date(2026, 11, 22, 12, 0))).toBe("afternoon");
+    expect(greetingFor(new Date(2026, 11, 22, 18, 0))).toBe("evening");
+  });
+
+  it("folder previews count subfolders and pick the three newest documents", () => {
+    const folders = [
+      { id: "a", path: "Finance", parentId: null },
+      { id: "b", path: "Finance/Receipts", parentId: "a" },
+      { id: "c", path: "Inbox", parentId: null },
+    ];
+    const docs = [
+      { id: "1", folderPath: "Finance", capturedAt: "2026-01-01T10:00:00" },
+      { id: "2", folderPath: "Finance/Receipts", capturedAt: "2026-03-01T10:00:00" },
+      { id: "3", folderPath: "Finance", capturedAt: "2026-02-01T10:00:00" },
+      { id: "4", folderPath: "Finance/Receipts", capturedAt: "2026-04-01T10:00:00" },
+      { id: "5", folderPath: "Financeship", capturedAt: "2026-05-01T10:00:00" },
+    ];
+    const p = folderPreviews(folders, docs);
+    expect(p.map((f) => f.folder.id)).toEqual(["a", "c"]);
+    expect(p[0]).toMatchObject({ count: 4, previews: [{ id: "4" }, { id: "2" }, { id: "3" }] });
+    expect(p[1]).toMatchObject({ count: 0, previews: [] });
   });
 });
