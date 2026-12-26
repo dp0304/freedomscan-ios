@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["ios/check", "test", "vitest.config.ts", "../../src/native/scan-camera.tsx", "../../src/native/codes.ts"]
+}
