@@ -2,6 +2,8 @@ node_modules/
 dist/
 coverage/
 .expo/
+# Written by the Expo CLI at every start
+/expo-env.d.ts
 *.tsbuildinfo
 *.log
 .DS_Store
@@ -11,3 +13,5 @@ coverage/
 # Expo prebuild output (generated native projects)
 /ios/
 /android/
+# Parts of the engine that are built with it (`node engine/build.mjs`)
+/assets/engine/*.bin

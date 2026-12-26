@@ -9,18 +9,26 @@
     ],
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "backgroundColor": "#000000",
+    "icon": "./assets/icon.png",
+    "backgroundColor": "#F3F5FA",
     "ios": {
       "bundleIdentifier": "app.freedomscan",
       "supportsTablet": true,
+      "entitlements": {
+        "com.apple.developer.networking.HotspotConfiguration": true
+      },
       "infoPlist": {
         "NSCameraUsageDescription": "Freedomscan uses the camera to scan documents. Photos stay on this device unless you choose otherwise.",
         "NSPhotoLibraryUsageDescription": "Choose photos to turn into documents.",
         "NSPhotoLibraryAddUsageDescription": "Save copies of your scans to Photos when you ask.",
         "NSFaceIDUsageDescription": "Use Face ID to unlock Freedomscan when App Lock is on.",
+        "NSLocalNetworkUsageDescription": "Reach your own NAS, computer or AI model in this network, and send documents to a computer, when you ask for it.",
         "UIFileSharingEnabled": true,
         "LSSupportsOpeningDocumentsInPlace": true,
-        "CFBundleAllowMixedLocalizations": true
+        "CFBundleAllowMixedLocalizations": true,
+        "NSAppTransportSecurity": {
+          "NSAllowsLocalNetworking": true
+        }
       }
     },
     "locales": {
@@ -28,31 +36,44 @@
       "zh-Hans": "./locales/zh-Hans.json"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "sitemap": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 96,
+          "resizeMode": "contain",
+          "backgroundColor": "#F3F5FA",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#0E0F13"
+          }
+        }
+      ],
       [
         "expo-camera",
         {
           "cameraPermission": "Freedomscan uses the camera to scan documents. Photos stay on this device unless you choose otherwise.",
           "microphonePermission": false,
-          "recordAudioAndroid": false
+          "barcodeScannerEnabled": false
         }
       ],
       [
         "expo-media-library",
         {
           "photosPermission": "Choose photos to turn into documents.",
-          "savePhotosPermission": "Save copies of your scans to Photos when you ask.",
-          "isAccessMediaLocationEnabled": false,
-          "granularPermissions": [
-            "photo"
-          ]
+          "savePhotosPermission": "Save copies of your scans to Photos when you ask."
         }
       ],
       [
         "expo-image-picker",
         {
           "photosPermission": "Choose photos to turn into documents.",
-          "cameraPermission": false,
           "microphonePermission": false
         }
       ],
@@ -62,10 +83,40 @@
           "faceIDPermission": "Use Face ID to unlock Freedomscan when App Lock is on."
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
       "expo-sqlite",
       "expo-localization",
-      "expo-secure-store"
+      "expo-secure-store",
+      "./plugins/with-share-name",
+      [
+        "expo-sharing",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsText": true,
+              "supportsImageWithMaxCount": 50,
+              "supportsFileWithMaxCount": 20
+            }
+          }
+        }
+      ],
+      "expo-document-picker",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Put the place on a photo stamp when you ask for it. It is never stored elsewhere.",
+          "locationAlwaysAndWhenInUsePermission": "Put the place on a photo stamp when you ask for it. It is never stored elsewhere.",
+          "locationAlwaysPermission": "Put the place on a photo stamp when you ask for it. It is never stored elsewhere.",
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
+        }
+      ]
     ]
   }
 }

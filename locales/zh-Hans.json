@@ -1,8 +1,14 @@
 {
   "ios": {
+    "CFBundleDisplayName": "自由扫描",
     "NSCameraUsageDescription": "自由扫描使用相机扫描文件。除非你另行选择，照片只留在这台设备上。",
     "NSPhotoLibraryUsageDescription": "选择照片来生成文件。",
     "NSPhotoLibraryAddUsageDescription": "在你要求时，把扫描副本存到“照片”。",
-    "NSFaceIDUsageDescription": "开启 App 锁定时，用 Face ID 解锁自由扫描。"
+    "NSFaceIDUsageDescription": "开启 App 锁定时，用 Face ID 解锁自由扫描。",
+    "NSLocalNetworkUsageDescription": "在你要求时，连到这个网络里你自己的 NAS、电脑或 AI 模型，或把文件传到电脑。",
+    "NSLocationWhenInUseUsageDescription": "在你要求时，把地点印在照片上或放进二维码。地址由手机自带的地图服务查询，位置不会发到别的地方。"
+  },
+  "android": {
+    "app_name": "自由扫描"
   }
 }

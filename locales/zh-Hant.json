@@ -1,8 +1,14 @@
 {
   "ios": {
+    "CFBundleDisplayName": "自由掃描",
     "NSCameraUsageDescription": "自由掃描使用相機掃描文件。除非你另行選擇，照片只留在這台裝置上。",
     "NSPhotoLibraryUsageDescription": "選擇照片來製作文件。",
     "NSPhotoLibraryAddUsageDescription": "在你要求時，把掃描副本存到「照片」。",
-    "NSFaceIDUsageDescription": "開啟 App 鎖定時，用 Face ID 解鎖自由掃描。"
+    "NSFaceIDUsageDescription": "開啟 App 鎖定時，用 Face ID 解鎖自由掃描。",
+    "NSLocalNetworkUsageDescription": "在你要求時，連到這個網路裡你自己的 NAS、電腦或 AI 模型，或把文件傳到電腦。",
+    "NSLocationWhenInUseUsageDescription": "在你要求時，把地點印在照片上或放進 QR 碼。地址由手機本身的地圖服務查詢，位置不會送到別的地方。"
+  },
+  "android": {
+    "app_name": "自由掃描"
   }
 }

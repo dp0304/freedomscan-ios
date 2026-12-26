@@ -9,6 +9,11 @@ packages:
   - "freedomscan/packages/regions"
   - "freedomscan/packages/sync"
   - "freedomscan/packages/ui"
+  - "freedomscan/packages/ocr"
+  - "freedomscan/packages/ai"
+  - "freedomscan/packages/studio"
+  - "freedomscan/packages/vision"
+  - "freedomscan/packages/translate"
 
 # Flat node_modules (npm-style). Required for React Native / Expo.
 nodeLinker: hoisted
@@ -27,3 +32,6 @@ allowBuilds:
 overrides:
   react: 19.3.0
   react-dom: 19.3.0
+  # Only for the packages' desktop tests; not part of the app.
+  onnxruntime-node: "-"
+  wabt: "-"
