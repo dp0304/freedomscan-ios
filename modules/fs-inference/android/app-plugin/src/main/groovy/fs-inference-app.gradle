@@ -1,0 +1,12 @@
+// What fs-inference needs from the app's own build. Expo's autolinking applies this plugin to the
+// app (see expo-module.config.json).
+androidComponents {
+  finalizeDsl { android ->
+    // Models are used where they lie in the APK. Compressed, they would need a copy in memory.
+    android.androidResources.noCompress('onnx')
+    // ONNX Runtime's own rules keep its client for usage statistics; consumer-rules.pro has the ones that are needed.
+    android.buildTypes.each { type ->
+      type.optimization { it.keepRules { rules -> rules.ignoreFrom('com.microsoft.onnxruntime:onnxruntime-android') } }
+    }
+  }
+}

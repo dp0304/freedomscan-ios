@@ -1,0 +1,17 @@
+{
+  "platforms": ["android", "apple"],
+  "android": {
+    "modules": ["expo.modules.fsinference.FsInferenceModule"],
+    "gradlePlugins": [
+      {
+        "id": "fs-inference-app",
+        "group": "expo.modules.fsinference",
+        "sourceDir": "android/app-plugin"
+      }
+    ]
+  },
+  "apple": {
+    "modules": ["FsInferenceModule"],
+    "podspecPath": "FsInference.podspec"
+  }
+}

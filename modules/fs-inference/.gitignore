@@ -1,0 +1,7 @@
+# Gradle output (the plugin is a build of its own)
+build/
+.gradle/
+.kotlin/
+# Copied by the podspec, and downloaded by ios/onnxruntime.sh
+ios/models/
+ios/onnxruntime/
