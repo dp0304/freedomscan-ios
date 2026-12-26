@@ -1,12 +1,16 @@
 /**
- * Which storage targets the app can sync with today, and what each one needs (§7, §8.9).
- * Credential-based targets work now; OAuth drives need expo-auth-session + client ids (coming soon).
- * iCloud / device are the native file layer, not a sync target.
+ * Which storage targets the app can sync with today, and what each one needs (§7, §8.9): a form with address and
+ * password, or signing in to a Freedomscan server with a code (`lib/server/client.ts`). OAuth drives need
+ * expo-auth-session + client ids. iCloud / device are the native file layer, not a sync target.
  */
 import type { StorageKind } from "@freedomscan/schema";
 
-export const CREDENTIAL_KINDS = ["webdav", "jianguoyun", "s3", "freedomscan_cloud", "self_hosted"] as const;
+/** Connected with an address and a password. */
+export const CREDENTIAL_KINDS = ["webdav", "jianguoyun", "s3"] as const;
 export type CredentialKind = (typeof CREDENTIAL_KINDS)[number];
+
+/** Signed in to with a code. */
+export const isServerKind = (kind: StorageKind | null | undefined): boolean => kind === "self_hosted" || kind === "freedomscan_cloud";
 
 export function isCredentialKind(kind: StorageKind): kind is CredentialKind {
   return (CREDENTIAL_KINDS as readonly string[]).includes(kind);
@@ -24,7 +28,6 @@ export interface CredentialField {
 
 const USER: CredentialField = { key: "username", label: "m.sync.field.username", keyboard: "email" };
 const PASS: CredentialField = { key: "password", label: "m.sync.field.password", secret: true };
-const TOKEN: CredentialField = { key: "accessToken", label: "m.sync.field.accessToken", secret: true };
 
 export function credentialFields(kind: CredentialKind): CredentialField[] {
   switch (kind) {
@@ -40,10 +43,6 @@ export function credentialFields(kind: CredentialKind): CredentialField[] {
         { key: "accessKeyId", label: "m.sync.field.accessKeyId" },
         { key: "secretAccessKey", label: "m.sync.field.secretAccessKey", secret: true },
       ];
-    case "freedomscan_cloud":
-      return [TOKEN];
-    case "self_hosted":
-      return [{ key: "baseUrl", label: "m.sync.field.serverUrl", keyboard: "url", placeholder: "https://scan.example.com" }, TOKEN];
   }
 }
 
@@ -62,14 +61,8 @@ export function normalizeCredentials(kind: CredentialKind, input: Credentials): 
   return { credentials, missing };
 }
 
-/** Freedomscan Cloud needs the edition's API base URL; self-hosted brings its own. */
-export function withServerUrl(kind: CredentialKind, credentials: Credentials, apiDomain: string): Credentials {
-  if (kind !== "freedomscan_cloud") return credentials;
-  return { ...credentials, baseUrl: apiDomain.startsWith("http") ? apiDomain : `https://${apiDomain}` };
-}
-
-/** Shown under the target name: "dp@example.com · dav.jianguoyun.com". */
-export function accountLabel(kind: CredentialKind, c: Credentials): string {
+/** Shown under the target name: "anna@example.com · nas.local:5006". */
+export function accountLabel(kind: StorageKind, c: Credentials): string {
   const host = (u?: string) => {
     if (!u) return "";
     const m = /^[a-z]+:\/\/([^/]+)/i.exec(u);
@@ -82,15 +75,42 @@ export function accountLabel(kind: CredentialKind, c: Credentials): string {
       return c.username ?? "";
     case "s3":
       return [c.bucket, host(c.endpoint) || c.region].filter(Boolean).join(" · ");
-    case "self_hosted":
-      return host(c.baseUrl);
-    case "freedomscan_cloud":
-      return "";
+    default:
+      return [c.to, host(c.baseUrl)].filter(Boolean).join(" · ");
   }
 }
 
-/** The library folder inside the drive: "/Freedomscan", "/自由掃描", … (same name as on device). */
-export const syncRootPath = (rootName: string) => `/${rootName}`;
+/** `nas.local:5006/dav`: how it is reached and a slash at the end make no other place of it. */
+const placeOf = (url = "") => {
+  const m = /^(?:[a-z]+:\/\/)?([^/]*)(.*?)\/*$/i.exec(url.trim());
+  return m ? `${(m[1] as string).toLowerCase()}${m[2]}` : url;
+};
+
+/**
+ * Whether both lead to the same files, so that a password or a key is all that has changed. What is known about the
+ * files there holds only then: at another address, or for another user, they may be missing, and must not count as
+ * deleted.
+ */
+export function samePlace(kind: CredentialKind, a: Credentials, b: Credentials): boolean {
+  switch (kind) {
+    case "webdav":
+      return placeOf(a.url) === placeOf(b.url) && a.username === b.username;
+    case "jianguoyun":
+      return a.username === b.username;
+    case "s3":
+      return a.bucket === b.bucket && placeOf(a.endpoint) === placeOf(b.endpoint) && (a.region ?? "") === (b.region ?? "");
+  }
+}
+
+/** The way back in after the place has shut its door, by what a pass stopped at (`syncCause`): the words of a button (i18n key), or null. */
+export function wayBack(kind: StorageKind, cause: string): string | null {
+  if (cause === "er.sync.auth") return isServerKind(kind) ? "sv.signInAgain" : kind === "s3" ? "m.sync.again.key" : "m.sync.again.password";
+  if (cause === "er.sync.forbidden") return kind === "s3" ? "m.sync.again.key" : null;
+  return cause === "er.sync.address" && (kind === "webdav" || kind === "s3") ? "m.sync.again.address" : null;
+}
+
+/** The library folder inside a drive: "/Freedomscan", "/自由掃描", … (same name as on device). A Freedomscan server holds nothing but the library. */
+export const syncRootPath = (kind: StorageKind, rootName: string) => (isServerKind(kind) ? "/" : `/${rootName}`);
 
 /** Sync only PDFs dropped into the drive folder (the mobile library has no image documents). */
 export const pdfOnly = (entry: { name?: string; path?: string }) => /\.pdf$/i.test(entry.name ?? entry.path ?? "");

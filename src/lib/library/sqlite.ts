@@ -3,16 +3,23 @@
  * compatible); tests run the same code against Node's built-in `node:sqlite`.
  * The database file lives in `<library>/.freedomscan/index/` (§7.3) — a rebuildable cache.
  */
+import { answerScore, bestAnswers, isTimely, resolveDocumentType, searchFold, searchVariants, type Answer, type Sentence } from "@freedomscan/core";
 import type { DefaultFolderKey, DocumentMeta, LeadTime, ReminderKind, Sensitivity, SyncState } from "@freedomscan/schema";
+import { dayOf } from "../time.ts";
+import { baseName, joinPath, parentPath } from "./files.ts";
 import type {
+  DocumentPlace,
   DocumentRecord,
   FileStatus,
   FolderRecord,
   LibraryRepository,
+  ListedDocument,
   ListQuery,
   ReminderRecord,
   SearchQuery,
+  SearchScope,
   SmartFolderRecord,
+  TypeCount,
 } from "./types.ts";
 
 export type SqlValue = string | number | null;
@@ -130,7 +137,6 @@ interface ReminderRow {
   lead_times: string;
   enabled: number;
   next_fire_at: string | null;
-  notification_id: string | null;
 }
 
 const toFolder = (r: FolderRow): FolderRecord => ({
@@ -144,7 +150,11 @@ const toFolder = (r: FolderRow): FolderRecord => ({
   createdAt: r.created_at,
 });
 
-const toDocument = (r: DocumentRow): DocumentRecord => ({
+/** What lists read: not the text (a hundred pages of it for some documents) and not the copy of the fields. */
+const LISTED =
+  "id, title, file_name, folder_id, folder_path, type, mode, document_date, captured_at, updated_at, pages, sensitivity, tags, needs_review, version_number, size_bytes, file_status, sync_state, trashed_at, meta";
+
+const toListed = (r: Omit<DocumentRow, "text">): ListedDocument => ({
   id: r.id,
   title: r.title,
   fileName: r.file_name,
@@ -165,8 +175,8 @@ const toDocument = (r: DocumentRow): DocumentRecord => ({
   syncState: r.sync_state as SyncState,
   trashedAt: r.trashed_at,
   meta: JSON.parse(r.meta) as DocumentMeta,
-  text: r.text,
 });
+const toDocument = (r: DocumentRow): DocumentRecord => ({ ...toListed(r), text: r.text });
 
 const toReminder = (r: ReminderRow): ReminderRecord => ({
   id: r.id,
@@ -178,12 +188,66 @@ const toReminder = (r: ReminderRow): ReminderRecord => ({
   leadTimes: JSON.parse(r.lead_times) as LeadTime[],
   enabled: r.enabled === 1,
   nextFireAt: r.next_fire_at,
-  notificationId: r.notification_id,
 });
 
-/** Escape LIKE wildcards; used with `ESCAPE '\'`. */
-export function likePattern(term: string): string {
-  return `%${term.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+/** A string as an SQL literal, for statements that run as one batch (those take no parameters). */
+const quote = (s: string): string => `'${s.replace(/\u0000/g, "").replace(/'/g, "''")}'`;
+
+/**
+ * GLOB pattern that finds `term` however it is written: every character stands for all that mean the same to the
+ * search (both Chinese scripts, upper and lower case, accents, full width). `start`: only where a word begins,
+ * "rent" not in "current"; the text needs something in front of it then.
+ */
+export function globPattern(term: string, start = false): string {
+  const one = (c: string): string => {
+    const all = searchVariants(c);
+    if (all.length === c.length && !"*?[".includes(c)) return c;
+    // Inside brackets "]" has to come first, "-" last, and "^" not first.
+    const rest = [...all].filter((x) => !"]-^".includes(x)).join("");
+    const caret = all.includes("^") ? "^" : "";
+    return `[${all.includes("]") ? "]" : ""}${rest}${caret}${all.includes("-") ? "-" : ""}]`;
+  };
+  const letters = [...searchFold(term)];
+  return `*${start && /^[0-9a-z\u00c0-\u052f]/.test(letters[0] ?? "") ? "[^0-9A-Za-z\u00c0-\u052f]" : ""}${letters.map(one).join("")}*`;
+}
+
+/** Words of a question that are looked for: each costs a look at every text. */
+const MAX_WORDS = 24;
+/** Only the values of the details: their names ("total", "value") stand in every document. */
+const inTags = (glob: string) => `EXISTS (SELECT 1 FROM json_each(documents.tags) x WHERE ${glob.replace("$", "x.value")})`;
+const inValues = (glob: string) => `EXISTS (SELECT 1 FROM json_each(documents.fields_json) x WHERE ${glob.replace("$", "json_extract(x.value, '$.value')")})`;
+
+/** What a search is limited to, as SQL. */
+function scopeOf(q: SearchScope): { where: string[]; params: SqlValue[] } {
+  const where = ["trashed_at IS NULL"];
+  const params: SqlValue[] = [];
+  for (const word of q.without ?? []) {
+    const on = onDocument(word);
+    if (!on) continue;
+    where.push(`NOT ${on.sql}`);
+    params.push(...on.params);
+  }
+  if (q.types && q.types.length > 0) {
+    where.push(`type IN (${q.types.map(() => "?").join(", ")})`);
+    params.push(...q.types);
+  }
+  if (q.folderPrefix) {
+    where.push("(folder_path = ? OR substr(folder_path, 1, length(?) + 1) = ? || '/')");
+    params.push(q.folderPrefix, q.folderPrefix, q.folderPrefix);
+  }
+  return { where, params };
+}
+
+/** That a word is on a document, or names its kind. */
+function onDocument(word: string): { sql: string; params: SqlValue[] } | null {
+  const term = word.trim();
+  if (!term) return null;
+  const p = globPattern(term);
+  const type = resolveDocumentType(term);
+  return {
+    sql: `(${type ? "type = ? OR " : ""}title GLOB ? OR text GLOB ? OR ${inTags("$ GLOB ?")} OR ${inValues("$ GLOB ?")})`,
+    params: [...(type ? [type] : []), p, p, p, p],
+  };
 }
 
 const ORDER: Record<NonNullable<ListQuery["sort"]>, string> = {
@@ -198,7 +262,9 @@ export class SqliteLibraryRepository implements LibraryRepository {
   async init(): Promise<void> {
     await this.db.execAsync("PRAGMA journal_mode = WAL;");
     await this.db.execAsync(SCHEMA);
-    await this.db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
+    // Only when it is new: with a full disk the start must not fail over a write that changes nothing.
+    const at = await this.db.getFirstAsync<{ user_version: number }>("PRAGMA user_version", []);
+    if (at?.user_version !== SCHEMA_VERSION) await this.db.execAsync(`PRAGMA user_version = ${SCHEMA_VERSION};`);
   }
 
   // --- folders ---------------------------------------------------------------
@@ -222,6 +288,34 @@ export class SqliteLibraryRepository implements LibraryRepository {
       "INSERT INTO folders (id, parent_id, name, path, sensitive, system_key, shared, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [f.id, f.parentId, f.name, f.path, f.sensitive ? 1 : 0, f.systemKey, f.shared ? 1 : 0, f.createdAt],
     );
+  }
+
+  async renameFolder(id: string, name: string, path: string): Promise<string[]> {
+    const folder = await this.getFolder(id);
+    if (!folder) return [];
+    const from = quote(folder.path);
+    const to = quote(path);
+    // SQLite counts characters, JavaScript UTF-16 units: let SQLite measure.
+    const inside = (col: string) => `(${col} = ${from} OR substr(${col}, 1, length(${from}) + 1) = ${from} || '/')`;
+    const moved = (col: string) => `${to} || substr(${col}, length(${from}) + 1)`;
+    const docs = await this.db.getAllAsync<{ id: string }>(`SELECT id FROM documents WHERE ${inside("folder_path")}`, []);
+    // One call, so that no other query of this connection gets into the transaction.
+    try {
+      await this.db.execAsync(
+        `BEGIN;
+         UPDATE documents SET meta = json_set(meta, '$.folder', ${moved("folder_path")}), folder_path = ${moved("folder_path")} WHERE ${inside("folder_path")};
+         UPDATE folders SET path = ${moved("path")} WHERE ${inside("path")};
+         UPDATE folders SET name = ${quote(name)} WHERE id = ${quote(id)};
+         COMMIT;`,
+      );
+    } catch (e) {
+      await this.db.execAsync("ROLLBACK").catch(() => undefined);
+      throw e;
+    }
+    return docs.map((d) => d.id);
+  }
+  async deleteFolder(id: string): Promise<void> {
+    await this.db.runAsync("DELETE FROM folders WHERE id = ?", [id]);
   }
 
   // --- documents ---------------------------------------------------------------
@@ -268,7 +362,7 @@ export class SqliteLibraryRepository implements LibraryRepository {
     const r = await this.db.getFirstAsync<DocumentRow>("SELECT * FROM documents WHERE id = ?", [id]);
     return r ? toDocument(r) : null;
   }
-  async listDocuments(q: ListQuery = {}): Promise<DocumentRecord[]> {
+  async listDocuments(q: ListQuery = {}): Promise<ListedDocument[]> {
     const where: string[] = [q.trashed ? "trashed_at IS NOT NULL" : "trashed_at IS NULL"];
     const params: SqlValue[] = [];
     if (q.folderPath !== undefined) {
@@ -288,6 +382,10 @@ export class SqliteLibraryRepository implements LibraryRepository {
       where.push("type = ?");
       params.push(q.type);
     }
+    if (q.notType !== undefined) {
+      where.push("type <> ?");
+      params.push(q.notType);
+    }
     if (q.tag !== undefined) {
       where.push("EXISTS (SELECT 1 FROM json_each(documents.tags) WHERE json_each.value = ?)");
       params.push(q.tag);
@@ -297,55 +395,87 @@ export class SqliteLibraryRepository implements LibraryRepository {
       params.push(q.fileStatus);
     }
     params.push(q.limit ?? -1);
-    const rows = await this.db.getAllAsync<DocumentRow>(
-      `SELECT * FROM documents WHERE ${where.join(" AND ")} ORDER BY ${ORDER[q.sort ?? "document_date"]} LIMIT ?`,
+    const rows = await this.db.getAllAsync<Omit<DocumentRow, "text">>(
+      `SELECT ${LISTED} FROM documents WHERE ${where.join(" AND ")} ORDER BY ${ORDER[q.sort ?? "document_date"]} LIMIT ?`,
       params,
     );
-    return rows.map(toDocument);
+    return rows.map(toListed);
   }
   async searchDocuments(q: SearchQuery): Promise<DocumentRecord[]> {
-    const where = ["trashed_at IS NULL"];
-    const params: SqlValue[] = [];
-    for (const raw of q.terms) {
-      const term = raw.trim().toLowerCase();
-      if (!term) continue;
-      const p = likePattern(term);
-      where.push(
-        "(lower(title) LIKE ? ESCAPE '\\' OR lower(text) LIKE ? ESCAPE '\\' OR lower(tags) LIKE ? ESCAPE '\\' OR lower(fields_json) LIKE ? ESCAPE '\\')",
-      );
-      params.push(p, p, p, p);
+    const { where, params } = scopeOf(q);
+    for (const word of q.terms) {
+      const on = onDocument(word);
+      if (!on) continue;
+      where.push(on.sql);
+      params.push(...on.params);
     }
-    if (q.types && q.types.length > 0) {
-      where.push(`type IN (${q.types.map(() => "?").join(", ")})`);
-      params.push(...q.types);
-    }
-    if (q.folderPrefix) {
-      where.push("(folder_path = ? OR substr(folder_path, 1, length(?) + 1) = ? || '/')");
-      params.push(q.folderPrefix, q.folderPrefix, q.folderPrefix);
-    }
-    params.push(q.limit ?? 50);
-    const rows = await this.db.getAllAsync<DocumentRow>(
-      `SELECT * FROM documents WHERE ${where.join(" AND ")} ORDER BY ${ORDER.document_date} LIMIT ?`,
-      params,
-    );
-    return rows.map(toDocument);
+    const found = `FROM documents WHERE ${where.join(" AND ")} ORDER BY ${ORDER.document_date}`;
+    if (!q.only) return (await this.db.getAllAsync<DocumentRow>(`SELECT * ${found} LIMIT ?`, [...params, q.limit ?? 50])).map(toDocument);
+    const listed = (await this.db.getAllAsync<Omit<DocumentRow, "text">>(`SELECT ${LISTED} ${found}`, params)).map(toListed);
+    return this.whole(listed.filter(q.only).slice(0, q.limit ?? 50).map((d) => d.id));
   }
-  async countDocuments(opts: { trashed?: boolean } = {}): Promise<number> {
+  async answerDocuments(s: Sentence, q: SearchScope = {}): Promise<Answer<DocumentRecord>[]> {
+    const allowed = q.only ? new Set((await this.listDocuments()).filter(q.only).map((d) => d.id)) : null;
+    const { where, params } = scopeOf(q);
+    const words = s.words.slice(0, MAX_WORDS).map((w) => globPattern(w, true));
+    // As in the browser and on a server, but whether a word is on the pages counts, not how often: a text is long, a library longer.
+    const worth = words.map((_, i) => `, ((' ' || title) GLOB ?) * 6 + ((' ' || folder_path) GLOB ? OR ${inTags("(' ' || $) GLOB ?")} OR ${inValues("(' ' || $) GLOB ?")}) * 3 + ((' ' || text) GLOB ?) * 2 AS w${i}`);
+    const rows = await this.db.getAllAsync<Record<string, SqlValue>>(
+      `SELECT id, type, document_date, captured_at${worth.join("")} FROM documents WHERE ${where.join(" AND ")} ORDER BY ${ORDER.document_date}`,
+      [...words.flatMap((p) => [p, p, p, p, p]), ...params],
+    );
+    const all = rows
+      .filter((r) => !allowed || allowed.has(r.id as string))
+      .map((r): Answer<string> => {
+        const hits = words.map((_, i) => r[`w${i}`] as number);
+        const matched = hits.filter((n) => n > 0).length;
+        const typed = s.types.includes(r.type as DocumentRecord["type"]);
+        return { doc: r.id as string, score: answerScore(hits.reduce((a, b) => a + b, 0), matched, typed), matched, typed, timely: isTimely(s, [r.document_date as string | null, dayOf(r.captured_at as string)]) };
+      });
+    const best = bestAnswers(s, all).slice(0, q.limit ?? 50);
+    const docs = new Map((await this.whole(best.map((x) => x.doc))).map((d) => [d.id, d]));
+    return best.flatMap((x) => (docs.has(x.doc) ? [{ ...x, doc: docs.get(x.doc)! }] : []));
+  }
+  /** These documents with their text, in this order. */
+  private async whole(ids: readonly string[]): Promise<DocumentRecord[]> {
+    if (ids.length === 0) return [];
+    const rows = new Map((await this.db.getAllAsync<DocumentRow>(`SELECT * FROM documents WHERE id IN (${ids.map(() => "?").join(", ")})`, [...ids])).map((r) => [r.id, r]));
+    return ids.flatMap((id) => (rows.has(id) ? [toDocument(rows.get(id)!)] : []));
+  }
+  async countDocuments(opts: { trashed?: boolean; needsReview?: boolean } = {}): Promise<number> {
+    const review = opts.needsReview === undefined ? "" : ` AND needs_review = ${opts.needsReview ? 1 : 0}`;
     const r = await this.db.getFirstAsync<{ n: number }>(
-      `SELECT COUNT(*) AS n FROM documents WHERE ${opts.trashed ? "trashed_at IS NOT NULL" : "trashed_at IS NULL"}`,
+      `SELECT COUNT(*) AS n FROM documents WHERE ${opts.trashed ? "trashed_at IS NOT NULL" : "trashed_at IS NULL"}${review}`,
       [],
     );
     return r?.n ?? 0;
   }
+  async countByType(): Promise<TypeCount[]> {
+    return this.db.getAllAsync<TypeCount>("SELECT type, COUNT(*) AS count, SUM(size_bytes) AS bytes FROM documents WHERE trashed_at IS NULL GROUP BY type ORDER BY count DESC, type ASC", []);
+  }
   async fileNamesInFolder(folderPath: string): Promise<string[]> {
     const rows = await this.db.getAllAsync<{ file_name: string }>("SELECT file_name FROM documents WHERE folder_path = ?", [folderPath]);
     return rows.map((r) => r.file_name);
+  }
+  async listPlaces(): Promise<DocumentPlace[]> {
+    const rows = await this.db.getAllAsync<Pick<DocumentRow, "id" | "folder_path" | "file_name" | "trashed_at" | "file_status" | "sync_state">>(
+      "SELECT id, folder_path, file_name, trashed_at, file_status, sync_state FROM documents",
+      [],
+    );
+    return rows.map((r) => ({ id: r.id, path: joinPath(r.folder_path, r.file_name), trashed: r.trashed_at !== null, fileStatus: r.file_status as FileStatus, syncState: r.sync_state as SyncState }));
+  }
+  async documentAt(path: string): Promise<string | null> {
+    const row = await this.db.getFirstAsync<{ id: string }>("SELECT id FROM documents WHERE folder_path = ? AND file_name = ? AND trashed_at IS NULL", [parentPath(path), baseName(path)]);
+    return row?.id ?? null;
   }
   async trashDocument(id: string, at: string): Promise<void> {
     await this.db.runAsync("UPDATE documents SET trashed_at = ? WHERE id = ?", [at, id]);
   }
   async restoreDocument(id: string): Promise<void> {
     await this.db.runAsync("UPDATE documents SET trashed_at = NULL WHERE id = ?", [id]);
+  }
+  async setSyncState(id: string, state: SyncState): Promise<void> {
+    await this.db.runAsync("UPDATE documents SET sync_state = ? WHERE id = ?", [state, id]);
   }
   async deleteDocument(id: string): Promise<void> {
     await this.db.runAsync("DELETE FROM reminders WHERE document_id = ?", [id]);
@@ -365,7 +495,7 @@ export class SqliteLibraryRepository implements LibraryRepository {
     for (const r of reminders) {
       await this.db.runAsync(
         `INSERT OR REPLACE INTO reminders (id, document_id, kind, title, field_key, due_date, lead_times, enabled,
-           next_fire_at, notification_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           next_fire_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           r.id,
           documentId,
@@ -376,7 +506,6 @@ export class SqliteLibraryRepository implements LibraryRepository {
           JSON.stringify(r.leadTimes),
           r.enabled ? 1 : 0,
           r.nextFireAt,
-          r.notificationId,
         ],
       );
     }
@@ -399,9 +528,6 @@ export class SqliteLibraryRepository implements LibraryRepository {
       params,
     );
     return rows.map(toReminder);
-  }
-  async setReminderNotification(id: string, notificationId: string | null): Promise<void> {
-    await this.db.runAsync("UPDATE reminders SET notification_id = ? WHERE id = ?", [notificationId, id]);
   }
 
   // --- smart folders -------------------------------------------------------------

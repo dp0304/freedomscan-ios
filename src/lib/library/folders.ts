@@ -12,12 +12,14 @@ import {
   type DocumentType,
   type UseCase,
 } from "@freedomscan/schema";
-import { planDefaultFolders as corePlanDefaultFolders, type PlannedFolder } from "@freedomscan/core";
+import { planDefaultFolders, type PlannedFolder } from "@freedomscan/core";
 import { newId } from "../ids.ts";
-import { withFallback } from "../safe.ts";
 import { isoDateTimeLocal } from "../time.ts";
-import { joinPath, type FileStore } from "./files.ts";
-import type { FolderRecord, LibraryRepository } from "./types.ts";
+import { moveDocument } from "./documents.ts";
+import { baseName, fitBytes, joinPath, parentPath, systemPaths, type FileStore } from "./files.ts";
+import { sameName } from "./folder-path.ts";
+import { isInFolder, type FolderRecord, type LibraryRepository, type ListedDocument } from "./types.ts";
+import { locksOf, NAMES } from "./work-queue.ts";
 
 export type { PlannedFolder };
 
@@ -38,43 +40,33 @@ export function folderSpec(key: DefaultFolderKey): DefaultFolderSpec {
   return ALL_SPECS.get(key) ?? { key };
 }
 
-/** Local twin of core.planDefaultFolders: inbox + archive + each use's folders, parents first. */
-export function localPlanDefaultFolders(uses: readonly UseCase[]): PlannedFolder[] {
-  const specs: DefaultFolderSpec[] = [...ALWAYS_CREATED_FOLDERS, ...uses.flatMap((u) => USE_CASE_FOLDERS[u])];
-  const seen = new Set<DefaultFolderKey>();
-  const out: PlannedFolder[] = [];
-  const push = (s: DefaultFolderSpec) => {
-    if (seen.has(s.key)) return;
-    if (s.parent && !seen.has(s.parent)) push(folderSpec(s.parent));
-    seen.add(s.key);
-    out.push({
-      key: s.key,
-      parent: s.parent ?? null,
-      sensitive: Boolean(s.sensitive) || SENSITIVE_FOLDER_KEYS.has(s.key),
-      shared: Boolean(s.shared),
-      isYear: Boolean(s.isYear),
-    });
-  };
-  specs.forEach(push);
-  return out;
-}
-
-export function planFolders(uses: readonly UseCase[], year: number): PlannedFolder[] {
-  return withFallback(
-    "core.planDefaultFolders",
-    () => corePlanDefaultFolders([...uses], { year }),
-    () => localPlanDefaultFolders(uses),
-  );
-}
+/** Inbox, archive and the folders of each use, parents first. */
+export const planFolders = (uses: readonly UseCase[], year: number): PlannedFolder[] => planDefaultFolders([...uses], { year });
 
 export interface FolderNamer {
   folder(key: DefaultFolderKey): string;
 }
 
+/** Longest name of a folder in bytes: file systems take 255, a rename that only changes capitals adds one. */
+const MAX_SEGMENT = 240;
+
 /** Make a folder name safe as a path segment on every drive. */
 export function folderSegment(name: string): string {
-  const s = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
-  return s.length > 0 ? s : "Folder";
+  // Dots in front: ".." leads out of the library, ".freedomscan" is the app's own. At the end Windows drops them.
+  const s = name.replace(/[\\/:*?"<>|\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").replace(/^[.\s]+|[.\s]+$/g, "");
+  return fitBytes(s, MAX_SEGMENT).trimEnd() || "Folder";
+}
+
+/** Tells which of the app's own folders a directory is, by the names they have in the given languages. */
+export function systemFolders(namers: readonly FolderNamer[]): (parent: DefaultFolderKey | null, name: string) => DefaultFolderKey | null {
+  const at = (parent: DefaultFolderKey | null | undefined, name: string) => `${parent ?? ""}/${name.normalize("NFC").toLowerCase()}`;
+  const known = new Map<string, DefaultFolderKey>();
+  let year: DefaultFolderSpec | null = null;
+  for (const spec of ALL_SPECS.values()) {
+    if (spec.isYear) year ??= spec;
+    else for (const n of namers) if (!known.has(at(spec.parent, folderSegment(n.folder(spec.key))))) known.set(at(spec.parent, folderSegment(n.folder(spec.key))), spec.key);
+  }
+  return (parent, name) => known.get(at(parent, name)) ?? (year && (year.parent ?? null) === parent && /^\d{4}$/.test(name) ? year.key : null);
 }
 
 /** Find or create the folder for `key` (parents first). */
@@ -131,8 +123,12 @@ async function createFolderAt(
 ): Promise<FolderRecord> {
   const name = folderSegment(f.name);
   const path = joinPath(f.parent?.path, name);
-  const byPath = await repo.findFolderByPath(path);
-  if (byPath) return byPath;
+  // "receipts" is "Receipts": on most drives they are one folder.
+  const same = (await repo.listFolders()).find((x) => sameName(x.path, path));
+  if (same) return same;
+  const parent = parentPath(path);
+  const inside = [...(await repo.fileNamesInFolder(parent)), ...(await files.list(parent)).filter((e) => !e.isDirectory).map((e) => e.name)];
+  if (inside.some((n) => sameName(n, name))) throw new FolderError("name_taken", `a file has this name: ${name}`);
   const now = f.now ?? new Date();
   const rec: FolderRecord = {
     id: newId(now),
@@ -145,8 +141,143 @@ async function createFolderAt(
     createdAt: isoDateTimeLocal(now),
   };
   await files.mkdirp(path);
-  await repo.insertFolder(rec);
+  try {
+    await repo.insertFolder(rec);
+  } catch (e) {
+    // Two calls at once: the other one made it.
+    const made = await repo.findFolderByPath(path);
+    if (!made) throw e;
+    return made;
+  }
   return rec;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rename and delete
+// ---------------------------------------------------------------------------------------------
+
+export class FolderError extends Error {
+  constructor(
+    readonly code: "not_found" | "name_taken" | "protected" | "target_inside",
+    message: string,
+  ) {
+    super(message);
+    this.name = "FolderError";
+  }
+}
+
+/** Every document of a folder and its subfolders, those in the trash too. */
+async function documentsIn(repo: LibraryRepository, path: string): Promise<ListedDocument[]> {
+  const q = { folderPath: path, includeSubfolders: true };
+  return [...(await repo.listDocuments(q)), ...(await repo.listDocuments({ ...q, trashed: true }))];
+}
+
+async function mustGetFolder(repo: LibraryRepository, id: string): Promise<FolderRecord> {
+  const folder = await repo.getFolder(id);
+  if (!folder) throw new FolderError("not_found", `folder not found: ${id}`);
+  return folder;
+}
+
+/** Another folder or file has this name. Drives and some systems don't tell capital letters apart. */
+async function nameTaken(repo: LibraryRepository, files: FileStore, folder: FolderRecord, name: string): Promise<boolean> {
+  const parent = parentPath(folder.path);
+  if ((await repo.listFolders()).some((f) => f.id !== folder.id && parentPath(f.path) === parent && sameName(baseName(f.path), name))) return true;
+  const own = baseName(folder.path);
+  for (const e of await files.list(parent)) {
+    if (e.name === own || !sameName(e.name, name)) continue;
+    const path = joinPath(parent, e.name);
+    if (!e.isDirectory || (await files.list(path)).length > 0) return true;
+    // An empty directory the library knows nothing about is only in the way.
+    await files.remove(path);
+  }
+  return false;
+}
+
+/** What a rename does on disk, kept until the index knows it too (see `repairFolders`). */
+const RENAME_NOTE = `${systemPaths.index}/folder-rename.json`;
+
+/**
+ * Renames a folder: its directory, the paths of its subfolders and of the documents inside (those in
+ * the trash too). Throws `FolderError` "name_taken" when the name is in use there.
+ */
+export function renameFolder(repo: LibraryRepository, files: FileStore, id: string, name: string): Promise<FolderRecord> {
+  const locks = locksOf(files);
+  return locks.run(NAMES, async () => {
+    const folder = await mustGetFolder(repo, id);
+    const next = folderSegment(name);
+    if (next === folder.name) return folder;
+    const path = joinPath(parentPath(folder.path), next);
+    const inside = await documentsIn(repo, folder.path);
+    return locks.runAll(
+      inside.map((d) => d.id),
+      async () => {
+        if (await nameTaken(repo, files, folder, next)) throw new FolderError("name_taken", `name in use: ${next}`);
+        // Only the case changes: some file systems take both names for the same directory.
+        const via = sameName(path, folder.path) ? `${path}~` : null;
+        await files.write(RENAME_NOTE, JSON.stringify({ id, places: [via, path].filter(Boolean) }));
+        try {
+          if (await files.exists(folder.path)) {
+            if (via) await files.move(folder.path, via);
+            await files.move(via ?? folder.path, path);
+          } else await files.mkdirp(path);
+          await repo.renameFolder(id, next, path);
+        } catch (e) {
+          // The index has the old name: the directory goes back. If that fails too, it does so at the next start.
+          await repairFolders(repo, files).catch(() => undefined);
+          throw e;
+        }
+        await files.remove(RENAME_NOTE).catch(() => undefined);
+        return { ...folder, name: next, path };
+      },
+    );
+  });
+}
+
+/** At start: when the app was stopped inside a rename, the directory goes where the index says. */
+export async function repairFolders(repo: LibraryRepository, files: FileStore): Promise<void> {
+  let note: { id: string; places: string[] };
+  try {
+    note = JSON.parse(await files.readText(RENAME_NOTE)) as typeof note;
+  } catch {
+    return;
+  }
+  const folder = await repo.getFolder(note.id);
+  if (folder && !(await files.exists(folder.path))) {
+    for (const place of note.places) {
+      if (place === folder.path || !(await files.exists(place))) continue;
+      await files.move(place, folder.path);
+      break;
+    }
+  }
+  await files.remove(RENAME_NOTE);
+}
+
+/**
+ * Deletes a folder and its subfolders. Their documents go to `moveTo` under names that are free
+ * there; a document in the trash would be restored there. Folders the app files into (`systemKey`)
+ * can't be deleted. A directory that still holds files the library doesn't know stays on disk.
+ */
+export async function deleteFolder(repo: LibraryRepository, files: FileStore, id: string, opts: { moveTo: FolderRecord }): Promise<void> {
+  const treeOf = async () => {
+    const folder = await mustGetFolder(repo, id);
+    const tree = (await repo.listFolders()).filter((f) => isInFolder(f.path, folder.path, true));
+    if (tree.some((f) => f.systemKey !== null)) throw new FolderError("protected", "the app files documents into this folder");
+    if (isInFolder(opts.moveTo.path, folder.path, true)) throw new FolderError("target_inside", "the documents can't go into the folder that is deleted");
+    return { tree, docs: await documentsIn(repo, folder.path) };
+  };
+  for (let done = false; !done; ) {
+    for (const d of (await treeOf()).docs) await moveDocument(d.id, opts.moveTo, { repo, files });
+    // Nothing gets a place meanwhile. Again until it is empty: a scan may have been saved into it while the others moved out.
+    done = await locksOf(files).run(NAMES, async () => {
+      const { tree, docs } = await treeOf();
+      if (docs.length > 0) return false;
+      for (const f of tree.sort((a, b) => b.path.length - a.path.length)) {
+        await repo.deleteFolder(f.id);
+        if ((await files.exists(f.path)) && (await files.list(f.path)).length === 0) await files.remove(f.path);
+      }
+      return true;
+    });
+  }
 }
 
 /** First run: create the planned folders for the chosen uses. */
@@ -187,27 +318,4 @@ export async function resolveTargetFolder(
     return ensureChildFolder(repo, files, base, year, opts.now);
   }
   return base;
-}
-
-/**
- * Display path without creating anything (review screen "Folder: Finance › Receipts › 2026").
- * Returns the existing path or the path that `resolveTargetFolder` would create.
- */
-export async function previewTargetPath(
-  repo: LibraryRepository,
-  input: { folderOverride: string | null; folderKey: DefaultFolderKey | null; type: DocumentType; documentDate: string | null },
-  namer: FolderNamer,
-  year: number,
-): Promise<string> {
-  if (input.folderOverride !== null) return input.folderOverride;
-  const key = input.folderKey ?? "inbox";
-  const chain: DefaultFolderKey[] = [];
-  for (let k: DefaultFolderKey | undefined = key; k; k = folderSpec(k).parent) chain.unshift(k);
-  let path = "";
-  for (const k of chain) {
-    const existing = await repo.findFolderByKey(k);
-    path = existing ? existing.path : joinPath(path, folderSegment(folderSpec(k).isYear ? String(year) : namer.folder(k)));
-  }
-  if (input.folderKey && yearSubfolderFor(input.type)) path = joinPath(path, input.documentDate?.slice(0, 4) ?? String(year));
-  return path;
 }

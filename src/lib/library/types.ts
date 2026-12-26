@@ -3,6 +3,7 @@
  * human-readable folders; this index (SQLite on device, in-memory in tests) is a cache that can be
  * rebuilt from the PDFs' embedded document.json.
  */
+import type { Answer, Sentence } from "@freedomscan/core";
 import type {
   DefaultFolderKey,
   DocumentMeta,
@@ -12,6 +13,7 @@ import type {
   Sensitivity,
   SyncState,
 } from "@freedomscan/schema";
+import { dayOf } from "../time.ts";
 
 export interface FolderRecord {
   id: string;
@@ -29,7 +31,8 @@ export interface FolderRecord {
 /** `pending_pdf`: saved as page images + document.json while @freedomscan/pdf is unavailable. */
 export type FileStatus = "ready" | "pending_pdf";
 
-export interface DocumentRecord {
+/** A document as lists know it: everything but its text, which can be long. */
+export interface ListedDocument {
   id: string;
   title: string;
   /** File name inside the folder, with extension, e.g. "2026-03-14 Receipt Costco 83.20.pdf". */
@@ -51,6 +54,9 @@ export interface DocumentRecord {
   syncState: SyncState;
   trashedAt: string | null;
   meta: DocumentMeta;
+}
+
+export interface DocumentRecord extends ListedDocument {
   /** OCR text of all pages (local full-text search). */
   text: string;
 }
@@ -66,8 +72,6 @@ export interface ReminderRecord {
   enabled: boolean;
   /** Next notification time, or null when every lead time has passed / disabled. */
   nextFireAt: string | null;
-  /** expo-notifications identifier of the scheduled local notification. */
-  notificationId: string | null;
 }
 
 export interface SmartFolderRecord {
@@ -77,13 +81,31 @@ export interface SmartFolderRecord {
   createdAt: string;
 }
 
+export interface TypeCount {
+  type: DocumentType;
+  count: number;
+  bytes: number;
+}
+
 export type SortKey = "document_date" | "captured_at" | "title";
+
+/** Where a document is and how it stands with the cloud: the sync compares all of them at every pass. */
+export interface DocumentPlace {
+  id: string;
+  /** Library-relative path of its PDF; for one in the trash the place it had. */
+  path: string;
+  trashed: boolean;
+  fileStatus: FileStatus;
+  syncState: SyncState;
+}
 
 export interface ListQuery {
   folderPath?: string;
   includeSubfolders?: boolean;
   needsReview?: boolean;
   type?: DocumentType;
+  /** Leaves this type out. */
+  notType?: DocumentType;
   tag?: string;
   fileStatus?: FileStatus;
   /** Default false: trashed documents only show in Trash. */
@@ -92,12 +114,19 @@ export interface ListQuery {
   limit?: number;
 }
 
-export interface SearchQuery {
-  /** Free-text terms; all must match (title, text, tags, field values). */
-  terms: string[];
+export interface SearchScope {
+  /** Words that are not on it. */
+  without?: string[];
   types?: DocumentType[];
   folderPrefix?: string;
+  /** What else it has to be. */
+  only?: (doc: ListedDocument) => boolean;
   limit?: number;
+}
+
+export interface SearchQuery extends SearchScope {
+  /** Words and phrases, all of them: in the title, the text, a tag or a value, or the name of its kind ("receipt"). */
+  terms: string[];
 }
 
 export interface LibraryRepository {
@@ -108,22 +137,37 @@ export interface LibraryRepository {
   findFolderByPath(path: string): Promise<FolderRecord | null>;
   findFolderByKey(key: DefaultFolderKey): Promise<FolderRecord | null>;
   insertFolder(folder: FolderRecord): Promise<void>;
+  /**
+   * Gives a folder a new name and path. Its subfolders and every document inside follow, those in the
+   * trash too, so that a restore finds its place. Returns the ids of the documents.
+   */
+  renameFolder(id: string, name: string, path: string): Promise<string[]>;
+  /** Drops one folder's entry. Its documents and subfolders have to be gone before. */
+  deleteFolder(id: string): Promise<void>;
 
   upsertDocument(doc: DocumentRecord): Promise<void>;
   getDocument(id: string): Promise<DocumentRecord | null>;
-  listDocuments(query?: ListQuery): Promise<DocumentRecord[]>;
+  listDocuments(query?: ListQuery): Promise<ListedDocument[]>;
   searchDocuments(query: SearchQuery): Promise<DocumentRecord[]>;
-  countDocuments(opts?: { trashed?: boolean }): Promise<number>;
+  /** Those that answer a question in a sentence, best first. */
+  answerDocuments(sentence: Sentence, scope?: SearchScope): Promise<Answer<DocumentRecord>[]>;
+  countDocuments(opts?: { trashed?: boolean; needsReview?: boolean }): Promise<number>;
+  /** How many documents of each type there are and how large they are, the most frequent type first. Without the trash. */
+  countByType(): Promise<TypeCount[]>;
   /** File names already used in a folder (including trashed docs, whose files still exist). */
   fileNamesInFolder(folderPath: string): Promise<string[]>;
+  /** Every document, also those in the trash. */
+  listPlaces(): Promise<DocumentPlace[]>;
+  /** The document that has this place, also while its PDF is still being made. Not those in the trash. */
+  documentAt(path: string): Promise<string | null>;
   trashDocument(id: string, at: string): Promise<void>;
   restoreDocument(id: string): Promise<void>;
+  setSyncState(id: string, state: SyncState): Promise<void>;
   deleteDocument(id: string): Promise<void>;
   listTags(): Promise<{ name: string; count: number }[]>;
 
   replaceReminders(documentId: string, reminders: ReminderRecord[]): Promise<void>;
   listReminders(opts?: { fromDate?: string; toDate?: string; enabledOnly?: boolean }): Promise<ReminderRecord[]>;
-  setReminderNotification(id: string, notificationId: string | null): Promise<void>;
 
   listSmartFolders(): Promise<SmartFolderRecord[]>;
   saveSmartFolder(folder: SmartFolderRecord): Promise<void>;
@@ -132,7 +176,7 @@ export interface LibraryRepository {
 
 /** Sort key used by both implementations: document date (fallback: capture day), newest first. */
 export function documentSortDate(d: Pick<DocumentRecord, "documentDate" | "capturedAt">): string {
-  return d.documentDate ?? d.capturedAt.slice(0, 10);
+  return d.documentDate ?? dayOf(d.capturedAt);
 }
 
 export function isInFolder(docFolderPath: string, folderPath: string, includeSubfolders: boolean): boolean {
