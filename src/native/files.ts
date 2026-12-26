@@ -1,77 +1,79 @@
 /** FileStore over expo-file-system (SDK 58 File/Directory API), rooted at Documents/<library root>. */
-import { Directory, File, Paths } from "expo-file-system";
-import { normalizePath, parentPath, type DirEntry, type FileStore } from "../lib/library/files.ts";
+import { Directory, File, FileMode, Paths } from "expo-file-system";
+import { WholeFiles, type DirEntry, type PathKind } from "../lib/library/files.ts";
 
-export class ExpoFileStore implements FileStore {
+/**
+ * The single steps on the device. What the native module does with them: `write` empties the file first; `move`
+ * and `copy` delete what is in the way first; bytes that no longer fit are left out without an error; a
+ * directory that is moved onto another one goes into it. `WholeFiles` is written with that in mind.
+ */
+export class ExpoFileStore extends WholeFiles {
   readonly rootUri: string;
   private readonly root: Directory;
 
   constructor(rootName: string) {
+    super();
     this.root = new Directory(Paths.document, rootName);
     this.root.create({ intermediates: true, idempotent: true });
     this.rootUri = this.root.uri;
   }
 
-  private segs(rel: string): string[] {
-    const n = normalizePath(rel);
-    return n ? n.split("/") : [];
+  private file(p: string): File {
+    return new File(this.root, ...p.split("/"));
   }
-  private file(rel: string): File {
-    return new File(this.root, ...this.segs(rel));
-  }
-  private dir(rel: string): Directory {
-    const s = this.segs(rel);
-    return s.length ? new Directory(this.root, ...s) : this.root;
-  }
-  private info(rel: string): { exists: boolean; isDirectory: boolean | null } {
-    return Paths.info(this.file(rel).uri);
+  private dir(p: string): Directory {
+    return p ? new Directory(this.root, ...p.split("/")) : this.root;
   }
 
-  uri(rel: string): string {
-    return this.segs(rel).length ? this.file(rel).uri : this.rootUri;
+  protected address(p: string): string {
+    return p ? this.file(p).uri : this.rootUri;
   }
-  async exists(rel: string): Promise<boolean> {
-    return this.info(rel).exists;
+  protected kind(p: string): PathKind {
+    const i = Paths.info(this.address(p));
+    return !i.exists ? null : i.isDirectory ? "dir" : "file";
   }
-  async read(rel: string): Promise<Uint8Array> {
-    return this.file(rel).bytes();
-  }
-  async readText(rel: string): Promise<string> {
-    return this.file(rel).text();
-  }
-  async write(rel: string, data: Uint8Array | string): Promise<void> {
-    await this.mkdirp(parentPath(rel));
-    const f = this.file(rel);
+  protected async fill(p: string, data: Uint8Array | string): Promise<void> {
+    const f = this.file(p);
     if (!f.exists) f.create({ intermediates: true });
     await f.write(data);
   }
-  async mkdirp(rel: string): Promise<void> {
-    this.dir(rel).create({ intermediates: true, idempotent: true });
+  protected async bring(uri: string, p: string, move: boolean): Promise<void> {
+    const from = new File(uri);
+    if (move) await from.move(this.file(p), { overwrite: true });
+    else await from.copy(this.file(p), { overwrite: true });
   }
-  async list(rel: string): Promise<DirEntry[]> {
-    const d = this.dir(rel);
-    if (!d.exists) return [];
-    return d.list().map((e) => ({ name: e.name, isDirectory: e instanceof Directory }));
+  protected shift(from: string, to: string): void {
+    if (this.kind(from) === "dir") this.dir(from).moveSync(this.dir(to));
+    else this.file(from).moveSync(this.file(to));
   }
-  async move(fromRel: string, toRel: string): Promise<void> {
-    await this.mkdirp(parentPath(toRel));
-    if (this.info(fromRel).isDirectory) await this.dir(fromRel).move(this.dir(toRel));
-    else await this.file(fromRel).move(this.file(toRel));
+  protected erase(p: string): void {
+    if (this.kind(p) === "dir") this.dir(p).delete();
+    else this.file(p).delete();
   }
-  async copy(fromRel: string, toRel: string): Promise<void> {
-    await this.mkdirp(parentPath(toRel));
-    if (this.info(fromRel).isDirectory) await this.dir(fromRel).copy(this.dir(toRel));
-    else await this.file(fromRel).copy(this.file(toRel));
+  protected makeDir(p: string): void {
+    this.dir(p).create({ intermediates: true, idempotent: true });
   }
-  async remove(rel: string): Promise<void> {
-    const i = this.info(rel);
-    if (!i.exists) return;
-    if (i.isDirectory) this.dir(rel).delete();
-    else this.file(rel).delete();
+  protected entries(p: string): DirEntry[] {
+    return this.dir(p)
+      .list()
+      .map((e) => ({ name: e.name, isDirectory: e instanceof Directory }));
   }
-  async size(rel: string): Promise<number> {
-    const f = this.file(rel);
-    return f.exists ? (f.size ?? 0) : 0;
+  protected length(p: string): number {
+    return this.file(p).size ?? 0;
+  }
+  protected bytes(p: string): Promise<Uint8Array> {
+    return this.file(p).bytes();
+  }
+  protected text(p: string): Promise<string> {
+    return this.file(p).text();
+  }
+  protected async start(p: string, bytes: number): Promise<Uint8Array> {
+    const h = this.file(p).open(FileMode.ReadOnly);
+    try {
+      return await h.readBytes(bytes);
+    } finally {
+      h.close();
+    }
   }
 }
 
@@ -91,9 +93,4 @@ export async function writeCacheFile(data: Uint8Array | string, ...segments: str
 
 export async function readUri(uri: string): Promise<Uint8Array> {
   return new File(uri).bytes();
-}
-
-export function clearCacheDir(...segments: string[]): void {
-  const d = new Directory(Paths.cache, "freedomscan", ...segments);
-  if (d.exists) d.delete();
 }

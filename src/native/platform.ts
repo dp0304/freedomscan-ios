@@ -3,11 +3,12 @@ import Constants from "expo-constants";
 import * as LocalAuthentication from "expo-local-authentication";
 import * as ImagePicker from "expo-image-picker";
 import { Asset, Album, requestPermissionsAsync as requestPhotosPermission } from "expo-media-library";
-import * as Notifications from "expo-notifications";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
 import { Linking, Platform } from "react-native";
-import { File, Paths } from "expo-file-system";
+import { File } from "expo-file-system";
+import { fileName } from "../lib/pictures/names.ts";
+import { cacheFile } from "./files.ts";
 
 export const platform: "ios" | "android" = Platform.OS === "ios" ? "ios" : "android";
 export const appVersion: string = Constants.expoConfig?.version ?? "0.1.0";
@@ -18,9 +19,10 @@ export function openSystemSettings(): void {
 }
 
 // App lock ----------------------------------------------------------------------------------
-export async function canUseAppLock(): Promise<boolean> {
+/** The phone has no screen lock (any more): there is nothing that could be asked for. */
+export async function hasNoScreenLock(): Promise<boolean> {
   try {
-    return (await LocalAuthentication.hasHardwareAsync()) && (await LocalAuthentication.isEnrolledAsync());
+    return (await LocalAuthentication.getEnrolledLevelAsync()) === LocalAuthentication.SecurityLevel.NONE;
   } catch {
     return false;
   }
@@ -35,8 +37,15 @@ export async function authenticate(promptMessage: string, cancelLabel: string): 
 }
 
 // Photos ------------------------------------------------------------------------------------
-/** Save image files to Photos (album "Freedomscan" when we may read albums). */
-export async function saveToPhotos(uris: string[], albumName: string): Promise<boolean> {
+/** A copy that is called what the picture shows: people see the name when they send it on. */
+async function called(uri: string, title: string, number: string): Promise<File> {
+  const to = cacheFile("album", `${fileName(title)}${number}.${(uri.split(".").pop() ?? "jpg").toLowerCase()}`);
+  if (to.exists) to.delete();
+  await new File(uri).copy(to);
+  return to;
+}
+/** Save image files to Photos (album "Freedomscan" when we may read albums). `title`: their name there, numbered when there are several. */
+export async function saveToPhotos(uris: string[], albumName: string, title?: string): Promise<boolean> {
   try {
     const perm = await requestPhotosPermission(true);
     if (!perm.granted) return false;
@@ -46,8 +55,10 @@ export async function saveToPhotos(uris: string[], albumName: string): Promise<b
     } catch {
       album = null;
     }
-    for (const uri of uris) {
-      const asset = await Asset.create(uri, album ?? undefined);
+    for (const [i, uri] of uris.entries()) {
+      const copy = title ? await called(uri, title, uris.length > 1 ? ` ${String(i + 1).padStart(String(uris.length).length, "0")}` : "") : null;
+      const asset = await Asset.create(copy?.uri ?? uri, album ?? undefined);
+      copy?.delete();
       if (!album) {
         try {
           album = await Album.create(albumName, [asset]);
@@ -66,6 +77,8 @@ export interface PickedImage {
   uri: string;
   width: number;
   height: number;
+  fileName?: string | null;
+  mimeType?: string | null;
 }
 export async function pickImages(multiple: boolean): Promise<PickedImage[]> {
   const res = await ImagePicker.launchImageLibraryAsync({
@@ -74,7 +87,16 @@ export async function pickImages(multiple: boolean): Promise<PickedImage[]> {
     quality: 1,
   });
   if (res.canceled) return [];
-  return res.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height }));
+  return res.assets.map((a) => ({ uri: a.uri, width: a.width, height: a.height, fileName: a.fileName ?? null, mimeType: a.mimeType ?? null }));
+}
+
+/** One picture from the phone's own camera app. Null: cancelled, or the camera is not allowed. */
+export async function takePhoto(): Promise<PickedImage | null> {
+  const p = await ImagePicker.requestCameraPermissionsAsync();
+  if (!p.granted) return null;
+  const res = await ImagePicker.launchCameraAsync({ mediaTypes: ["images"], quality: 1 });
+  const a = res.canceled ? undefined : res.assets[0];
+  return a ? { uri: a.uri, width: a.width, height: a.height, fileName: a.fileName ?? null, mimeType: a.mimeType ?? null } : null;
 }
 
 // Sharing & printing ------------------------------------------------------------------------
@@ -86,79 +108,6 @@ export async function shareFile(uri: string, mimeType: string, title?: string): 
     dialogTitle: title,
   });
 }
-export async function printPdf(uri: string): Promise<void> {
-  await Print.printAsync({ uri });
-}
-export async function printImages(uris: string[]): Promise<void> {
-  const pages = uris
-    .map((u) => `<div style="page-break-after:always;text-align:center"><img src="${u}" style="max-width:100%;max-height:100vh"/></div>`)
-    .join("");
-  await Print.printAsync({ html: `<html><body style="margin:0">${pages}</body></html>` });
-}
-
-// Notifications -----------------------------------------------------------------------------
-let handlerSet = false;
-export function setupNotifications(): void {
-  if (handlerSet) return;
-  handlerSet = true;
-  try {
-    Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: false,
-        shouldSetBadge: false,
-      }),
-    });
-  } catch {
-    // Not available (e.g. Expo Go limitations) — reminders stay in the app.
-  }
-}
-export async function requestNotifications(): Promise<boolean> {
-  try {
-    const r = await Notifications.requestPermissionsAsync();
-    return r.granted;
-  } catch {
-    return false;
-  }
-}
-export async function scheduleNotification(title: string, body: string, date: Date): Promise<string | null> {
-  try {
-    return await Notifications.scheduleNotificationAsync({
-      content: { title, body },
-      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
-    });
-  } catch {
-    return null;
-  }
-}
-export async function cancelAllNotifications(): Promise<void> {
-  try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-  } catch {
-    // ignore
-  }
-}
-export async function cancelNotification(id: string): Promise<void> {
-  try {
-    await Notifications.cancelScheduledNotificationAsync(id);
-  } catch {
-    // already fired or unknown
-  }
-}
-
-// Settings file -----------------------------------------------------------------------------
-const settingsFile = () => new File(Paths.document, ".freedomscan-app.json");
-export async function readSettingsJson(): Promise<unknown> {
-  try {
-    const f = settingsFile();
-    return f.exists ? JSON.parse(await f.text()) : null;
-  } catch {
-    return null;
-  }
-}
-export async function writeSettingsJson(value: unknown): Promise<void> {
-  const f = settingsFile();
-  if (!f.exists) f.create();
-  await f.write(JSON.stringify(value));
+export async function printPdf(uri: string, landscape = false): Promise<void> {
+  await Print.printAsync({ uri, ...(landscape ? { orientation: Print.Orientation.landscape } : {}) });
 }
