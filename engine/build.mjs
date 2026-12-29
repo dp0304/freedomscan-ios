@@ -6,6 +6,7 @@
 //   math.bin      sets formulas (KaTeX); formulas.html is the page that shows them
 //   mt.bin        translates on the phone (its networks are downloaded by the app)
 //   pdfdata.bin   character maps, standard fonts and decoders for pdf.js, read when a file needs them
+//   imaging.bin   from photo to scan, compiled from Rust (WebAssembly, made in the main repository)
 //   node engine/build.mjs            production (minified)
 //   node engine/build.mjs --dev      readable, with inline source map
 //   node engine/build.mjs --stats    what takes the space
@@ -86,6 +87,10 @@ size.writeUInt32LE(head.length);
 const data = Buffer.concat([size, head, ...parts]);
 await writeFile(resolve(out, "pdfdata.bin"), data);
 report("pdfdata.bin", data.length);
+
+const wasm = await readFile(createRequire(resolve(root, "engine/src/index.ts")).resolve("@freedomscan/imaging/native.wasm"));
+await writeFile(resolve(out, "imaging.bin"), wasm);
+report("imaging.bin", wasm.length);
 
 // The page editor's canvas: a page of its own.
 await import("./stage/build.mjs");

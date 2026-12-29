@@ -245,6 +245,15 @@ native.push(
   { name: "Boost", licence: "BSL-1.0", url: "https://www.boost.org/users/license.html", text: whole("BSL-1.0") },
   { name: "{fmt}", licence: "MIT", url: "https://github.com/fmtlib/fmt", holders: ["Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors"], text: mit },
   { name: "double-conversion", licence: "BSD-3-Clause", url: "https://github.com/google/double-conversion", holders: ["Copyright 2006-2011, the V8 project authors. All rights reserved."], text: bsd3 },
+  // compiled into assets/engine/imaging.bin
+  { name: "Rust standard library", licence: "MIT", url: "https://github.com/rust-lang/rust", holders: ["Copyright (c) The Rust Project Contributors"], text: mit },
+  {
+    name: "libm",
+    licence: "MIT",
+    url: "https://github.com/rust-lang/compiler-builtins",
+    holders: ["Copyright (c) 2018 Jorge Aparicio", "Copyright © 2005-2020 Rich Felker, et al.", "exp, log, pow, sin, cos, tan, acos and atan: Copyright (C) 1993, 2004 by Sun Microsystems, Inc. All rights reserved. Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is preserved."],
+    text: mit,
+  },
   { name: "glog", licence: "BSD-3-Clause", url: "https://github.com/google/glog", holders: ["Copyright © 2024, Google Inc. All rights reserved."], text: bsd3 },
   ...(platform === "android"
     ? [

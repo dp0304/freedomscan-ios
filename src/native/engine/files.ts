@@ -13,6 +13,7 @@ const PARTS: Record<string, number> = {
   math: require("../../../assets/engine/math.bin") as number,
   mt: require("../../../assets/engine/mt.bin") as number,
   pdfdata: require("../../../assets/engine/pdfdata.bin") as number,
+  imaging: require("../../../assets/engine/imaging.bin") as number,
 };
 export const ENGINE_FILES = [PAGE, ...Object.values(PARTS)];
 

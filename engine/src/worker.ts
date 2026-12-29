@@ -1,7 +1,8 @@
 /** Worker thread: runs pixel, OCR and document tasks; files and native calls go through the page. */
+import { installNative } from "@freedomscan/imaging/native";
 import type { FromWorker, ToWorker } from "./page.ts";
 import { runTask } from "./registry.ts";
-import { setHost, toEngineError } from "./runtime.ts";
+import { hostIo, readBytes, setHost, toEngineError } from "./runtime.ts";
 
 /** The part of `DedicatedWorkerGlobalScope` used here (the project compiles with the DOM library). */
 declare const self: {
@@ -25,12 +26,19 @@ function io<T>(req: IoRequest, transfer: Transferable[] = []): Promise<T> {
   });
 }
 
+/** From photo to scan compiled from Rust: the same pages in a third of the time. */
+async function loadNative(): Promise<void> {
+  installNative(await readBytes((await hostIo().ask("asset", { name: "imaging" })) as string));
+}
+
 export function startWorker(): void {
   setHost({
     readFile: (uri) => io<ArrayBuffer>({ op: "read", uri }),
     writeFile: (name, bytes, append = false) => io<string>({ op: "write", name, data: bytes instanceof Blob ? bytes : new Blob([bytes as BlobPart]), append }),
     ask: (what, p, body) => io<unknown>({ op: "ask", what, p, ...(body ? { body } : {}) }, body ? [body] : []),
   });
+  // (it is there in no time; where it is not, or cannot run, the TypeScript begins)
+  const ready = Promise.race([loadNative().catch(() => {}), new Promise((done) => setTimeout(done, 1000))]);
   self.onmessage = (e: MessageEvent<ToWorker>) => {
     const m = e.data;
     if (m.k === "io") {
@@ -47,7 +55,8 @@ export function startWorker(): void {
     const ac = new AbortController();
     running.set(m.id, ac);
     const t0 = performance.now();
-    runTask(m.m, m.p, { signal: ac.signal, progress: (f, n) => post({ k: "prog", id: m.id, f, ...(n ? { n } : {}) }) })
+    ready
+      .then(() => runTask(m.m, m.p, { signal: ac.signal, progress: (f, n) => post({ k: "prog", id: m.id, f, ...(n ? { n } : {}) }) }))
       .then(
         (v) => post({ k: "done", id: m.id, v, ms: Math.round(performance.now() - t0) }),
         (err) => post({ k: "fail", id: m.id, e: toEngineError(err) }),
