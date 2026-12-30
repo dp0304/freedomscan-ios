@@ -26,7 +26,7 @@ function io<T>(req: IoRequest, transfer: Transferable[] = []): Promise<T> {
   });
 }
 
-/** From photo to scan compiled from Rust: the same pages in a third of the time. */
+/** The work on pictures compiled from Rust: the same pages in a third to a half of the time. */
 async function loadNative(): Promise<void> {
   installNative(await readBytes((await hostIo().ask("asset", { name: "imaging" })) as string));
 }

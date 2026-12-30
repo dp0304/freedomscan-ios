@@ -6,7 +6,7 @@
 //   math.bin      sets formulas (KaTeX); formulas.html is the page that shows them
 //   mt.bin        translates on the phone (its networks are downloaded by the app)
 //   pdfdata.bin   character maps, standard fonts and decoders for pdf.js, read when a file needs them
-//   imaging.bin   from photo to scan, compiled from Rust (WebAssembly, made in the main repository)
+//   imaging.bin   the work on pictures, compiled from Rust (WebAssembly, made in the main repository)
 //   node engine/build.mjs            production (minified)
 //   node engine/build.mjs --dev      readable, with inline source map
 //   node engine/build.mjs --stats    what takes the space
