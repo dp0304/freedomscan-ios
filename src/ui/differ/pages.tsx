@@ -10,6 +10,7 @@ import type { PageState } from "../../lib/library/pages.ts";
 import type { Paper } from "../../native/differ.ts";
 import { useApp } from "../../state/app.tsx";
 import { HueTile } from "../art.tsx";
+import { Surface } from "../ground.tsx";
 import { HoldPill } from "../hold-pill.tsx";
 import { Button, IconButton, Segmented, Txt } from "../kit.tsx";
 import { alpha, LIGHT_THEME, pageInset, textStyle, useTheme } from "../theme.ts";
@@ -149,9 +150,9 @@ function MarkedPage({ paper, other, page, result, side, n, marks, doubtful, chos
         <>
           {lying && beneath ? (
             // Always there, so that it is seen at once.
-            <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", backgroundColor: LIGHT_THEME.c.paper, opacity: held ? 1 : 0 }}>
+            <Surface pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, width: w, height: h, overflow: "hidden", backgroundColor: LIGHT_THEME.c.paper, opacity: held ? 1 : 0 }}>
               <Image cachePolicy="memory" source={{ uri: beneath }} contentFit="fill" style={{ position: "absolute", left: lying.left * w, top: lying.top * h, width: lying.width * w, height: lying.height * h }} accessibilityIgnoresInvertColors />
-            </View>
+            </Surface>
           ) : null}
           {held ? null : marks.map((m) => <Mark key={`${m.change.id}.${m.n}`} mark={m} color={colorOf(m)} on={m.change.id === chosen} w={w} h={h} view={view} />)}
         </>

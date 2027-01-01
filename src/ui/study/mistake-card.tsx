@@ -2,13 +2,14 @@
 import { subjectName } from "@freedomscan/core";
 import { MISTAKE_REVIEW_INTERVAL_DAYS } from "@freedomscan/schema";
 import { Image } from "expo-image";
-import { View } from "react-native";
+
 import { plainMath } from "../../lib/ai/math.ts";
 import type { Mistake } from "../../lib/study/mistakes.ts";
 import { isoDate } from "../../lib/time.ts";
 import type { Picture } from "../../native/mistakes.ts";
 import { useApp } from "../../state/app.tsx";
 import { useQuestionPictures } from "../../state/mistakes.ts";
+import { Surface, View } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { PaperLines } from "../paper.tsx";
@@ -24,9 +25,9 @@ export function QuestionPicture({ picture, width, maxHeight = Infinity, seed, la
   const full = picture ? (inner * picture.height) / Math.max(1, picture.width) : Math.min(maxHeight, 96) - EDGE * 2;
   const height = Math.max(56, Math.min(maxHeight, full + EDGE * 2));
   return (
-    <View accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ width, height, overflow: "hidden", backgroundColor: c.paper, paddingHorizontal: EDGE, paddingTop: full + EDGE * 2 > height ? EDGE : 0, justifyContent: full + EDGE * 2 > height ? "flex-start" : "center" }}>
+    <Surface accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ width, height, overflow: "hidden", backgroundColor: c.paper, paddingHorizontal: EDGE, paddingTop: full + EDGE * 2 > height ? EDGE : 0, justifyContent: full + EDGE * 2 > height ? "flex-start" : "center" }}>
       {picture ? <Image source={{ uri: picture.uri }} style={{ width: inner, height: full }} contentFit="fill" recyclingKey={picture.uri} transition={100} accessibilityIgnoresInvertColors /> : <PaperLines width={inner} height={full} seed={seed} />}
-    </View>
+    </Surface>
   );
 }
 
@@ -63,7 +64,7 @@ export function MistakeCard({ m, width, onPress }: { m: Mistake; width: number; 
   const about = m.points[0] ?? (m.cause ? t(`mistake.cause.${m.cause}`) : "");
   const name = [subject, about].filter(Boolean).join(" · ") || t("aix.mis.one");
   return (
-    <Press accessibilityRole="button" accessibilityLabel={[name, plainMath(m.question), review.text].filter(Boolean).join(", ")} onPress={onPress} scaleOnAndroid ripple={false} style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
+    <Press ground="surface" accessibilityRole="button" accessibilityLabel={[name, plainMath(m.question), review.text].filter(Boolean).join(", ")} onPress={onPress} scaleOnAndroid ripple={false} style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
       <QuestionPicture picture={pictures?.question ?? null} width={width} maxHeight={132} seed={m.id} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 46, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: c.border }}>
         <Txt v="subhead" weight="600" lines={1} style={{ flex: 1 }}>

@@ -1,12 +1,13 @@
 /** The panel under a form: how many blanks there are, the one button that fills them, and what is left to look at. */
 import type { CardOffer } from "@freedomscan/core";
 import type { ProfileCard } from "@freedomscan/schema";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { isFilled } from "@freedomscan/core/sheet";
 import { useApp } from "../../state/app.tsx";
 import { SHEET_COLUMN } from "../column.tsx";
 import { DarkChip, darkSurface, dimText } from "../dark.tsx";
 import { INK_COLORS, PanelRow, Swatches } from "../editor/controls.tsx";
+import { ActivityIndicator } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Button, Txt } from "../kit.tsx";
 import { DARK_THEME, onCamera } from "../theme.ts";
@@ -60,7 +61,7 @@ export function FillPanel({ fill, cards, color, onColor, onCard, news, onKeep, o
       </View>
       {started ? (
         <View style={{ height: 4, borderRadius: 2, marginHorizontal: 16, backgroundColor: darkSurface, overflow: "hidden" }}>
-          <View style={{ height: 4, borderRadius: 2, width: `${Math.round((100 * count.filled) / Math.max(1, count.all))}%`, backgroundColor: count.filled === count.all ? c.success : c.primary }} />
+          <View style={{ height: 4, borderRadius: 2, width: `${Math.round((100 * count.filled) / Math.max(1, count.all))}%`, backgroundColor: count.filled === count.all ? c.success : c.accent }} />
         </View>
       ) : null}
       {chips.length > 0 || (started && fill.answers) ? (

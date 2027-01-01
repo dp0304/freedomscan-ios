@@ -18,6 +18,7 @@ import { ask } from "../../src/ui/ask.tsx";
 import { BasicModeNote, useBasicMode } from "../../src/ui/basic-mode.tsx";
 import { syncErrorText } from "../../src/ui/errors.ts";
 import { GoogleSignIn } from "../../src/ui/google-sign-in.tsx";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Banner, Button, EmptyState, TextField, Txt, useKeyboardHeight } from "../../src/ui/kit.tsx";
 import { BarScreen, goBack, NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
@@ -28,7 +29,6 @@ import { toast } from "../../src/ui/toast.tsx";
 export default function Connect() {
   const { kind: raw, again } = useLocalSearchParams<{ kind?: string; again?: string }>();
   const { t, settings, library, profile } = useApp();
-  const { c } = useTheme();
   const kind = (raw ?? "") as StorageKind;
   if (useBasicMode())
     return (
@@ -41,10 +41,10 @@ export default function Connect() {
   if (library && isServerKind(kind)) return <ServerSignIn again={again && isServerKind(settings.sync?.kind) ? settings.sync : null} />;
   if (library && isCredentialKind(kind)) return <ByPassword kind={kind} again={again && settings.sync?.kind === kind ? settings.sync : null} />;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("st.backup")} />
       <EmptyState icon="cloud" title={t("m.common.unavailable")} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -128,7 +128,7 @@ function ByPassword({ kind, again }: { kind: CredentialKind; /** The place that 
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={again ? t(kind === "s3" ? "m.sync.again.key" : "m.sync.again.password") : t("m.sync.connectTitle", { name })} line={under} />
       <ScrollView
         onScroll={onScroll}
@@ -137,12 +137,12 @@ function ByPassword({ kind, again }: { kind: CredentialKind; /** The place that 
         keyboardDismissMode="on-drag"
         contentContainerStyle={{ paddingHorizontal: pageInset, paddingTop: 8, paddingBottom: Math.max(keyboard, insets.bottom) + 28, gap: 18, width: "100%", maxWidth: 560, alignSelf: "center" }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+        <Surface style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
           <Scene name="backup" width={148} style={{ marginLeft: -14, marginVertical: 8 }} />
           <Txt v="footnote" color={c.text} style={{ flex: 1, paddingRight: 16, paddingVertical: 14 }}>
             {again ? t("m.sync.again.note") : t("m.sync.folderNote", { root: rootPath.slice(1) })}
           </Txt>
-        </View>
+        </Surface>
         <Panel style={{ padding: 16, gap: 16 }}>
           {fields.map((f, i) => (
             <TextField
@@ -177,6 +177,6 @@ function ByPassword({ kind, again }: { kind: CredentialKind; /** The place that 
           </Txt>
         </View>
       </ScrollView>
-    </View>
+    </Canvas>
   );
 }

@@ -2,7 +2,6 @@
 import type { CollageLayout, CollageOptions, PaperId } from "@freedomscan/studio/compose";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { View } from "react-native";
 import { pageLang } from "../../../src/lib/pictures/lang.ts";
 import { homePaper } from "../../../src/native/country.ts";
 import { docs } from "../../../src/native/docs.ts";
@@ -12,6 +11,7 @@ import { useApp } from "../../../src/state/app.tsx";
 import { useDocument } from "../../../src/state/docs.ts";
 import { usePref } from "../../../src/state/prefs.ts";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { EmptyState, IconButton } from "../../../src/ui/kit.tsx";
 import { NavBar } from "../../../src/ui/nav-bar.tsx";
 import { AddPictures } from "../../../src/ui/pictures/add-pictures.tsx";
@@ -21,7 +21,6 @@ import { ColorRow, OptionRows, OptionStrip, OptionTile, PAPER_COLORS, StagePill,
 import { PictureTools } from "../../../src/ui/pictures/picture-tools.tsx";
 import { useJob } from "../../../src/ui/pictures/use-render.ts";
 import { BusyOverlay } from "../../../src/ui/progress.tsx";
-import { useTheme } from "../../../src/ui/theme.ts";
 
 type LayoutId = "auto" | "g1" | "g2" | "g3" | "g4" | "g6" | "g9" | "mosaic" | "hero" | "masonry";
 const LAYOUTS: readonly LayoutId[] = ["auto", "g2", "g4", "mosaic", "hero", "masonry", "g3", "g6", "g9", "g1"];
@@ -45,7 +44,6 @@ export default function Collage() {
   const { id, keys } = useLocalSearchParams<{ id: string; keys?: string }>();
   const app = useApp();
   const { t } = app;
-  const { c } = useTheme();
   const open = useDocument(id);
   const [items, setItems] = useState<CollageItem[]>([]);
   const [at, setAt] = useState(0);
@@ -131,10 +129,10 @@ export default function Collage() {
 
   if (open === null)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("tool2.collage")} />
         <EmptyState icon="doc" title={t("er.gone")} />
-      </View>
+      </Canvas>
     );
   const slides = plan.sheets.length;
   return (

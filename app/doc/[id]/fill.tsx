@@ -9,7 +9,7 @@ import { isAnswer } from "@freedomscan/studio/forms";
 import type { StageEvent, StageState } from "@freedomscan/studio/types";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { handTyped, useCards } from "../../../src/native/card-store.ts";
 import { docs } from "../../../src/native/docs.ts";
@@ -23,6 +23,7 @@ import { usePref } from "../../../src/state/prefs.ts";
 import { isoDate } from "../../../src/lib/time.ts";
 import { DARK_BAR_H, DarkBarAction, DarkScreen, DarkTopBar } from "../../../src/ui/dark.tsx";
 import { INK_COLORS } from "../../../src/ui/editor/controls.tsx";
+import { ActivityIndicator } from "../../../src/ui/ground.tsx";
 import { InkFromPhoto, SignaturePad } from "../../../src/ui/editor/ink-panel.tsx";
 import { askToLeaveEdit, useGoOn } from "../../../src/ui/editor/left.tsx";
 import { useEditor } from "../../../src/ui/editor/use-editor.ts";
@@ -272,7 +273,7 @@ function FillPages({ docId, first, title, date }: { docId: string; first: string
         pointerEvents={typing ? "none" : "auto"}
         accessibilityElementsHidden={typing}
         importantForAccessibility={typing ? "no-hide-descendants" : "auto"}
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, opacity: typing ? 0 : 1, backgroundColor: "#16181E", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, opacity: typing ? 0 : 1, backgroundColor: camera.panel, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}
       >
         {fill ? (
           <FillPanel

@@ -14,6 +14,7 @@ import { useLibraryQuery } from "../../src/state/hooks.ts";
 import { Panel, Scene, SectionTitle } from "../../src/ui/art.tsx";
 import { useColumn } from "../../src/ui/column.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { BottomBar, Button, IconButton, MenuList, Sheet, Toggle, Txt } from "../../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
@@ -64,7 +65,7 @@ export default function Rules() {
   const open = kept.findIndex((k) => k.rule.id === menu);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("ru.title")} line={under} />
       {kept.length === 0 ? (
         <Empty examples={examples} folders={folders} onScroll={onScroll} />
@@ -110,7 +111,7 @@ export default function Rules() {
       />
       {/* Whoever gives a rule a new folder wants it to work again. */}
       <FolderSheet visible={homeless !== null} value={null} onChange={(path) => homeless && act(async () => sayKept(i18n, await rules.save({ ...homeless.rule, enabled: true }, path)))} onClose={() => setHomeless(null)} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -152,7 +153,7 @@ function RuleCard({ k, folders, fits, onMenu, onFolder, onTurn, onUp, onDown }: 
 function Next({ text, onPress }: { text: string; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={text} onPress={onPress} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 69, paddingRight: 16, backgroundColor: c.primarySubtle }}>
+    <Press ground="surface" accessibilityRole="button" accessibilityLabel={text} onPress={onPress} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 48, paddingLeft: 69, paddingRight: 16, backgroundColor: c.primarySubtle }}>
       <Txt v="subhead" weight="600" color={c.primaryText} style={{ flex: 1, paddingVertical: 8 }}>
         {text}
       </Txt>

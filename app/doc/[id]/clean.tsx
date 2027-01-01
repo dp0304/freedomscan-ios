@@ -24,11 +24,11 @@ import { Icon } from "../../../src/ui/icons.tsx";
 import { EmptyState, Txt } from "../../../src/ui/kit.tsx";
 import { goBack } from "../../../src/ui/nav-bar.tsx";
 import { InkTile } from "../../../src/ui/pictures/ink-tile.tsx";
-import { AddTile, OptionStrip, StagePill, Studio } from "../../../src/ui/pictures/studio.tsx";
+import { AddTile, OptionStrip, StagePill, stagePill, Studio } from "../../../src/ui/pictures/studio.tsx";
 import { useJob, useRender } from "../../../src/ui/pictures/use-render.ts";
 import { BusyOverlay } from "../../../src/ui/progress.tsx";
 import { BrushEditor } from "../../../src/ui/review/brush-editor.tsx";
-import { alpha, useTheme } from "../../../src/ui/theme.ts";
+import { onCamera, useTheme } from "../../../src/ui/theme.ts";
 import { toast } from "../../../src/ui/toast.tsx";
 import { ToolScreen } from "../../../src/ui/tool.tsx";
 import { ZoomPager, ZoomPaper } from "../../../src/ui/zoom.tsx";
@@ -78,7 +78,7 @@ export default function Clean() {
 function Cleaner({ docId, pages, older, first, doc }: { docId: string; pages: PageState[]; older: number | null; first?: string; doc: NonNullable<ReturnType<typeof useDocument>>["doc"] }) {
   const app = useApp();
   const { t } = app;
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   const { side } = useColumn();
   const job = useJob();
   const [at, setAt] = useState(() => Math.max(0, pages.findIndex((p) => p.key === first)));
@@ -214,10 +214,10 @@ function Cleaner({ docId, pages, older, first, doc }: { docId: string; pages: Pa
                 onPressIn={() => setHolding(true)}
                 onPressOut={() => setHolding(false)}
                 hitSlop={8}
-                style={{ minHeight: 36, borderRadius: 18, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: holding ? c.primary : alpha("#101828", 0.74) }}
+                style={{ minHeight: 36, borderRadius: 18, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: holding ? c.accent : stagePill(scheme) }}
               >
-                <Icon name="compare" size={17} color="#FFFFFF" />
-                <Txt v="footnote" color="#FFFFFF" style={{ fontWeight: "600" }}>
+                <Icon name="compare" size={17} color={holding ? c.onAccent : onCamera} />
+                <Txt v="footnote" color={holding ? c.onAccent : onCamera} style={{ fontWeight: "600" }}>
                   {holding ? t("pi.compare.before") : t("pi.compare.hold")}
                 </Txt>
               </Pressable>

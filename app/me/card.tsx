@@ -20,6 +20,7 @@ import { toastError } from "../../src/ui/errors.ts";
 import { cardKeyName } from "../../src/ui/forms/card-words.ts";
 import { ValuePanel, ValueRow } from "../../src/ui/forms/value-row.tsx";
 import { ValueSheet } from "../../src/ui/forms/value-sheet.tsx";
+import { Canvas } from "../../src/ui/ground.tsx";
 import { BottomBar, Button, Chip, ChipRow, Sheet, TextLink, Txt } from "../../src/ui/kit.tsx";
 import { SectionTitle } from "../../src/ui/art.tsx";
 import { BarScreen, goBack } from "../../src/ui/nav-bar.tsx";
@@ -128,7 +129,7 @@ function Confirm({ card, cards, from }: { card: ProfileCard | null; cards: reado
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <BarScreen bar={{ title: card ? t(from === "form" ? "ff.news.keep" : "dc.more") : t("dc.new") }}>
         {card ? null : (
           <View>
@@ -227,7 +228,7 @@ function Confirm({ card, cards, from }: { card: ProfileCard | null; cards: reado
           </View>
         ) : null}
       </Sheet>
-    </View>
+    </Canvas>
   );
 }
 

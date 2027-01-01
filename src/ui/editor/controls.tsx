@@ -128,7 +128,7 @@ export function GlyphChoice<T extends string>({ options, value, onChange }: { op
 export function GlyphButton({ icon, label, on, disabled, onPress }: { icon: IconName; label: string; on?: boolean; disabled?: boolean; onPress: () => void }) {
   const c = DARK_THEME.c;
   return (
-    <Press
+    <Press ground={on ? "surface" : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: Boolean(on), disabled: Boolean(disabled) }}

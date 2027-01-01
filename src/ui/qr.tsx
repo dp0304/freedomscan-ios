@@ -1,8 +1,8 @@
 /** A QR code, always dark on white with its quiet zone: cameras don't read light codes on dark. */
 import { encodeQr } from "@freedomscan/studio/qr";
 import { useMemo } from "react";
-import { View } from "react-native";
 import Svg, { Path } from "react-native-svg";
+import { Surface } from "./ground.tsx";
 import { colorsFor, radius, useTheme } from "./theme.ts";
 
 const QUIET = 3;
@@ -24,10 +24,10 @@ export function QrCode({ text, size, label }: { text: string; size: number; labe
     return { d: path, n: qr.size + 2 * QUIET };
   }, [text]);
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size, borderRadius: radius.md, backgroundColor: c.paper, overflow: "hidden" }}>
+    <Surface accessible accessibilityRole="image" accessibilityLabel={label} style={{ width: size, height: size, borderRadius: radius.md, backgroundColor: c.paper, overflow: "hidden" }}>
       <Svg width={size} height={size} viewBox={`0 0 ${n} ${n}`}>
         <Path d={d} fill={INK} />
       </Svg>
-    </View>
+    </Surface>
   );
 }

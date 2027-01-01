@@ -5,7 +5,7 @@
 import { isScriptId, SCRIPT_IDS, scriptOf, type ScriptId } from "@freedomscan/ocr/scripts";
 import { hue, type HueName } from "@freedomscan/ui/tokens";
 import { useEffect, useState } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { docs } from "../../native/docs.ts";
 import { offlineModels, useOfflineModels, type ModelFault } from "../../native/models.ts";
 import { packOf } from "../../native/script-models.ts";
@@ -13,10 +13,11 @@ import { useApp } from "../../state/app.tsx";
 import { useLibraryQuery } from "../../state/hooks.ts";
 import { usePref } from "../../state/prefs.ts";
 import { useHue } from "../art.tsx";
+import { Surface, Text } from "../ground.tsx";
 import { Button, IconButton, OptionList, Sheet, Txt } from "../kit.tsx";
 import { ScanCorners } from "../paper.tsx";
 import { ProgressBar } from "../progress.tsx";
-import { isCjkText, onBrand, radius, useTheme } from "../theme.ts";
+import { isCjkText, onHue, radius, useTheme } from "../theme.ts";
 
 const LOOK: Record<ScriptId, { letter: string; hue: HueName }> = {
   kore: { letter: "한", hue: "violet" },
@@ -86,7 +87,7 @@ function LetterTile({ id, size }: { id: ScriptId; size: number }) {
       importantForAccessibility="no-hide-descendants"
       style={{ width: size, height: size, borderRadius: Math.round(size * 0.29), alignItems: "center", justifyContent: "center", backgroundColor: h.main, backgroundImage: `linear-gradient(160deg, ${h.main} 0%, ${h.deep} 130%)` }}
     >
-      <Text allowFontScaling={false} style={{ fontSize: size * 0.52, lineHeight: size * 0.8, fontWeight: "600", color: onBrand, includeFontPadding: false, textAlignVertical: "center" }}>
+      <Text allowFontScaling={false} style={{ fontSize: size * 0.52, lineHeight: size * 0.8, fontWeight: "600", color: onHue, includeFontPadding: false, textAlignVertical: "center" }}>
         {letter}
       </Text>
     </View>
@@ -100,7 +101,7 @@ function ScriptArt({ id }: { id: ScriptId }) {
   const h = hue[name];
   return (
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ width: 104, height: 104, alignItems: "center", justifyContent: "center" }}>
-      <View style={{ width: 64, height: 84, borderRadius: radius.paper, backgroundColor: c.paper, boxShadow: shadow.paper, alignItems: "center" }}>
+      <Surface style={{ width: 64, height: 84, borderRadius: radius.paper, backgroundColor: c.paper, boxShadow: shadow.paper, alignItems: "center" }}>
         <Text allowFontScaling={false} style={{ marginTop: 5, fontSize: 32, lineHeight: 44, fontWeight: "700", color: h.main, includeFontPadding: false, textAlignVertical: "center" }}>
           {letter}
         </Text>
@@ -110,7 +111,7 @@ function ScriptArt({ id }: { id: ScriptId }) {
           ))}
         </View>
         <ScanCorners width={64} height={84} arm={15} thickness={3} inset={-9} />
-      </View>
+      </Surface>
     </View>
   );
 }
@@ -170,7 +171,7 @@ export function ScriptLine({ offer, title, text, onClose }: { offer: ScriptOffer
   const loading = offer.share !== null;
   const far = t("rd.want.loading", { percent: `${Math.floor((offer.share ?? 0) * 100)}%` });
   return (
-    <View style={{ borderRadius: radius.lg, backgroundColor: h.tint, backgroundImage: h.css, paddingVertical: 10, paddingLeft: 12, paddingRight: onClose ? 2 : 12, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
+    <Surface style={{ borderRadius: radius.lg, backgroundColor: h.tint, backgroundImage: h.css, paddingVertical: 10, paddingLeft: 12, paddingRight: onClose ? 2 : 12, flexDirection: "row", alignItems: "center", gap: 12, minHeight: 60 }}>
       <LetterTile id={offer.id} size={36} />
       <View style={{ flex: 1, gap: loading ? 7 : 2 }} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         <Txt v="subhead" weight="600" color={c.text} tabular={loading}>
@@ -188,7 +189,7 @@ export function ScriptLine({ offer, title, text, onClose }: { offer: ScriptOffer
       </View>
       {loading ? <Button kind="text" size="sm" title={t("aix.stop")} onPress={offer.stop} /> : <Button size="sm" title={t("aix.model.get")} onPress={offer.get} />}
       {onClose ? <IconButton icon="close" label={t("common.close")} size={36} color={c.textTertiary} onPress={onClose} /> : null}
-    </View>
+    </Surface>
   );
 }
 

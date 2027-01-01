@@ -13,7 +13,7 @@ import { Icon } from "../icons.tsx";
 import { Button, Chip, ChipRow, SearchField, Segmented, Sheet, TextField, Txt, useKeyboardHeight } from "../kit.tsx";
 import { DateField } from "../pictures/slot-form.tsx";
 import { Press } from "../press.tsx";
-import { pageInset, radius, useTheme } from "../theme.ts";
+import { pageInset, radius, SEAM, useTheme } from "../theme.ts";
 import { toast } from "../toast.tsx";
 import { BalanceCurve } from "./balance-curve.tsx";
 import { DoubtCard, type DoubtAction } from "./doubt-card.tsx";
@@ -140,12 +140,12 @@ function Row({ row: r, first, last, day, money, onPress }: { row: StatementRow; 
   const what = r.counterparty || r.summary || r.memo || t("fi.st.booking");
   const more = r.counterparty && r.summary ? r.summary : r.memo && r.memo !== what ? r.memo : null;
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={[r.date ? i18n.date(r.date, "medium") : null, what, amount !== undefined ? money(amount, true) : null, r.issues.length > 0 ? t("fi.doubt") : null].filter(Boolean).join(", ")}
       onPress={onPress}
       feedback="highlight"
-      style={{ minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: c.surface, borderTopLeftRadius: first ? radius.card : 0, borderTopRightRadius: first ? radius.card : 0, borderBottomLeftRadius: last ? radius.card : 0, borderBottomRightRadius: last ? radius.card : 0, overflow: "hidden" }}
+      style={{ minHeight: 60, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 8, marginTop: first ? 0 : SEAM, backgroundColor: c.surface, borderTopLeftRadius: first ? radius.card : 0, borderTopRightRadius: first ? radius.card : 0, borderBottomLeftRadius: last ? radius.card : 0, borderBottomRightRadius: last ? radius.card : 0, overflow: "hidden" }}
     >
       <Txt v="footnote" color={c.textSecondary} tabular style={{ width: 40 }}>
         {day && r.date ? `${Number(r.date.slice(5, 7))}/${Number(r.date.slice(8, 10))}` : ""}

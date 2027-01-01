@@ -12,6 +12,7 @@ interface Native {
   setShortcuts: (items: { id: string; label: string; url: string; symbol: string }[]) => Promise<void>;
   hideInRecents?: (on: boolean) => void;
   // Android
+  systemButtons?: (dark: boolean, veil: boolean) => void;
   nameTile?: (label: string) => void;
   hasTile?: () => boolean;
   canOfferTile?: boolean;
@@ -63,6 +64,9 @@ export const keepOutOfBackup = (): void => void native?.keepOutOfBackup?.().catc
 
 /** Among the recent apps the system shows a picture of what was open last. With the app lock on it shows none. */
 export const hideInRecents = (on: boolean): void => native?.hideInRecents?.(on);
+
+/** Android: the buttons of the system at the bottom of the screen, dark or light, with its veil behind them or without (`src/ui/system-buttons.tsx`). */
+export const systemButtons = (dark: boolean, veil: boolean): void => native?.systemButtons?.(dark, veil);
 
 /** Android. On the iPhone the library is a folder in the app "Files". */
 export const canShareLibrary = native?.shareLibrary !== undefined;

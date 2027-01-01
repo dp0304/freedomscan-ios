@@ -1,13 +1,14 @@
 /** Two states of the same picture with a line to pull over them: left before, right after. */
 import * as Haptics from "expo-haptics";
 import { useEffect } from "react";
-import { ActivityIndicator, Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from "react-native-reanimated";
+import { ActivityIndicator, Surface } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { Txt } from "./kit.tsx";
 import { isReducedMotion } from "./motion.ts";
-import { alpha, onCamera, radius, useTheme } from "./theme.ts";
+import { alpha, camera, onCamera, radius, useTheme } from "./theme.ts";
 
 const EDGE = 26;
 // The app's curve (`ease` in motion.ts) once more: Reanimated throws on easings of React Native.
@@ -47,7 +48,7 @@ export function Compare({ before, after, width, height, labels, busy }: { before
   const line = useAnimatedStyle(() => ({ transform: [{ translateX: x.value - 22 }] }));
   const pic = (uri: string | null) => (uri ? <Image source={{ uri }} style={{ width, height }} resizeMode="cover" accessibilityIgnoresInvertColors fadeDuration={0} /> : null);
   return (
-    <View style={{ width, height, borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.paper }}>
+    <Surface style={{ width, height, borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.paper }}>
       <GestureDetector gesture={pan}>
         <View
           accessible
@@ -62,11 +63,11 @@ export function Compare({ before, after, width, height, labels, busy }: { before
             <>
               <Animated.View style={[{ position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden" }, left]}>{pic(before)}</Animated.View>
               <Animated.View pointerEvents="none" style={[{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, alignItems: "center", justifyContent: "center" }, line]}>
-                <View style={{ position: "absolute", top: 0, bottom: 0, width: 2.5, backgroundColor: c.primary }} />
-                <View style={{ width: 38, height: 38, borderRadius: 19, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.primary, boxShadow: shadow.md }}>
-                  <Icon name="left" size={18} color={c.onPrimary} />
+                <View style={{ position: "absolute", top: 0, bottom: 0, width: 2.5, backgroundColor: c.accent }} />
+                <View style={{ width: 38, height: 38, borderRadius: 19, flexDirection: "row", alignItems: "center", justifyContent: "center", backgroundColor: c.accent, boxShadow: shadow.md }}>
+                  <Icon name="left" size={18} color={c.onAccent} />
                   <View style={{ width: 0 }} />
-                  <Icon name="right" size={18} color={c.onPrimary} />
+                  <Icon name="right" size={18} color={c.onAccent} />
                 </View>
               </Animated.View>
             </>
@@ -74,20 +75,20 @@ export function Compare({ before, after, width, height, labels, busy }: { before
           {both ? labels.map((l, i) => <Tag key={l} text={l} right={i === 1} />) : null}
           {busy ? (
             <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", backgroundColor: alpha("#FFFFFF", 0.4) }]}>
-              <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, boxShadow: shadow.sm }}>
+              <Surface style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, boxShadow: shadow.sm }}>
                 <ActivityIndicator color={c.primary} />
-              </View>
+              </Surface>
             </View>
           ) : null}
         </View>
       </GestureDetector>
-    </View>
+    </Surface>
   );
 }
 
 function Tag({ text, right }: { text: string; right: boolean }) {
   return (
-    <View pointerEvents="none" style={{ position: "absolute", top: 12, [right ? "right" : "left"]: 12, borderRadius: 11, paddingHorizontal: 9, minHeight: 22, justifyContent: "center", backgroundColor: alpha("#101828", 0.7) }}>
+    <View pointerEvents="none" style={{ position: "absolute", top: 12, [right ? "right" : "left"]: 12, borderRadius: 11, paddingHorizontal: 9, minHeight: 22, justifyContent: "center", backgroundColor: alpha(camera.panel, 0.7) }}>
       <Txt v="caption" color={onCamera} style={{ fontWeight: "600", letterSpacing: 0 }}>
         {text}
       </Txt>

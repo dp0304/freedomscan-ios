@@ -25,6 +25,7 @@ import { Composer } from "../../../src/ui/composer.tsx";
 import { copyWords } from "../../../src/ui/copy.ts";
 import { useThumbUri } from "../../../src/ui/doc-row.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../../src/ui/ground.tsx";
 import { Icon, type IconName } from "../../../src/ui/icons.tsx";
 import { IconButton, Txt } from "../../../src/ui/kit.tsx";
 import { goBack, NavBar } from "../../../src/ui/nav-bar.tsx";
@@ -54,16 +55,15 @@ interface Turn {
 
 export default function Ask() {
   const { id, start } = useLocalSearchParams<{ id: string; start?: string }>();
-  const { c } = useTheme();
   const open = useDocument(id);
   useEffect(() => {
     if (open === null) goBack();
   }, [open === null]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Stack.Screen options={{ headerShown: false }} />
       {open ? <Conversation open={open} summary={start === "summary"} /> : null}
-    </View>
+    </Canvas>
   );
 }
 
@@ -221,7 +221,7 @@ function Suggestions({ doc, withSummary, onSummary, onAsk }: { doc: OpenDocument
   return (
     <View style={{ gap: 10 }}>
       {withSummary ? (
-        <Press accessibilityRole="button" accessibilityLabel={`${t("tool2.summary")}, ${t("tool2.summary.d")}`} onPress={onSummary} style={{ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 14 }}>
+        <Press ground="surface" accessibilityRole="button" accessibilityLabel={`${t("tool2.summary")}, ${t("tool2.summary.d")}`} onPress={onSummary} style={{ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 14 }}>
           <ArtIcon name="summary" size={44} />
           <View style={{ flex: 1, gap: 1 }}>
             <Txt v="callout" weight="600">
@@ -256,7 +256,7 @@ function Exchange({ turn: x, connected, onRetry, onPage, onHandOff, onCopy, onNo
   const warn = x.meta?.warnings.includes("truncated") ? t("aix.ask.cut") : x.meta?.warnings.includes("partly_read") ? t("aix.ask.partly") : x.meta?.warnings.includes("no_citations") && !a?.notFound ? t("aix.ask.nosource") : null;
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ alignSelf: "flex-end", maxWidth: "86%", borderRadius: 20, borderBottomRightRadius: 6, backgroundColor: c.primary, paddingHorizontal: 16, paddingVertical: 11 }}>
+      <View style={{ alignSelf: "flex-end", maxWidth: "86%", borderRadius: 20, borderBottomRightRadius: 6, backgroundColor: c.accent, paddingHorizontal: 16, paddingVertical: 11 }}>
         <Txt v="body" color={onBrand} selectable>
           {x.question}
         </Txt>
@@ -267,7 +267,7 @@ function Exchange({ turn: x, connected, onRetry, onPage, onHandOff, onCopy, onNo
         </View>
       ) : null}
       {a?.text ? (
-        <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, paddingTop: 16, paddingHorizontal: 16, paddingBottom: x.state === "asking" ? 16 : 6, gap: 12 }}>
+        <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, paddingTop: 16, paddingHorizontal: 16, paddingBottom: x.state === "asking" ? 16 : 6, gap: 12 }}>
           <RichText text={a.text} sources={x.state === "asking" ? undefined : a.citations.length} citeLabel={(n) => t("aix.page", { page: a.citations[n - 1]?.page ?? n })} onCite={(n) => a.citations[n - 1] && onPage((a.citations[n - 1] as { page: number }).page, a.citations[n - 1]?.quote)} />
           {pages.length > 0 ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
@@ -287,7 +287,7 @@ function Exchange({ turn: x, connected, onRetry, onPage, onHandOff, onCopy, onNo
               </View>
             </View>
           )}
-        </View>
+        </Surface>
       ) : null}
       {x.state === "failed" && x.problem ? <AiProblemCard problem={x.problem} onRetry={onRetry} /> : null}
       {(x.state === "local" && (x.passages.length > 0 || !x.suggested)) || (x.state === "failed" && !a?.text && x.passages.length > 0) ? <Found passages={x.passages} onPage={onPage} /> : null}
@@ -313,7 +313,7 @@ function PageLink({ page, onPress }: { page: number; onPress: () => void }) {
   const { t } = useApp();
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="link" accessibilityLabel={t("aix.page", { page })} onPress={onPress} hitSlop={{ top: 7, bottom: 7 }} style={{ height: 30, borderRadius: 15, backgroundColor: c.primarySubtle, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", gap: 5 }}>
+    <Press ground="surface" accessibilityRole="link" accessibilityLabel={t("aix.page", { page })} onPress={onPress} hitSlop={{ top: 7, bottom: 7 }} style={{ height: 30, borderRadius: 15, backgroundColor: c.primarySubtle, paddingHorizontal: 11, flexDirection: "row", alignItems: "center", gap: 5 }}>
       <Icon name="doc" size={14} color={c.primaryText} />
       <Txt v="label" color={c.primaryText} tabular>
         {t("aix.page", { page })}
@@ -327,7 +327,7 @@ function Found({ passages, onPage }: { passages: Passage[]; onPage: (page: numbe
   const { t } = useApp();
   const { c, shadow } = useTheme();
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
       <Txt v="label" color={c.textTertiary} style={{ paddingHorizontal: 16, paddingTop: 14, paddingBottom: passages.length ? 2 : 14 }}>
         {t(passages.length ? "aix.ask.found" : "aix.ask.found.none")}
       </Txt>
@@ -345,7 +345,7 @@ function Found({ passages, onPage }: { passages: Passage[]; onPage: (page: numbe
           </Txt>
         </Press>
       ))}
-    </View>
+    </Surface>
   );
 }
 
@@ -380,7 +380,7 @@ function Summary({ digest: d, text, ai, open, onPage, onPlace, onRetry, onLong, 
   const working = d.state === "asking";
   return (
     <View style={{ gap: 12 }}>
-      <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 18, paddingBottom: working ? 18 : 6, gap: 16 }}>
+      <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 18, paddingBottom: working ? 18 : 6, gap: 16 }}>
         <Txt v="body" weight="600" selectable style={{ fontSize: 17, lineHeight: 27 }}>
           {r.summary}
         </Txt>
@@ -430,7 +430,7 @@ function Summary({ digest: d, text, ai, open, onPage, onPlace, onRetry, onLong, 
             </View>
           </View>
         )}
-      </View>
+      </Surface>
       {d.problem ? <AiProblemCard problem={d.problem} onRetry={onRetry} /> : null}
       {d.meta?.warnings.includes("partly_read") || d.meta?.warnings.includes("incomplete") ? <Quiet icon="info" text={t("aix.ask.partly")} /> : null}
     </View>
@@ -483,7 +483,7 @@ function Facts({ text, onPlace }: { text: DocText; onPlace: (p: Place) => void }
   ].filter((g) => g.list.length > 0);
   if (groups.length === 0) return null;
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 16 }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 16 }}>
       {groups.map((g) => (
         <View key={g.key} style={{ gap: 9 }}>
           <View style={{ flexDirection: "row", gap: 7, alignItems: "center" }}>
@@ -503,7 +503,7 @@ function Facts({ text, onPlace }: { text: DocText; onPlace: (p: Place) => void }
           </View>
         </View>
       ))}
-    </View>
+    </Surface>
   );
 }
 

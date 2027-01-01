@@ -1,9 +1,9 @@
 /** What an AI asks for that is connected to the user's own server (§8.18): what waits for an answer, and what was decided. */
 import { useEffect, useState } from "react";
-import { ActivityIndicator } from "react-native";
 import { requests, useRequests } from "../src/native/requests.ts";
 import { useApp } from "../src/state/app.tsx";
 import { Panel, Scene } from "../src/ui/art.tsx";
+import { ActivityIndicator } from "../src/ui/ground.tsx";
 import { IconButton, Txt } from "../src/ui/kit.tsx";
 import { BarScreen } from "../src/ui/nav-bar.tsx";
 import { openDocument, RequestCard, useRequestPapers } from "../src/ui/server/request-card.tsx";

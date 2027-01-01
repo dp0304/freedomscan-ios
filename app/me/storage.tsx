@@ -1,8 +1,7 @@
 /** Where documents live, how much room they take, backup to a place of one's own, and taking everything along. */
-import { hue } from "@freedomscan/ui/tokens";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Linking, View } from "react-native";
+import { Linking, View } from "react-native";
 import { allThere, backupState, notThere, stoppedBy } from "../../src/lib/backup-words.ts";
 import { syncCause } from "../../src/lib/causes.ts";
 import { KEEP_VERSIONS } from "../../src/lib/library/page-store.ts";
@@ -18,10 +17,11 @@ import { platform } from "../../src/native/platform.ts";
 import { syncController, withdrawAccess } from "../../src/native/sync.ts";
 import { useApp, useSyncStatus } from "../../src/state/app.tsx";
 import { useLibraryQuery } from "../../src/state/hooks.ts";
-import { Panel } from "../../src/ui/art.tsx";
+import { hueGlyph, Panel } from "../../src/ui/art.tsx";
 import { ask } from "../../src/ui/ask.tsx";
 import { BasicModeNote, useBasicMode } from "../../src/ui/basic-mode.tsx";
 import { syncErrorText, toastError } from "../../src/ui/errors.ts";
+import { ActivityIndicator, Surface } from "../../src/ui/ground.tsx";
 import { Banner, Button, Txt } from "../../src/ui/kit.tsx";
 import { MirrorRow } from "../../src/ui/mirror-row.tsx";
 import { BarScreen } from "../../src/ui/nav-bar.tsx";
@@ -34,7 +34,7 @@ import { toast } from "../../src/ui/toast.tsx";
 
 export default function StorageScreen() {
   const { t, i18n, settings, update, profile, library } = useApp();
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
   /** null until the library is open. */
   const types = useLibraryQuery(async () => (library ? library.repo.countByType() : null), [library], null as TypeCount[] | null);
   const usage = usageByGroup(types ?? []);
@@ -111,7 +111,7 @@ export default function StorageScreen() {
     <BarScreen bar={{ title: t("me2.storage") }}>
       <Panel style={{ padding: 18, gap: 16 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 10 }}>
-          <Txt v="largeTitle" tabular style={{ fontSize: 34, lineHeight: 42, fontWeight: "700" }}>
+          <Txt v="largeTitle" tabular style={{ fontSize: 36, lineHeight: 44, fontWeight: "300" }}>
             {types ? i18n.bytes(used) : " "}
           </Txt>
           <Txt v="secondary" color={c.textTertiary} style={{ paddingBottom: 6 }}>
@@ -120,15 +120,15 @@ export default function StorageScreen() {
         </View>
         {usage.length > 0 ? (
           <>
-            <View style={{ flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", gap: 2, backgroundColor: c.surface }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+            <Surface style={{ flexDirection: "row", height: 12, borderRadius: 6, overflow: "hidden", gap: 2, backgroundColor: c.surface }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
               {usage.map((x) => (
-                <View key={x.group} style={{ flexGrow: Math.max(x.bytes / used, 0.02), flexBasis: 0, backgroundColor: hue[USAGE_HUE[x.group]].main, borderRadius: 3 }} />
+                <View key={x.group} style={{ flexGrow: Math.max(x.bytes / used, 0.02), flexBasis: 0, backgroundColor: hueGlyph(USAGE_HUE[x.group], scheme), borderRadius: 3 }} />
               ))}
-            </View>
+            </Surface>
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 6 }}>
               {usage.map((x) => (
                 <View key={x.group} style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-                  <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: hue[USAGE_HUE[x.group]].main }} />
+                  <View style={{ width: 9, height: 9, borderRadius: 3, backgroundColor: hueGlyph(USAGE_HUE[x.group], scheme) }} />
                   <Txt v="footnote" color={c.textSecondary} tabular>
                     {`${t(`st.group.${x.group}`)} ${i18n.bytes(x.bytes)}`}
                   </Txt>

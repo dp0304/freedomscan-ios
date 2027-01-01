@@ -3,13 +3,14 @@
  * photo. Under the page: what is worth knowing about it, which page this is, the compare button.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Pressable, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useApp } from "../../state/app.tsx";
 import { DarkPill, darkSurface } from "../dark.tsx";
+import { ActivityIndicator } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { onCamera } from "../theme.ts";
+import { camera, onBrand, onCamera } from "../theme.ts";
 import { ZoomPager, ZoomPaper } from "../zoom.tsx";
 
 export interface LookItem {
@@ -135,7 +136,7 @@ export function LookPager({
       <View pointerEvents="box-none" style={{ position: "absolute", left: 16, right: 16, bottom: item?.tall ? 0 : lift, height: ROW, flexDirection: "row", alignItems: "center", gap: 8 }}>
         <View pointerEvents="box-none" style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
           {slow ? (
-            <View accessibilityLiveRegion="polite" style={{ height: 36, borderRadius: 18, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: "#23252C" }}>
+            <View accessibilityLiveRegion="polite" style={{ height: 36, borderRadius: 18, paddingHorizontal: 13, flexDirection: "row", alignItems: "center", gap: 9, backgroundColor: camera.chip }}>
               <ActivityIndicator size={15} color={onCamera} />
               <Txt v="footnote" color={onCamera}>
                 {t("m.camera.processing")}
@@ -167,9 +168,9 @@ export function LookPager({
             onPressIn={() => void hold()}
             onPressOut={release}
             hitSlop={8}
-            style={{ width: 40, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: before ? "rgba(255,255,255,0.92)" : darkSurface }}
+            style={{ width: 40, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: before ? camera.frameLocked : darkSurface }}
           >
-            <Icon name="compare" size={20} color={before ? "#11131A" : onCamera} />
+            <Icon name="compare" size={20} color={before ? onBrand : onCamera} />
           </Pressable>
         ) : null}
       </View>

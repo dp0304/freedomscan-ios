@@ -10,7 +10,7 @@ import { useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ScrollView, useWindowDimensions, View } from "react-native";
+import { ScrollView, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { canGoBack, visibleSteps, type OnboardingStep } from "../src/lib/onboarding.ts";
@@ -19,6 +19,7 @@ import { canMirror } from "../src/native/mirror.ts";
 import { openSystemSettings } from "../src/native/platform.ts";
 import { useApp } from "../src/state/app.tsx";
 import { HueTile, Panel, Scene, useHue } from "../src/ui/art.tsx";
+import { Canvas, Surface, View } from "../src/ui/ground.tsx";
 import { Icon, type IconName } from "../src/ui/icons.tsx";
 import { Banner, BottomBar, Button, IconButton, TextLink, Txt } from "../src/ui/kit.tsx";
 import { useReducedMotion } from "../src/ui/motion.ts";
@@ -29,7 +30,7 @@ import { Press } from "../src/ui/press.tsx";
 import { MirrorRow } from "../src/ui/mirror-row.tsx";
 import { SettingRow, SettingsPanel } from "../src/ui/setting-row.tsx";
 import { PLACE } from "../src/ui/storage-place.ts";
-import { pageInset, radius, useTheme } from "../src/ui/theme.ts";
+import { alpha, onBrand, pageInset, radius, useTheme } from "../src/ui/theme.ts";
 import { useBack } from "../src/ui/use-back.ts";
 
 /** Long texts and cards stay readable on a tablet. */
@@ -37,7 +38,6 @@ const MAX_WIDTH = 560;
 
 export default function Onboarding() {
   const { settings, onboard } = useApp();
-  const { c } = useTheme();
   const reduced = useReducedMotion();
   const o = settings.onboarding;
   /** A button that knows where to go next does it itself. */
@@ -66,7 +66,7 @@ export default function Onboarding() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       {o.step === "welcome" ? (
         <Welcome />
       ) : (
@@ -78,7 +78,7 @@ export default function Onboarding() {
           {o.step === "firstScan" ? <FirstScan onPhoto={() => finishWith("/import?from=photos")} /> : null}
         </Animated.View>
       )}
-    </View>
+    </Canvas>
   );
 }
 
@@ -154,6 +154,7 @@ function Welcome() {
   const rise = (i: number) => (reduced ? undefined : FadeInDown.delay(120 + i * 70).duration(360));
   return (
     <>
+      {/* Over the picture of a dark desk, in both modes. */}
       <StatusBar style="light" />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} bounces={false} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
         <ScanDemo width={width} height={art} top={insets.top} bottom={LAP} />
@@ -225,16 +226,16 @@ function UseCard({ use, width, on, onPress }: { use: UseCase; width: number; on:
   const tone = useHue(art.hue);
   const name = t(`use.${use}`);
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="checkbox"
       accessibilityLabel={`${name}, ${t(`use.${use}.desc`)}`}
       accessibilityState={{ checked: on }}
       onPress={onPress}
       style={{ width, borderRadius: radius.card, overflow: "hidden", backgroundColor: c.surface, boxShadow: on ? `0 0 0 2.5px ${c.primary}, ${shadow.md}` : shadow.sm }}
     >
-      <View style={{ height: 116, overflow: "hidden", alignItems: "center", justifyContent: "flex-end", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+      <Surface style={{ height: 116, overflow: "hidden", alignItems: "center", justifyContent: "flex-end", backgroundColor: tone.tint, backgroundImage: tone.css }}>
         <Scene name={art.scene} width={art.h * sceneAspect[art.scene]} />
-      </View>
+      </Surface>
       <View style={{ paddingHorizontal: 14, paddingTop: 11, paddingBottom: 14, gap: 3, flexGrow: 1 }}>
         <Txt v="headline">{name}</Txt>
         <Txt v="footnote" color={c.textSecondary}>
@@ -252,8 +253,8 @@ function UseCard({ use, width, on, onPress }: { use: UseCase; width: number; on:
 function Tick({ on }: { on: boolean }) {
   const { c, scheme } = useTheme();
   return (
-    <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : scheme === "dark" ? "rgba(10,12,18,0.45)" : "rgba(255,255,255,0.8)", borderWidth: on ? 0 : 1.5, borderColor: c.borderControl }}>
-      {on ? <Icon name="check" size={18} color={c.onPrimary} /> : null}
+    <View style={{ width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.chosen : scheme === "dark" ? alpha(onBrand, 0.45) : "rgba(255,255,255,0.8)", borderWidth: on ? 0 : 1.5, borderColor: c.borderControl }}>
+      {on ? <Icon name="check" size={18} color={c.onChosen} /> : null}
     </View>
   );
 }
@@ -338,16 +339,16 @@ function PlaceCard({ scene, hue, title, facts, on, onPress }: { scene: SceneArt;
   const { c, shadow } = useTheme();
   const tone = useHue(hue);
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="radio"
       accessibilityLabel={[title, ...facts.map((f) => f.text)].join(", ")}
       accessibilityState={{ checked: on }}
       onPress={onPress}
       style={{ borderRadius: radius.card, overflow: "hidden", flexDirection: "row", backgroundColor: c.surface, boxShadow: on ? `0 0 0 2.5px ${c.primary}, ${shadow.md}` : shadow.sm }}
     >
-      <View style={{ width: 116, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+      <Surface style={{ width: 116, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
         <Scene name={scene} width={scene === "backup" ? 158 : 186} />
-      </View>
+      </Surface>
       <View style={{ flex: 1, paddingVertical: 16, paddingLeft: 14, paddingRight: 14, gap: 7, justifyContent: "center", minHeight: 124 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
           <Txt v="headline" style={{ flex: 1 }}>
@@ -376,9 +377,9 @@ function BeforeAfter() {
   const tone = useHue("cobalt");
   const w = Math.min(width, MAX_WIDTH) - pageInset * 2;
   return (
-    <View style={{ borderRadius: radius.card, overflow: "hidden", alignItems: "center", paddingVertical: 44, backgroundColor: tone.tint, backgroundImage: tone.css }}>
+    <Surface style={{ borderRadius: radius.card, overflow: "hidden", alignItems: "center", paddingVertical: 44, backgroundColor: tone.tint, backgroundImage: tone.css }}>
       <Scene name="hero" width={Math.min(w - 24, 400)} />
-    </View>
+    </Surface>
   );
 }
 

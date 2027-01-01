@@ -1,15 +1,16 @@
 /** The pages taken so far, in a row; the ones still being worked on show as empty paper. */
 import { useEffect, useRef } from "react";
-import { ActivityIndicator, ScrollView, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, View, type ScrollViewInstance } from "react-native";
 import Animated, { FadeOut, ZoomIn } from "react-native-reanimated";
 import type { SessionPage } from "../../lib/session.ts";
 import { useApp } from "../../state/app.tsx";
+import { ActivityIndicator } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { isReducedMotion } from "../motion.ts";
 import { PaperThumb } from "../paper.tsx";
 import { Press } from "../press.tsx";
-import { DARK_THEME, onCamera } from "../theme.ts";
+import { camera, DARK_THEME, onBrand, onCamera } from "../theme.ts";
 import { fitBox } from "../zoom.tsx";
 
 export const SHOTS_H = 66;
@@ -33,9 +34,9 @@ export function Shots({ pages, waiting, onOpen }: { pages: readonly SessionPage[
           <Animated.View key={p.id} entering={isReducedMotion() ? undefined : ZoomIn.duration(220)} exiting={FadeOut.duration(120)}>
             <Press accessibilityRole="button" accessibilityLabel={t("m.camera.thumbnail", { n: i + 1 })} onPress={() => onOpen(p.id)} ripple={false} scaleOnAndroid style={{ width: W, height: SHOTS_H, alignItems: "center", justifyContent: "center" }}>
               <PaperThumb uri={p.blankThumbUri ?? p.thumbUri} width={box.w} aspect={box.w / box.h} seed={p.id} dim={false} />
-              <View style={{ position: "absolute", right: -3, bottom: 1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: look ? c.warning : "#23252C", alignItems: "center", justifyContent: "center" }}>
+              <View style={{ position: "absolute", right: -3, bottom: 1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4, backgroundColor: look ? c.warning : camera.chip, alignItems: "center", justifyContent: "center" }}>
                 {look ? (
-                  <Icon name="warning" size={12} color="#11131A" />
+                  <Icon name="warning" size={12} color={onBrand} />
                 ) : (
                   <Txt v="label" color={onCamera} tabular style={{ fontSize: 11, lineHeight: 15 }}>
                     {String(i + 1)}

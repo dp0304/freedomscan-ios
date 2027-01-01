@@ -1,5 +1,4 @@
 /** Toolbox: every tool, shown as what comes out of it. Search on top, AI banner, then sections. */
-import { hue } from "@freedomscan/ui/tokens";
 import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
@@ -10,7 +9,7 @@ import { useColumn } from "../../src/ui/column.tsx";
 import { SearchField, Txt } from "../../src/ui/kit.tsx";
 import { Press } from "../../src/ui/press.tsx";
 import { TabScreen } from "../../src/ui/screen.tsx";
-import { alpha, onBrand, pageInset, radius, useTheme } from "../../src/ui/theme.ts";
+import { alpha, brand, gradient, onBrand, onHue, pageInset, radius, useTheme } from "../../src/ui/theme.ts";
 import { useToolSearch } from "../../src/ui/tool-search.ts";
 
 export default function Toolbox() {
@@ -76,20 +75,20 @@ function AiBanner() {
         minHeight: 108,
         borderRadius: radius.card,
         overflow: "hidden",
-        backgroundColor: hue.cobalt.main,
-        backgroundImage: `linear-gradient(112deg, ${hue.violet.main} 0%, ${hue.cobalt.main} 52%, ${hue.sky.main} 100%)`,
+        backgroundColor: brand[400],
+        backgroundImage: gradient.brandCss,
         flexDirection: "row",
         alignItems: "center",
         paddingLeft: 18,
         paddingRight: 4,
       }}
     >
-      <View pointerEvents="none" style={{ position: "absolute", right: -30, top: -50, width: 220, height: 220, borderRadius: 110, backgroundImage: `radial-gradient(circle at center, ${alpha(onBrand, 0.28)} 0%, transparent 65%)` }} />
+      <View pointerEvents="none" style={{ position: "absolute", right: -30, top: -50, width: 220, height: 220, borderRadius: 110, backgroundImage: `radial-gradient(circle at center, ${alpha(onHue, 0.45)} 0%, transparent 65%)` }} />
       <View style={{ flex: 1, gap: 3, paddingVertical: 14 }}>
         <Txt v="title" color={onBrand} style={{ fontSize: 20 }}>
           {t("tb.ai.title")}
         </Txt>
-        <Txt v="footnote" color={alpha(onBrand, 0.9)}>
+        <Txt v="footnote" color={alpha(onBrand, 0.86)}>
           {t("tb.ai.body")}
         </Txt>
       </View>

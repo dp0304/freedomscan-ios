@@ -4,9 +4,10 @@
  */
 import { Stack } from "expo-router";
 import type { ReactNode, RefObject } from "react";
-import { ScrollView, Text, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColumn } from "./column.tsx";
+import { Canvas, Text, View } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { BottomBar } from "./kit.tsx";
 import { NavBar } from "./nav-bar.tsx";
@@ -38,7 +39,6 @@ export function ToolScreen({
   scroll?: boolean;
   gap?: number;
 }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const top = title === undefined ? null : (
@@ -50,14 +50,14 @@ export function ToolScreen({
   const bottom = bar ? <BottomBar>{bar}</BottomBar> : null;
   if (!scroll)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         {top}
         <View style={{ flex: 1 }}>{children}</View>
         {bottom}
-      </View>
+      </Canvas>
     );
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       {top}
       <ScrollView
         ref={scrollRef}
@@ -69,7 +69,7 @@ export function ToolScreen({
         {children}
       </ScrollView>
       {bottom}
-    </View>
+    </Canvas>
   );
 }
 
@@ -89,13 +89,13 @@ export function SelectMark({ selected, kind, index }: { selected: boolean; kind:
   }
   if (!selected) return <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: c.borderControl }} />;
   return (
-    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.chosen, alignItems: "center", justifyContent: "center" }}>
       {index !== undefined ? (
-        <Text allowFontScaling={false} style={[textStyle("label"), { color: onBrand, fontWeight: "700", lineHeight: 16, fontVariant: ["tabular-nums"] }]}>
+        <Text allowFontScaling={false} style={[textStyle("label"), { color: c.onChosen, fontWeight: "700", lineHeight: 16, fontVariant: ["tabular-nums"] }]}>
           {index}
         </Text>
       ) : (
-        <Icon name="check" size={16} color={onBrand} />
+        <Icon name="check" size={16} color={c.onChosen} />
       )}
     </View>
   );

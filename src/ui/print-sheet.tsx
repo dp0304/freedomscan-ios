@@ -1,10 +1,11 @@
 /** Sheets of paper with pages on them, drawn from the plan the printer's file is made with. */
 import { useMemo } from "react";
-import { Image, PixelRatio, View, type ViewStyle } from "react-native";
+import { Image, PixelRatio, type ViewStyle } from "react-native";
 import { planSheets, type Placed, type PerSheet, type SheetPlan } from "../lib/print.ts";
 import type { PageState } from "../native/docs.ts";
 import { engine } from "../native/engine/index.ts";
 import { usePageUri } from "../state/docs.ts";
+import { Surface, View } from "./ground.tsx";
 import { PaperLines } from "./paper.tsx";
 import { useRender } from "./pictures/use-render.ts";
 import { useTheme } from "./theme.ts";
@@ -18,12 +19,12 @@ export function PrintSheet({ docId, plan, sheet, pages, tone, border, width }: {
   const k = width / plan.width;
   const placed = plan.sheets[sheet] ?? [];
   return (
-    <View style={{ width, height: plan.height * k, backgroundColor: c.paper, boxShadow: shadow.paper, borderRadius: 2 }}>
+    <Surface style={{ width, height: plan.height * k, backgroundColor: c.paper, boxShadow: shadow.paper, borderRadius: 2 }}>
       {placed.map((p) => {
         const page = pages[p.index];
         return page ? <OnSheet key={page.key} docId={docId} page={page} at={p} k={k} tone={tone} border={border} large={placed.length === 1} /> : null;
       })}
-    </View>
+    </Surface>
   );
 }
 
@@ -68,10 +69,10 @@ export function PerSheetDrawing({ count, on }: { count: PerSheet; on: boolean })
   const plan = useMemo(() => planSheets(Array.from({ length: count }, () => ({ width: 210, height: 297 })), { perSheet: count, paper: "a4", margin: "narrow" }), [count]);
   const k = 46 / Math.max(plan.width, plan.height);
   return (
-    <View style={{ width: plan.width * k, height: plan.height * k, borderRadius: 2, backgroundColor: c.paper, borderWidth: 1, borderColor: on ? c.primary : c.borderStrong }}>
+    <Surface style={{ width: plan.width * k, height: plan.height * k, borderRadius: 2, backgroundColor: c.paper, borderWidth: 1, borderColor: on ? c.primary : c.borderStrong }}>
       {plan.sheets[0]!.map((p) => (
-        <View key={p.index} style={{ position: "absolute", left: p.x * k - 0.5, top: p.y * k - 0.5, width: p.w * k - 1, height: p.h * k - 1, borderRadius: 1, backgroundColor: on ? c.primary : c.textTertiary, opacity: on ? 0.55 : 0.4 }} />
+        <View key={p.index} style={{ position: "absolute", left: p.x * k - 0.5, top: p.y * k - 0.5, width: p.w * k - 1, height: p.h * k - 1, borderRadius: 1, backgroundColor: on ? c.accent : c.textTertiary, opacity: on ? 0.55 : 0.4 }} />
       ))}
-    </View>
+    </Surface>
   );
 }

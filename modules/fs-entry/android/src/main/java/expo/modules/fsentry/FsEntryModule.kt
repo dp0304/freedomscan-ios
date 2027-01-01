@@ -11,6 +11,7 @@ import android.view.WindowManager
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.view.WindowCompat
 import expo.modules.kotlin.Promise
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
@@ -47,6 +48,20 @@ class FsEntryModule : Module() {
     }
   }
 
+  private var buttons: Pair<Boolean, Boolean>? = null
+
+  /** The three buttons (or the line) of the system at the bottom: dark on a pale screen, light on a dark bar. */
+  private fun paintButtons() {
+    val (dark, veil) = buttons ?: return
+    val activity = appContext.currentActivity ?: return
+    activity.runOnUiThread {
+      val window = activity.window
+      // The veil of the system keeps the buttons readable over a list. Over a bar of the app's own it would be a pale stripe.
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = veil
+      WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = dark
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("FsEntry")
 
@@ -73,7 +88,15 @@ class FsEntryModule : Module() {
       }
     }
     // A new activity (another language, another display size) knows nothing of it.
-    OnActivityEntersForeground { if (hidden) hideInRecents() }
+    OnActivityEntersForeground {
+      if (hidden) hideInRecents()
+      paintButtons()
+    }
+
+    Function("systemButtons") { dark: Boolean, veil: Boolean ->
+      buttons = Pair(dark, veil)
+      paintButtons()
+    }
 
     // The home-screen widget, in the words of the app, too.
     Function("nameWidget") { words: Map<String, String> -> ScanWidget.name(context, words) }

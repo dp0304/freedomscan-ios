@@ -13,6 +13,7 @@ import { usePref } from "../../../src/state/prefs.ts";
 import { useColumn } from "../../../src/ui/column.tsx";
 import { useDelivery } from "../../../src/ui/deliver.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../../src/ui/ground.tsx";
 import { Button, EmptyState, Segmented } from "../../../src/ui/kit.tsx";
 import { longPlan, LongPreview, type LongLook } from "../../../src/ui/long-preview.tsx";
 import { goBack, NavBar } from "../../../src/ui/nav-bar.tsx";
@@ -49,7 +50,6 @@ export default function Images() {
   const { id, as, keys, album } = useLocalSearchParams<{ id: string; as?: string; keys?: string; album?: string }>();
   const app = useApp();
   const { t } = app;
-  const { c } = useTheme();
   const { side } = useColumn();
   const open = useDocument(id);
   const delivery = useDelivery(open?.doc);
@@ -128,10 +128,10 @@ export default function Images() {
 
   if (open === null)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("cv.img")} />
         <EmptyState icon="doc" title={t("er.gone")} />
-      </View>
+      </Canvas>
     );
 
   const same = picked.every((p) => p.width === picked[0]?.width && p.height === picked[0]?.height);
@@ -249,11 +249,11 @@ function LookDrawing({ look }: { look: Look }) {
   const { c, shadow } = useTheme();
   const gap = look === "plain" ? 0 : 5;
   const sheet = (i: number) => (
-    <View key={i} style={{ width: look === "paper" ? 28 : 34, height: 22, backgroundColor: c.paper, paddingHorizontal: 5, paddingTop: 5, gap: 3, ...(look === "paper" ? { boxShadow: shadow.xs } : {}), ...(look === "gap" && i > 0 ? { borderTopWidth: 1, borderTopColor: c.border } : {}) }}>
+    <Surface key={i} style={{ width: look === "paper" ? 28 : 34, height: 22, backgroundColor: c.paper, paddingHorizontal: 5, paddingTop: 5, gap: 3, ...(look === "paper" ? { boxShadow: shadow.xs } : {}), ...(look === "gap" && i > 0 ? { borderTopWidth: 1, borderTopColor: c.border } : {}) }}>
       {[1, 0.75, 0.9].map((w) => (
         <View key={w} style={{ width: `${w * 100}%`, height: 2, borderRadius: 1, backgroundColor: c.borderStrong }} />
       ))}
-    </View>
+    </Surface>
   );
-  return <View style={{ borderRadius: 3, overflow: "hidden", alignItems: "center", gap, backgroundColor: look === "paper" ? c.bgSecondary : c.paper, paddingVertical: look === "paper" ? 3 : 0, paddingHorizontal: look === "paper" ? 5 : 0 }}>{[0, 1].map(sheet)}</View>;
+  return <Surface on={look === "paper" ? undefined : "surface"} style={{ borderRadius: 3, overflow: "hidden", alignItems: "center", gap, backgroundColor: look === "paper" ? c.bgSecondary : c.paper, paddingVertical: look === "paper" ? 3 : 0, paddingHorizontal: look === "paper" ? 5 : 0 }}>{[0, 1].map(sheet)}</Surface>;
 }

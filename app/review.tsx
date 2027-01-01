@@ -44,7 +44,7 @@ import { BrushEditor } from "../src/ui/review/brush-editor.tsx";
 import { FilterStrip } from "../src/ui/review/filter-strip.tsx";
 import { SettingRow, SettingsPanel, SettingToggle } from "../src/ui/setting-row.tsx";
 import { SortGrid } from "../src/ui/sort-grid.tsx";
-import { DARK_THEME, onCamera, radius, useTheme } from "../src/ui/theme.ts";
+import { camera, DARK_THEME, onCamera, radius, useTheme } from "../src/ui/theme.ts";
 import { toast, useToastLift } from "../src/ui/toast.tsx";
 import { useBack } from "../src/ui/use-back.ts";
 import { fitBox } from "../src/ui/zoom.tsx";
@@ -438,7 +438,7 @@ function SortPages({ session, current, onOpen, onRemove }: { session: CaptureSes
               onPress={() => onRemove(p)}
               hitSlop={8}
               ripple={false}
-              style={{ position: "absolute", right: 5, top: 5, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: "#343945", borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" }}
+              style={{ position: "absolute", right: 5, top: 5, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: camera.chip, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.9)" }}
             >
               <Icon name="crossMark" size={18} color={onCamera} />
             </Press>

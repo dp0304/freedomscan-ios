@@ -6,7 +6,7 @@ import { useApp } from "../../state/app.tsx";
 import { Icon } from "../icons.tsx";
 import { Chip, Sheet, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { onBrand, radius, useTheme } from "../theme.ts";
+import { radius, useTheme } from "../theme.ts";
 
 const YEAR_W = 76;
 /** A few years ahead, for a degree that is still going on. */
@@ -39,7 +39,7 @@ export function MonthField({ label, value, onChange, present, ghost }: { label: 
       <Txt v="subhead" lines={1}>
         {label}
       </Txt>
-      <Press accessibilityRole="button" accessibilityLabel={`${label}, ${shown}`} onPress={() => setOpen(true)} style={{ minHeight: 50, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderControl, backgroundColor: c.surface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, overflow: "hidden" }}>
+      <Press ground="surface" accessibilityRole="button" accessibilityLabel={`${label}, ${shown}`} onPress={() => setOpen(true)} style={{ minHeight: 50, borderRadius: radius.md, borderWidth: 1, borderColor: c.borderControl, backgroundColor: c.surface, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, overflow: "hidden" }}>
         <Txt v="body" lines={1} color={said || present ? c.text : c.textTertiary} style={{ flex: 1 }}>
           {shown}
         </Txt>
@@ -50,8 +50,8 @@ export function MonthField({ label, value, onChange, present, ghost }: { label: 
           <ScrollView keyboardShouldPersistTaps="handled" ref={row} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 20 }}>
             {years.map((y) => (
               <Press key={y} accessibilityRole="radio" accessibilityLabel={String(y)} accessibilityState={{ checked: y === year }} onPress={() => setYear(y)} ripple="borderless" style={{ width: YEAR_W, height: 46, alignItems: "center", justifyContent: "center" }}>
-                <View collapsable={false} style={{ minWidth: 62, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: y === year ? c.primary : "transparent" }}>
-                  <Txt v="headline" tabular color={y === year ? onBrand : c.text} weight={y === year ? "700" : "500"}>
+                <View collapsable={false} style={{ minWidth: 62, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: y === year ? c.chosen : "transparent" }}>
+                  <Txt v="headline" tabular color={y === year ? c.onChosen : c.text} weight={y === year ? "700" : "500"}>
                     {String(y)}
                   </Txt>
                 </View>
@@ -64,8 +64,8 @@ export function MonthField({ label, value, onChange, present, ghost }: { label: 
               const name = new Date(2023, m - 1, 1).toLocaleDateString(locale, { month: "short" });
               return (
                 <View key={m} style={{ width: "25%", paddingHorizontal: 4 }}>
-                  <Press accessibilityRole="radio" accessibilityLabel={`${name} ${year}`} accessibilityState={{ checked: on }} onPress={() => pick(monthValue(year, m))} style={{ height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtleStrong : c.bg, overflow: "hidden" }}>
-                    <Txt v="callout" color={on ? c.primaryText : c.text} weight={on ? "700" : "500"}>
+                  <Press ground={on ? "surface" : undefined} accessibilityRole="radio" accessibilityLabel={`${name} ${year}`} accessibilityState={{ checked: on }} onPress={() => pick(monthValue(year, m))} style={{ height: 48, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.chosen : c.bgSecondary, overflow: "hidden" }}>
+                    <Txt v="callout" color={on ? c.onChosen : c.text} weight={on ? "700" : "500"}>
                       {name}
                     </Txt>
                   </Press>

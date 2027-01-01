@@ -8,7 +8,7 @@ export function HoldPill({ on, onHold, title, held }: { on: boolean; onHold: (on
   const { c, shadow } = useTheme();
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", left: 0, right: 0, bottom: 12, alignItems: "center" }}>
-      <Press
+      <Press ground="surface"
         accessibilityRole="togglebutton"
         accessibilityState={{ checked: on }}
         accessibilityLabel={held}

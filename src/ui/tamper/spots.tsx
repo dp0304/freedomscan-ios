@@ -1,12 +1,13 @@
 /** Places on a checked page: numbered frames, the same thing at another place, and where the signs are strongest. */
 import { Image } from "expo-image";
 import { useEffect } from "react";
-import { View } from "react-native";
+
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withTiming } from "react-native-reanimated";
 import type { PageReport, Spot } from "../../lib/tamper/report.ts";
 import { Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
-import { alpha, LIGHT_THEME, onBrand } from "../theme.ts";
+import { View } from "../ground.tsx";
+import { alpha, LIGHT_THEME, onHue } from "../theme.ts";
 import type { PaperView } from "../zoom.tsx";
 
 /** Paper is white in both themes, so the frames keep the colours made for light ground. */
@@ -15,7 +16,7 @@ export const spotColor = (s: Pick<Spot, "strong">): string => (s.strong ? LIGHT_
 export function Badge({ n, color, size = 22 }: { n: number; color: string; size?: number }) {
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: color, borderWidth: 1.5, borderColor: "#FFFFFF", alignItems: "center", justifyContent: "center" }}>
-      <Txt v="label" color={onBrand} lines={1} tabular style={{ fontWeight: "700", fontSize: size * (n > 99 ? 0.4 : 0.54), lineHeight: size * 0.74, letterSpacing: 0 }}>
+      <Txt v="label" color={onHue} lines={1} tabular style={{ fontWeight: "700", fontSize: size * (n > 99 ? 0.4 : 0.54), lineHeight: size * 0.74, letterSpacing: 0 }}>
         {String(n)}
       </Txt>
     </View>

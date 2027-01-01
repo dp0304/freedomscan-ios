@@ -80,7 +80,7 @@ export function Findings({ spots, notes, shown, chosen, onChoose, onOpen, onFile
   }, [index, step]);
   const note = useNoteText();
   if (cards.length === 0) return null;
-  const face = { width, height, borderRadius: radius.card, backgroundColor: c.bg, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 8, paddingRight: 10 } as const;
+  const face = { width, height, borderRadius: radius.card, backgroundColor: c.bgSecondary, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 8, paddingRight: 10 } as const;
   return (
     <FlatList
       keyboardShouldPersistTaps="handled"

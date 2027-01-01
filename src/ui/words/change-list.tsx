@@ -2,7 +2,7 @@
 import type { TextEdit } from "@freedomscan/core";
 import type { Box } from "@freedomscan/schema";
 import { memo, useMemo, useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList } from "react-native";
 import { reworded, toggled, wanted, without, type Change } from "../../lib/words/changes.ts";
 import { spotsOf } from "../../lib/words/plan.ts";
 import type { PageState } from "../../native/docs.ts";
@@ -12,6 +12,7 @@ import type { OpenDocument } from "../../state/docs.ts";
 import { AiNote } from "../ai.tsx";
 import { useColumn } from "../column.tsx";
 import { TextSheet } from "../edit-sheets.tsx";
+import { Surface, View } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { BottomBar, Button, IconButton, Txt } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
@@ -117,7 +118,7 @@ const Place = memo(function Place({ docId, page, several, edit, boxes, text, on,
   const { c, shadow } = useTheme();
   const [left, right] = around(text, edit);
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden", marginBottom: 10 }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden", marginBottom: 10 }}>
       <Press accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={`${edit.before} → ${edit.after ?? ""}, ${t("aix.page", { page: edit.page })}`} onPress={onToggle}>
         {page && boxes ? (
           <View style={{ opacity: on ? 1 : 0.45 }}>
@@ -133,7 +134,7 @@ const Place = memo(function Place({ docId, page, several, edit, boxes, text, on,
           </Txt>
         )}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingLeft: 14, paddingRight: 56, paddingVertical: 10 }}>
-          <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : "transparent", borderWidth: on ? 0 : 2, borderColor: c.borderControl }}>{on ? <Icon name="check" size={17} color={onBrand} /> : null}</View>
+          <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.chosen : "transparent", borderWidth: on ? 0 : 2, borderColor: c.borderControl }}>{on ? <Icon name="check" size={17} color={c.onChosen} /> : null}</View>
           <View style={{ flex: 1, opacity: on ? 1 : 0.5 }}>
             <ChangeText before={edit.before} after={edit.after} v="callout" lines={2} />
           </View>
@@ -145,6 +146,6 @@ const Place = memo(function Place({ docId, page, several, edit, boxes, text, on,
         </View>
       </Press>
       <IconButton icon="edit" size={44} label={t("aix.co.edit")} color={c.textSecondary} onPress={onEdit} style={{ position: "absolute", right: 6, bottom: 6 }} />
-    </View>
+    </Surface>
   );
 });

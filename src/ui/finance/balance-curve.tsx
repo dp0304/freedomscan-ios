@@ -1,10 +1,10 @@
 /** How much was there from day to day. A finger on the curve reads it off. */
 import { useMemo, useState } from "react";
 import { View, type GestureResponderEvent } from "react-native";
-import Svg, { Circle, Line, Path } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from "react-native-svg";
 import { useApp } from "../../state/app.tsx";
 import { Txt } from "../kit.tsx";
-import { alpha, useTheme } from "../theme.ts";
+import { useTheme } from "../theme.ts";
 
 const TOP = 10;
 const FOOT = 8;
@@ -63,7 +63,13 @@ export function BalanceCurve({ points, width, height = 92, money }: { points: re
         style={{ width, height }}
       >
         <Svg width={width} height={height} pointerEvents="none">
-          {shape.area ? <Path d={shape.area} fill={alpha(c.primary, 0.1)} /> : null}
+          <Defs>
+            <LinearGradient id="under" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={c.accent} stopOpacity={0.5} />
+              <Stop offset="1" stopColor={c.accent} stopOpacity={0.02} />
+            </LinearGradient>
+          </Defs>
+          {shape.area ? <Path d={shape.area} fill="url(#under)" /> : null}
           {shape.zero !== null ? <Line x1={0} x2={width} y1={shape.zero} y2={shape.zero} stroke={c.border} strokeWidth={1} /> : null}
           <Path d={shape.line} stroke={c.primary} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" fill="none" />
           {at !== null ? <Line x1={shape.x[i]} x2={shape.x[i]} y1={0} y2={height} stroke={c.borderStrong} strokeWidth={1} /> : null}

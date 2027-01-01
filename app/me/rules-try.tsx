@@ -18,13 +18,14 @@ import { useColumn } from "../../src/ui/column.tsx";
 import { FolderGlyph } from "../../src/ui/doc-picker.tsx";
 import { DocLine, DocName, SelectDot, useThumbUri } from "../../src/ui/doc-row.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { BottomBar, Button, EmptyState, TextLink, Txt } from "../../src/ui/kit.tsx";
 import { goBack, NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
 import { PaperThumb } from "../../src/ui/paper.tsx";
 import { Press } from "../../src/ui/press.tsx";
 import { lookedAt } from "../../src/ui/rules/draft.ts";
-import { cardRadius, pageInset, useTheme } from "../../src/ui/theme.ts";
+import { cardRadius, pageInset, SEAM, useTheme } from "../../src/ui/theme.ts";
 import { toast } from "../../src/ui/toast.tsx";
 
 export default function TryRule() {
@@ -34,14 +35,13 @@ export default function TryRule() {
 
 function Look() {
   const { t, i18n, library } = useApp();
-  const { c } = useTheme();
   const { side } = useColumn();
   const insets = useSafeAreaInsets();
   const { under, onScroll } = useUnder();
   const [k] = useState(lookedAt);
   const docs = useLibraryQuery(async () => (k ? (await rules.papers([k.rule])).filter((d) => ruleMatches(subjectOf(d), k.rule)) : []), [library], null as Awaited<ReturnType<typeof rules.papers>> | null);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("ru.look")} subtitle={k ? ruleText(i18n, k.rule) : undefined} line={under} />
       <FlatList
         data={docs ?? []}
@@ -56,7 +56,7 @@ function Look() {
         )}
         ListEmptyComponent={docs ? <EmptyState icon="doc" title={t("ru.look.none")} /> : undefined}
       />
-    </View>
+    </Canvas>
   );
 }
 
@@ -102,7 +102,7 @@ function Try() {
   };
   const all = rows.length > 0 && chosen.length === rows.length;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("ru.try")} subtitle={k ? ruleText(i18n, k.rule) : undefined} line={under} />
       <FlatList
         data={rows}
@@ -152,7 +152,7 @@ function Try() {
           <Button title={t("ru.try.go", { count: chosen.length })} disabled={chosen.length === 0} loading={busy} onPress={() => void go()} />
         </BottomBar>
       ) : null}
-    </View>
+    </Canvas>
   );
 }
 
@@ -160,10 +160,10 @@ function Try() {
 function Row({ first, last, children }: { first: boolean; last: boolean; children: ReactNode }) {
   const { c } = useTheme();
   return (
-    <View style={{ marginHorizontal: pageInset, backgroundColor: c.surface, overflow: "hidden", borderTopLeftRadius: first ? cardRadius : 0, borderTopRightRadius: first ? cardRadius : 0, borderBottomLeftRadius: last ? cardRadius : 0, borderBottomRightRadius: last ? cardRadius : 0 }}>
+    <Surface style={{ marginHorizontal: pageInset, marginTop: first ? 0 : SEAM, backgroundColor: c.surface, overflow: "hidden", borderTopLeftRadius: first ? cardRadius : 0, borderTopRightRadius: first ? cardRadius : 0, borderBottomLeftRadius: last ? cardRadius : 0, borderBottomRightRadius: last ? cardRadius : 0 }}>
       {first ? null : <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 82, marginRight: 14 }} />}
       {children}
-    </View>
+    </Surface>
   );
 }
 

@@ -10,12 +10,13 @@ import { useApp } from "../../src/state/app.tsx";
 import { SectionTitle } from "../../src/ui/art.tsx";
 import { useColumn } from "../../src/ui/column.tsx";
 import { errorText } from "../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Button, EmptyState, SearchField, Txt } from "../../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
 import { BrandTile } from "../../src/ui/paper.tsx";
 import { Press } from "../../src/ui/press.tsx";
-import { pageInset, radius, useTheme } from "../../src/ui/theme.ts";
+import { pageInset, radius, SEAM, useTheme } from "../../src/ui/theme.ts";
 
 /** The app itself, among the names in the address. */
 const OWN = "freedomscan";
@@ -24,7 +25,6 @@ const open = (name: string) => router.push(`/me/licences?of=${encodeURIComponent
 export default function LicencesScreen() {
   const { of } = useLocalSearchParams<{ of?: string }>();
   const { t } = useApp();
-  const { c } = useTheme();
   const [list, setList] = useState<Licences | null>(null);
   const [failed, setFailed] = useState<unknown>(null);
   const { under, onScroll } = useUnder();
@@ -40,10 +40,10 @@ export default function LicencesScreen() {
   }, []);
   const part = list && of ? (of === OWN ? own(list, t("app.name")) : list.groups.flatMap((g) => g.items).find((i) => i.name === of)) : undefined;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={part?.name ?? t("li.title")} subtitle={part?.licence} line={under} />
       {failed ? <EmptyState icon="error" title={errorText(t, failed) ?? ""} /> : !list ? null : part ? <One part={part} texts={list.texts} onScroll={onScroll} /> : <All list={list} onScroll={onScroll} />}
-    </View>
+    </Canvas>
   );
 }
 
@@ -73,7 +73,7 @@ function All({ list, onScroll }: { list: Licences; onScroll: ScrollViewProps["on
       contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 8, paddingBottom: insets.bottom + 32 }}
       ListHeaderComponent={
         <View style={{ gap: 16, paddingBottom: 4 }}>
-          <Press accessibilityRole="button" accessibilityLabel={`${t("app.name")}, AGPL-3.0`} onPress={() => open(OWN)} style={{ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radius.card, backgroundColor: c.surface, padding: 16 }}>
+          <Press ground="surface" accessibilityRole="button" accessibilityLabel={`${t("app.name")}, AGPL-3.0`} onPress={() => open(OWN)} style={{ flexDirection: "row", alignItems: "center", gap: 14, borderRadius: radius.card, backgroundColor: c.surface, padding: 16 }}>
             <BrandTile size={44} />
             <View style={{ flex: 1, gap: 1 }}>
               <Txt v="callout" weight="600" lines={1}>
@@ -105,7 +105,7 @@ function Row({ part, first, last }: { part: Part; first: boolean; last: boolean 
   const about = part.note ? t(`li.n.${part.note}`) : part.version;
   const r = radius.card;
   return (
-    <View style={{ backgroundColor: c.surface, borderTopLeftRadius: first ? r : 0, borderTopRightRadius: first ? r : 0, borderBottomLeftRadius: last ? r : 0, borderBottomRightRadius: last ? r : 0, overflow: "hidden" }}>
+    <Surface style={{ marginTop: first ? 0 : SEAM, backgroundColor: c.surface, borderTopLeftRadius: first ? r : 0, borderTopRightRadius: first ? r : 0, borderBottomLeftRadius: last ? r : 0, borderBottomRightRadius: last ? r : 0, overflow: "hidden" }}>
       {first ? null : <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 16 }} />}
       <Press accessibilityRole="button" accessibilityLabel={[part.name, about, part.licence].filter(Boolean).join(", ")} onPress={() => open(part.name)} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, paddingHorizontal: 16, paddingVertical: 8 }}>
         <View style={{ flex: 1 }}>
@@ -123,7 +123,7 @@ function Row({ part, first, last }: { part: Part; first: boolean; last: boolean 
         </Txt>
         <Icon name="chevron" size={16} color={c.textTertiary} />
       </Press>
-    </View>
+    </Surface>
   );
 }
 
@@ -155,11 +155,11 @@ function One({ part, texts, onScroll }: { part: Part; texts: readonly string[]; 
       {part.url ? <Button kind="tonal" icon="externalLink" title={t("lg.source")} onPress={() => void Linking.openURL(part.url as string)} /> : null}
       {part.text.length > 0 ? (
         part.text.map((n) => (
-          <View key={n} style={{ borderRadius: radius.card, backgroundColor: c.surface, padding: 16 }}>
+          <Surface key={n} style={{ borderRadius: radius.card, backgroundColor: c.surface, padding: 16 }}>
             <Txt v="footnote" color={c.textSecondary} selectable>
               {flowing(texts[n] ?? "")}
             </Txt>
-          </View>
+          </Surface>
         ))
       ) : (
         <Txt v="secondary" color={c.textSecondary}>

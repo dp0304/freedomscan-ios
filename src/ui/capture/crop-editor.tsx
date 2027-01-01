@@ -173,6 +173,8 @@ export function CropEditor({ photo, quad, rotation, onQuad }: { photo: CropPhoto
             </Animated.View>
             <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
               <AnimatedPath animatedProps={shade} fill="#000" fillOpacity={0.56} fillRule="evenodd" />
+              {/* The light line has a dark edge: the page beside it is white. */}
+              <AnimatedPath animatedProps={outline} fill="none" stroke={camera.well} strokeOpacity={0.6} strokeWidth={4.5} strokeLinejoin="round" />
               <AnimatedPath animatedProps={outline} fill="none" stroke={camera.frameLocked} strokeWidth={2.5} strokeLinejoin="round" />
             </Svg>
             {[0, 1, 2, 3].map((i) => (
@@ -250,12 +252,13 @@ function Loupe({ photo, base, corners, angle, zoom, held, finger, width }: { pho
   });
   return (
     <Animated.View pointerEvents="none" style={[{ position: "absolute", top: 10, width: LOUPE, height: LOUPE, borderRadius: R, boxShadow: "0 6px 20px rgba(0,0,0,0.5)" }, frame]}>
-      <View style={{ width: LOUPE, height: LOUPE, borderRadius: R, overflow: "hidden", backgroundColor: "#15171D", borderWidth: 2.5, borderColor: onCamera }}>
+      <View style={{ width: LOUPE, height: LOUPE, borderRadius: R, overflow: "hidden", backgroundColor: camera.well, borderWidth: 2.5, borderColor: onCamera }}>
         <View style={{ position: "absolute", left: -2.5, top: -2.5, width: LOUPE, height: LOUPE }}>
           <Animated.View style={[{ position: "absolute", left: R - (W * base) / 2, top: R - (H * base) / 2, width: W * base, height: H * base }, picture]}>
             <Image cachePolicy="memory" source={{ uri: photo.uri }} style={{ flex: 1 }} contentFit="fill" allowDownscaling={false} />
           </Animated.View>
           <Svg width={LOUPE} height={LOUPE} style={StyleSheet.absoluteFill}>
+            <AnimatedPath animatedProps={lines} fill="none" stroke={camera.well} strokeOpacity={0.6} strokeWidth={4} />
             <AnimatedPath animatedProps={lines} fill="none" stroke={camera.frameLocked} strokeWidth={2} />
             <Circle cx={R} cy={R} r={7} fill="none" stroke={onCamera} strokeWidth={1.5} />
           </Svg>

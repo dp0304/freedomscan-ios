@@ -9,6 +9,7 @@ import type { Step } from "../../native/differ.ts";
 import { useApp } from "../../state/app.tsx";
 import { ColumnLimit, useBeside, useColumn } from "../column.tsx";
 import { errorText } from "../errors.ts";
+import { Canvas, Surface } from "../ground.tsx";
 import { BottomBar, Button, EmptyState, IconButton, Txt } from "../kit.tsx";
 import { goBack, NavBar, useUnder } from "../nav-bar.tsx";
 import { comparisonWaits, openCamera } from "../navigate.ts";
@@ -30,7 +31,7 @@ const START: View2 = { side: "b", page: 0, chosen: null };
 
 export function Comparison(params: PairParams & { with?: string }) {
   const { t } = useApp();
-  const { c, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { side: free, width } = useColumn();
   const wide = useBeside();
@@ -131,10 +132,10 @@ export function Comparison(params: PairParams & { with?: string }) {
 
   const bar = (title: string, subtitle?: string, actions?: React.ReactNode, line?: boolean) => <NavBar title={title} subtitle={subtitle} actions={actions} onBack={back ?? goBack} line={line} />;
   const screen = (children: React.ReactNode) => (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Stack.Screen options={{ headerShown: false }} />
       {children}
-    </View>
+    </Canvas>
   );
 
   if (still)
@@ -233,13 +234,13 @@ export function Comparison(params: PairParams & { with?: string }) {
         {buttons ? <BottomBar>{buttons}</BottomBar> : null}
       </View>
       {paging ? (
-        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(130)} style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}>
+        <Animated.View entering={FadeIn.duration(180)} exiting={FadeOut.duration(130)} style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, backgroundImage: fx.canvas }]}>
           {bar(pageTitle, shown.doc.title, swapButton)}
           <View style={{ flex: 1 }}>{stage}</View>
           {GROUPS.some((g) => told[g].length > 0) ? (
-            <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.08)" : "0 -6px 22px -6px rgba(31,45,92,0.18)", paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 6, paddingHorizontal: free }}>
+            <Surface style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: fx.rise, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12) + 6, paddingHorizontal: free }}>
               <PlaceBar told={told} read={result.read.a || result.read.b} view={view} onView={setView} onAnswer={answer} />
-            </View>
+            </Surface>
           ) : (
             <View style={{ height: insets.bottom, backgroundColor: c.bgSecondary }} />
           )}

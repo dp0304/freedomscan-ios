@@ -15,10 +15,11 @@ import { useLibraryQuery } from "../src/state/hooks.ts";
 import { useColumn } from "../src/ui/column.tsx";
 import { DocPicker, FolderPicker } from "../src/ui/doc-picker.tsx";
 import { toastError, Told } from "../src/ui/errors.ts";
+import { Canvas } from "../src/ui/ground.tsx";
 import { BottomBar, Button, Segmented } from "../src/ui/kit.tsx";
 import { goBack, NavBar, useUnder } from "../src/ui/nav-bar.tsx";
 import { offerRule } from "../src/ui/rules/offer.ts";
-import { pageInset, useTheme } from "../src/ui/theme.ts";
+import { pageInset } from "../src/ui/theme.ts";
 import { toast } from "../src/ui/toast.tsx";
 
 const list = (v: string | undefined) => (v ?? "").split(",").filter(Boolean);
@@ -26,7 +27,6 @@ const list = (v: string | undefined) => (v ?? "").split(",").filter(Boolean);
 export default function Move() {
   const params = useLocalSearchParams<{ ids?: string; doc?: string; keys?: string }>();
   const { t, i18n, library, deps, refresh } = useApp();
-  const { c } = useTheme();
   const docs = useDocs();
   const pages = list(params.keys);
   const ids = params.doc ? [params.doc] : list(params.ids);
@@ -121,13 +121,13 @@ export default function Move() {
 
   if (pages.length > 0 && to === "doc")
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         {bar}
         <DocPicker onPick={(d) => void toDocument(d)} exclude={ids[0]} header={switches} onScroll={onScroll} />
-      </View>
+      </Canvas>
     );
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       {bar}
       <ScrollView keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 8, paddingBottom: 24, gap: 16 }}>
         {switches}
@@ -141,6 +141,6 @@ export default function Move() {
           onPress={() => void toFolder()}
         />
       </BottomBar>
-    </View>
+    </Canvas>
   );
 }

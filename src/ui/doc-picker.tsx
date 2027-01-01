@@ -11,10 +11,11 @@ import { NewFolderSheet } from "./add-sheet.tsx";
 import { useHue } from "./art.tsx";
 import { useColumn } from "./column.tsx";
 import { DocLine, SelectDot } from "./doc-row.tsx";
+import { Surface } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { EmptyState, SearchField, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
-import { cardRadius, pageInset, useTheme } from "./theme.ts";
+import { cardRadius, pageInset, SEAM, useTheme } from "./theme.ts";
 
 export function DocPicker({
   onPick,
@@ -50,9 +51,10 @@ export function DocPicker({
     const first = index === 0;
     const last = index === (docs?.length ?? 0) - 1;
     return (
-      <View
+      <Surface
         style={{
           marginHorizontal: pageInset,
+          marginTop: first ? 0 : SEAM,
           backgroundColor: c.surface,
           overflow: "hidden",
           borderTopLeftRadius: first ? cardRadius : 0,
@@ -67,12 +69,12 @@ export function DocPicker({
         ) : (
           <DocLine doc={item} onPress={() => onPick(item)} trailing={<Icon name="chevron" size={20} color={c.textTertiary} style={{ marginRight: 8 }} />} />
         )}
-      </View>
+      </Surface>
     );
   };
   return (
     <FlatList
-      style={{ flex: 1, backgroundColor: c.bg }}
+      style={{ flex: 1 }}
       data={docs ?? []}
       extraData={picked}
       keyExtractor={(d) => d.id}
@@ -95,7 +97,7 @@ export function DocPicker({
 
 /** Small folder glyph in the folder's own colour. */
 export function FolderGlyph({ folder, size = 26 }: { folder: Pick<FolderRecord, "systemKey" | "name">; size?: number }) {
-  return <Icon name="folder" size={size} color={useHue(folderHue(folder)).main} filled />;
+  return <Icon name="folder" size={size} color={useHue(folderHue(folder)).glyph} filled />;
 }
 
 /** Parents before children, siblings by name; `depth` 0 = in the library's root. */
@@ -115,7 +117,7 @@ export function FolderPicker({ value, current, onChange }: { value: string | nul
 
   return (
     <>
-      <View style={{ backgroundColor: c.surface, borderRadius: cardRadius, overflow: "hidden" }}>
+      <Surface style={{ backgroundColor: c.surface, borderRadius: cardRadius, overflow: "hidden" }}>
         {/* First, because it is looked for when none of the others fits; into the chosen folder, or at the top. */}
         <Press accessibilityRole="button" accessibilityLabel={parent ? `${t("fo.sub.new")}: ${parent.name}` : t("m.docs.newFolder")} onPress={() => setCreating(true)} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16 }}>
           <Icon name="folderAdd" size={26} color={c.primary} />
@@ -126,7 +128,7 @@ export function FolderPicker({ value, current, onChange }: { value: string | nul
         {rows.map(({ folder, depth }) => {
           const on = folder.path === value;
           return (
-            <Press
+            <Press ground={on ? "surface" : undefined}
               key={folder.id}
               accessibilityRole="radio"
               accessibilityState={{ selected: on }}
@@ -151,7 +153,7 @@ export function FolderPicker({ value, current, onChange }: { value: string | nul
             </Press>
           );
         })}
-      </View>
+      </Surface>
       <NewFolderSheet visible={creating} parent={parent} onClose={() => setCreating(false)} onDone={onChange} />
     </>
   );

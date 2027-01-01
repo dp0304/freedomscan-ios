@@ -1,51 +1,26 @@
 /**
- * Component kit on the "Quiet Paper" tokens (docs/design/visual-language.md › Components).
- * Depth instead of lines: canvas → surface cards with soft shadows (light) or rings (dark).
+ * Component kit on the "Green Room" tokens (docs/design/visual-language.md › Components).
+ * Colours next to each other instead of lines: green canvas → white and pale cards → lime for what can be pressed.
  * Accessible labels everywhere; touch targets ≥ 44 pt (iOS) / 48 dp (Android).
  */
-import { Children, createContext, Fragment, isValidElement, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ActivityIndicator,
-  Dimensions,
-  Animated,
-  Keyboard,
-  KeyboardAvoidingView,
-  Modal,
-  PixelRatio,
-  PanResponder,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-  useWindowDimensions,
-  type KeyboardTypeOptions,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-  type StyleProp,
-  type TextInputInstance,
-  type TextInputProps,
-  type TextStyle,
-  type ViewStyle,
-} from "react-native";
+import { Children, Fragment, isValidElement, useEffect, useRef, useState, type ReactNode } from "react";
+import { Dimensions, Animated, Keyboard, KeyboardAvoidingView, Modal, PixelRatio, PanResponder, Platform, Pressable, ScrollView, StyleSheet, Switch, useWindowDimensions, type KeyboardTypeOptions, type NativeScrollEvent, type NativeSyntheticEvent, type StyleProp, type TextInputInstance, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { byPhrase, evenLines } from "../lib/even-lines.ts";
 import { BUTTON_COLUMN, ColumnLimit, SHEET_COLUMN, useColumn } from "./column.tsx";
+import { ActivityIndicator, Ground, Surface, Text, TextInput, View } from "./ground.tsx";
 import { useGrowing } from "./growing.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { duration, ease, easeExit, useReducedMotion } from "./motion.ts";
 import { EmptyArt } from "./paper.tsx";
+import { useDarkBottom } from "./system-buttons.tsx";
 import { Press } from "./press.tsx";
-import { alpha, camera, cardRadius, gradient, isCjkText, isIOS, layout, onBrand, onCamera, pageInset, radius, textStyle, touchTarget, useTheme, type Colors, type TextVariant } from "./theme.ts";
+import { alpha, camera, cardRadius, gradient, isCjkText, isIOS, layout, onBrand, onCamera, pageInset, radius, textStyle, themeFor, touchTarget, useTheme, type Colors, type TextVariant, type Theme } from "./theme.ts";
 
 export { isCjkText, setCjkText } from "./theme.ts";
 
-/** True on white cards, panels and sheets: small white parts (chips) are grey there, or nobody would see them. */
-const OnSurface = createContext(false);
-export const SurfaceGround = ({ on = true, children }: { on?: boolean; children: ReactNode }) => <OnSurface.Provider value={on}>{children}</OnSurface.Provider>;
+/** What a card, a panel or a sheet that is not made with `Surface` puts around its content. */
+export const SurfaceGround = ({ on = true, children }: { on?: boolean; children: ReactNode }) => <Ground on={on ? "surface" : "canvas"}>{children}</Ground>;
 
 // ---------------------------------------------------------------------------------------------
 // Text
@@ -107,20 +82,22 @@ export function Txt(props: {
 
 export type ButtonKind = "primary" | "hero" | "secondary" | "tonal" | "ghost" | "danger" | "dangerGhost" | "text";
 
-function buttonColors(kind: ButtonKind, c: Colors): { bg: string; fg: string } {
+function buttonColors(kind: ButtonKind, { c, ground, scheme }: Theme): { bg: string; fg: string } {
+  const card = ground === "surface";
   switch (kind) {
     case "primary":
-      return { bg: c.primary, fg: c.onPrimary };
     case "hero":
-      return { bg: c.primary, fg: onBrand };
+      return { bg: c.accent, fg: c.onAccent };
+    // On the canvas the white one is easy to see; on a white card it is a pale green.
     case "secondary":
-      return { bg: c.surface, fg: c.text };
+      return { bg: card ? c.bgSecondary : c.surface, fg: themeFor(scheme, "surface").c.text };
+    // A pale lime is for white cards; on the canvas it would be as loud as the main button.
     case "tonal":
-      return { bg: c.primarySubtle, fg: c.primaryText };
+      return card ? { bg: c.primarySubtle, fg: c.primaryText } : { bg: c.quiet, fg: c.text };
     case "ghost":
       return { bg: "transparent", fg: c.textSecondary };
     case "danger":
-      return { bg: c.danger, fg: c.onPrimary };
+      return { bg: themeFor(scheme, "surface").c.danger, fg: c.onPrimary };
     case "dangerGhost":
       return { bg: "transparent", fg: c.danger };
     case "text":
@@ -140,29 +117,18 @@ export function Button(props: {
   accessibilityHint?: string;
   accessibilityLabel?: string;
 }) {
-  const { c, shadow, fx, scheme } = useTheme();
+  const theme = useTheme();
+  const { shadow, fx } = theme;
   const kind = props.kind ?? "primary";
   const disabled = Boolean(props.disabled || props.loading);
-  const onSurface = useContext(OnSurface);
-  const { bg: tint, fg: ink } = buttonColors(kind, c);
-  // The tint of a quiet button is made for white cards; on the canvas nobody saw where the button ends.
-  const bg = kind === "tonal" && !onSurface ? c.primarySubtleStrong : tint;
+  const { bg, fg } = buttonColors(kind, theme);
+  // White and orange stand on their own: the words on them are not those of the canvas.
+  const own = kind === "secondary" || kind === "danger" ? "surface" : undefined;
   const h = props.size === "sm" ? layout.buttonHeight.web : layout.buttonHeight.mobile;
-  const filled = kind === "primary" || kind === "danger" || kind === "hero";
-  // Dark words are for the bright blue of the night. Dimmed, that blue is a dark one, and nobody could read what the button would do.
-  const fg = filled && props.disabled && !props.loading ? onBrand : ink;
-  const elevation =
-    props.disabled && !props.loading
-      ? null
-      : kind === "hero"
-        ? { boxShadow: `${shadow.brand}, ${fx.highlight}` }
-        : filled
-          ? { boxShadow: `${shadow.xs}, ${fx.highlight}` }
-          : kind === "secondary"
-            ? { boxShadow: scheme === "dark" ? `0 0 0 1px ${c.borderStrong}` : `${shadow.xs}, 0 0 0 1px ${c.borderStrong}` }
-            : null;
+  const elevation = kind === "hero" && !props.disabled ? { boxShadow: `${shadow.brand}, ${fx.highlight}` } : null;
   return (
     <Press
+      ground={own}
       accessibilityRole="button"
       accessibilityLabel={props.accessibilityLabel ?? props.title}
       accessibilityHint={props.accessibilityHint}
@@ -174,8 +140,8 @@ export function Button(props: {
         {
           minHeight: h,
           minWidth: kind === "text" || kind === "ghost" ? 0 : layout.minButtonWidth,
-          borderRadius: radius.md,
-          paddingHorizontal: kind === "text" ? 4 : props.size === "sm" ? 14 : 20,
+          borderRadius: radius.full,
+          paddingHorizontal: kind === "text" ? 4 : props.size === "sm" ? 16 : 22,
           alignItems: "center",
           justifyContent: "center",
           flexDirection: "row",
@@ -198,7 +164,7 @@ export function Button(props: {
   );
 }
 
-/** Icon-only button: 40 visual, ≥ 44/48 touch target. */
+/** Icon-only button: 40 visual, ≥ 44/48 touch target. On the canvas it stands in a square with round corners that the ground shines through. */
 export function IconButton(props: {
   icon: IconName;
   label: string;
@@ -211,13 +177,15 @@ export function IconButton(props: {
   selected?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
-  const { c, shadow } = useTheme();
+  const { c, ground, shadow } = useTheme();
   const tone = props.tone ?? "ghost";
   const box = props.size ?? 40;
-  const bg = tone === "tonal" ? c.primarySubtle : tone === "surface" ? c.surface : tone === "onDark" ? camera.controlBg : "transparent";
+  const framed = tone === "ghost" && ground === "canvas" && props.color === undefined;
+  const bg = tone === "tonal" ? c.primarySubtle : tone === "surface" ? c.surface : tone === "onDark" ? camera.controlBg : framed ? c.quiet : "transparent";
   const fg = props.color ?? (tone === "tonal" ? c.primaryText : tone === "onDark" ? onCamera : c.text);
   return (
     <Press
+      ground={tone === "tonal" || tone === "surface" ? "surface" : undefined}
       accessibilityRole="button"
       accessibilityLabel={props.label}
       accessibilityState={{ disabled: Boolean(props.disabled), selected: props.selected }}
@@ -225,10 +193,10 @@ export function IconButton(props: {
       onPress={props.onPress}
       onLongPress={props.onLongPress}
       feedback="scale"
-      ripple="borderless"
+      ripple={framed ? true : "borderless"}
       hitSlop={Math.max(0, (touchTarget - box) / 2)}
       style={[
-        { width: box, height: box, borderRadius: box / 2, alignItems: "center", justifyContent: "center", backgroundColor: bg },
+        { width: box, height: box, borderRadius: framed ? Math.round(box * 0.325) : box / 2, overflow: framed ? "hidden" : undefined, alignItems: "center", justifyContent: "center", backgroundColor: bg },
         tone === "surface" ? { boxShadow: shadow.sm } : null,
         props.disabled ? { opacity: 0.4 } : null,
         props.style,
@@ -274,7 +242,7 @@ export function Card({
     },
     style,
   ];
-  const inside = <SurfaceGround on={!selected}>{children}</SurfaceGround>;
+  const inside = <SurfaceGround>{children}</SurfaceGround>;
   if (!onPress) return <View style={s}>{inside}</View>;
   return (
     <Press
@@ -337,7 +305,7 @@ export function ListGroup({
   return (
     <View style={style}>
       {title ? <GroupLabel action={action}>{title}</GroupLabel> : null}
-      <View style={{ borderRadius: cardRadius, backgroundColor: c.surface, boxShadow: shadow.sm }}>
+      <Surface style={{ borderRadius: cardRadius, backgroundColor: c.surface, boxShadow: shadow.sm }}>
         <View style={{ borderRadius: cardRadius, overflow: "hidden" }}>
           {items.map((child, i) => (
             <Fragment key={i}>
@@ -346,7 +314,7 @@ export function ListGroup({
             </Fragment>
           ))}
         </View>
-      </View>
+      </Surface>
       {footer ? (
         <Txt v="footnote" color={c.textTertiary} room={16} style={{ paddingHorizontal: isIOS ? 16 : 4, marginTop: 8 }}>
           {footer}
@@ -381,17 +349,19 @@ export function toneColors(tone: Tone, c: Colors): { bg: string; fg: string } {
     case "neutral":
       return { bg: c.bgSecondary, fg: c.textSecondary };
     case "brand":
-      return { bg: c.primary, fg: onBrand };
+      return { bg: c.accent, fg: onBrand };
   }
 }
 
 /** Tonal icon tile (30 r8 in rows, 40 r10 in cards, 56 r16 for quick actions). `brand` = gradient. */
 export function IconTile({ icon, tone = "primary", size = 30, style }: { icon: IconName; tone?: Tone; size?: number; style?: StyleProp<ViewStyle> }) {
-  const { c } = useTheme();
+  const theme = useTheme();
+  const c = tone === "neutral" ? theme.c : themeFor(theme.scheme, "surface").c;
   const { bg, fg } = toneColors(tone, c);
   const r = size <= 32 ? radius.sm : size <= 44 ? radius.control : radius.lg;
   return (
-    <View
+    <Surface
+      on={tone === "neutral" ? undefined : "surface"}
       style={[
         { width: size, height: size, borderRadius: r, backgroundColor: bg, alignItems: "center", justifyContent: "center" },
         tone === "brand" ? { backgroundImage: gradient.brandCss } : null,
@@ -399,7 +369,7 @@ export function IconTile({ icon, tone = "primary", size = 30, style }: { icon: I
       ]}
     >
       <Icon name={icon} size={Math.round(size * (size >= 52 ? 0.46 : 0.6))} color={fg} />
-    </View>
+    </Surface>
   );
 }
 
@@ -500,7 +470,7 @@ export function Toggle({ value, onChange, disabled, label }: { value: boolean; o
     Animated.timing(anim, { toValue: value ? 1 : 0, duration: reduced ? 0 : duration.normal, easing: ease, useNativeDriver: true }).start();
   }, [value, reduced]);
   if (isIOS) {
-    return <Switch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: c.primary, false: c.bgSecondary }} />;
+    return <Switch accessibilityLabel={label} value={value} onValueChange={onChange} disabled={disabled} trackColor={{ true: c.accentPressed, false: c.bgSecondary }} />;
   }
   const x = anim.interpolate({ inputRange: [0, 1], outputRange: [0, 20] });
   const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [16 / 24, 1] });
@@ -519,9 +489,9 @@ export function Toggle({ value, onChange, disabled, label }: { value: boolean; o
           width: 52,
           height: 32,
           borderRadius: 16,
-          backgroundColor: value ? c.primary : c.bgSecondary,
+          backgroundColor: value ? c.accent : c.bgSecondary,
           borderWidth: 2,
-          borderColor: value ? c.primary : c.borderControl,
+          borderColor: value ? c.onAccent : c.borderControl,
           justifyContent: "center",
         }}
       >
@@ -531,13 +501,13 @@ export function Toggle({ value, onChange, disabled, label }: { value: boolean; o
             height: 24,
             borderRadius: 12,
             marginLeft: 2,
-            backgroundColor: value ? c.onPrimary : c.borderControl,
+            backgroundColor: value ? c.onAccent : c.borderControl,
             alignItems: "center",
             justifyContent: "center",
             transform: [{ translateX: x }, { scale }],
           }}
         >
-          {value ? <Icon name="check" size={16} color={c.primary} /> : null}
+          {value ? <Icon name="check" size={16} color={c.accent} /> : null}
         </Animated.View>
       </View>
     </Pressable>
@@ -550,16 +520,17 @@ export function Toggle({ value, onChange, disabled, label }: { value: boolean; o
 
 /** Status pill: 22 tall, full radius, `label` text, leading 6 px dot or 12 px icon. */
 export function StatusPill({ label, tone = "neutral", icon, dot = true }: { label: string; tone?: "neutral" | "info" | "success" | "warning" | "danger"; icon?: IconName; dot?: boolean }) {
-  const { c } = useTheme();
+  const theme = useTheme();
+  const c = tone === "neutral" ? theme.c : themeFor(theme.scheme, "surface").c;
   const bg = tone === "info" ? c.primarySubtle : tone === "success" ? c.successBg : tone === "warning" ? c.warningBg : tone === "danger" ? c.dangerBg : c.bgSecondary;
   const fg = tone === "info" ? c.primaryText : tone === "success" ? c.success : tone === "warning" ? c.warning : tone === "danger" ? c.danger : c.textSecondary;
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 22, borderRadius: radius.full, paddingHorizontal: 8, backgroundColor: bg, alignSelf: "flex-start" }}>
+    <Surface on={tone === "neutral" ? undefined : "surface"} style={{ flexDirection: "row", alignItems: "center", gap: 5, minHeight: 22, borderRadius: radius.full, paddingHorizontal: 8, backgroundColor: bg, alignSelf: "flex-start" }}>
       {icon ? <Icon name={icon} size={12} color={fg} /> : dot ? <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: fg }} /> : null}
       <Text numberOfLines={1} style={[textStyle("label"), { color: fg, lineHeight: 16 }]}>
         {label}
       </Text>
-    </View>
+    </Surface>
   );
 }
 
@@ -568,13 +539,13 @@ export function Badge({ label, tone = "neutral" }: { label: string; tone?: "neut
   return <StatusPill label={label} tone={tone} />;
 }
 
-/** Filter / choice chip: surface + xs shadow; tonal when selected. */
+/** Filter / choice chip: a step lighter than the ground; the chosen one is filled and has a tick. */
 export function Chip({ label, selected, onPress, icon, disabled }: { label: string; selected?: boolean; onPress?: () => void; icon?: IconName; disabled?: boolean }) {
-  const { c, shadow } = useTheme();
-  const onSurface = useContext(OnSurface);
-  const fg = selected ? c.primaryText : c.text;
+  const { c, ground } = useTheme();
+  const fg = selected ? c.onChosen : c.text;
   return (
     <Press
+      ground={selected ? "surface" : undefined}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: Boolean(selected), disabled: Boolean(disabled) }}
@@ -585,8 +556,7 @@ export function Chip({ label, selected, onPress, icon, disabled }: { label: stri
         minHeight: 36,
         paddingHorizontal: 14,
         borderRadius: radius.full,
-        backgroundColor: selected ? c.primarySubtleStrong : onSurface ? c.bgSecondary : c.surface,
-        boxShadow: selected || onSurface ? undefined : shadow.xs,
+        backgroundColor: selected ? c.chosen : ground === "surface" ? c.bgSecondary : c.quiet,
         alignItems: "center",
         justifyContent: "center",
         flexDirection: "row",
@@ -614,9 +584,9 @@ export function ChipRow({ children, scroll }: { children: ReactNode; scroll?: bo
   return <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>{children}</View>;
 }
 
-/** Segmented control: `bgSecondary` track (control radius, 2 padding), `surface` thumb with `xs` shadow. */
+/** Segmented control: a `bgSecondary` pill, the chosen part filled. */
 export function Segmented<T extends string>({ options, value, onChange, style }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; style?: StyleProp<ViewStyle> }) {
-  const { c, shadow } = useTheme();
+  const { c } = useTheme();
   const reduced = useReducedMotion();
   const [w, setW] = useState(0);
   const index = Math.max(0, options.findIndex((o) => o.value === value));
@@ -624,25 +594,24 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
   useEffect(() => {
     Animated.timing(x, { toValue: index, duration: reduced ? 0 : duration.normal, easing: ease, useNativeDriver: true }).start();
   }, [index, reduced]);
-  const seg = w > 0 ? (w - 4) / options.length : 0;
+  const seg = w > 0 ? (w - 6) / options.length : 0;
   return (
     <View
       accessibilityRole="tablist"
       onLayout={(e) => setW(e.nativeEvent.layout.width)}
-      style={[{ flexDirection: "row", backgroundColor: c.bgSecondary, borderRadius: radius.control, padding: 2, minHeight: 40 }, style]}
+      style={[{ flexDirection: "row", backgroundColor: c.bgSecondary, borderRadius: radius.full, padding: 3, minHeight: 42 }, style]}
     >
       {seg > 0 ? (
         <Animated.View
           pointerEvents="none"
           style={{
             position: "absolute",
-            top: 2,
-            bottom: 2,
-            left: 2,
+            top: 3,
+            bottom: 3,
+            left: 3,
             width: seg,
-            borderRadius: radius.sm,
-            backgroundColor: c.surface,
-            boxShadow: shadow.sm,
+            borderRadius: radius.full,
+            backgroundColor: c.chosen,
             transform: [{ translateX: Animated.multiply(x, seg) }],
           }}
         />
@@ -659,7 +628,7 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
             hitSlop={{ top: 4, bottom: 4 }}
             style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 8 }}
           >
-            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[textStyle("subhead"), { color: on ? c.text : c.textSecondary, fontWeight: on ? "600" : "500" }]}>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[textStyle("subhead"), { color: on ? c.onChosen : c.textSecondary, fontWeight: on ? "600" : "500" }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -677,7 +646,7 @@ export function Segmented<T extends string>({ options, value, onChange, style }:
 export function SearchField(props: { value: string; onChangeText: (v: string) => void; placeholder: string; label: string; autoFocus?: boolean; onSubmit?: () => void; onFocus?: () => void; onBlur?: () => void; clearLabel?: string }) {
   const { c } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: touchTarget, borderRadius: radius.full, backgroundColor: c.bgSecondary, paddingLeft: 16, paddingRight: 6 }}>
+    <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: touchTarget, borderRadius: radius.full, backgroundColor: c.field, paddingLeft: 16, paddingRight: 6 }}>
       <Icon name="search" size={20} color={c.textTertiary} />
       <TextInput
         value={props.value}
@@ -698,7 +667,7 @@ export function SearchField(props: { value: string; onChangeText: (v: string) =>
       {props.value ? (
         <Pressable accessibilityRole="button" accessibilityLabel={props.clearLabel ?? "Clear"} onPress={() => props.onChangeText("")} hitSlop={10} style={{ width: 32, height: 32, alignItems: "center", justifyContent: "center" }}>
           <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: c.textTertiary, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="close" size={14} color={c.bgSecondary} />
+            <Icon name="close" size={14} color={c.bg} />
           </View>
         </Pressable>
       ) : null}
@@ -706,7 +675,7 @@ export function SearchField(props: { value: string; onChangeText: (v: string) =>
   );
 }
 
-/** Text field: label above, `surface` fill, `borderControl` outline, `primary` focus border. */
+/** Text field: label above, `surface` fill on the canvas, `borderControl` outline on cards, `primary` focus border. */
 export function TextField(props: {
   label?: string;
   value: string;
@@ -749,7 +718,7 @@ export function TextField(props: {
           {props.label}
         </Txt>
       ) : null}
-      <View style={{ justifyContent: "center" }}>
+      <Surface style={{ justifyContent: "center" }}>
         <TextInput
           ref={input}
           value={props.value}
@@ -795,7 +764,7 @@ export function TextField(props: {
         {props.secure ? (
           <IconButton icon={shown ? "eyeOff" : "eye"} label={props.revealLabel ?? ""} selected={shown} color={c.textSecondary} size={40} onPress={() => setShown(!shown)} style={{ position: "absolute", right: 5 }} />
         ) : null}
-      </View>
+      </Surface>
       {props.error ? (
         <View style={{ flexDirection: "row", gap: 6, alignItems: "center" }}>
           <Icon name="error" size={16} color={c.danger} />
@@ -817,12 +786,13 @@ export function TextField(props: {
 // ---------------------------------------------------------------------------------------------
 
 export function Banner({ kind = "info", text, title, action }: { kind?: "info" | "success" | "warning" | "error"; text: string; title?: string; action?: { label: string; onPress: () => void } }) {
-  const { c } = useTheme();
+  const { c } = themeFor(useTheme().scheme, "surface");
   const bg = kind === "success" ? c.successBg : kind === "warning" ? c.warningBg : kind === "error" ? c.dangerBg : c.primarySubtle;
+  // The tints are light ground: their words are those of a white card.
   const fg = kind === "success" ? c.success : kind === "warning" ? c.warning : kind === "error" ? c.danger : c.primaryText;
   const icon: IconName = kind === "success" ? "checkCircle" : kind === "info" ? "info" : kind === "error" ? "error" : "warning";
   return (
-    <View accessibilityRole={kind === "error" || kind === "warning" ? "alert" : undefined} style={{ backgroundColor: bg, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+    <Surface accessibilityRole={kind === "error" || kind === "warning" ? "alert" : undefined} style={{ backgroundColor: bg, borderRadius: radius.md, paddingVertical: 12, paddingHorizontal: 14, flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
       <Icon name={icon} size={20} color={fg} style={{ marginTop: isCjkText() ? 1 : 0 }} />
       <View style={{ flex: 1, gap: 4 }}>
         {title ? (
@@ -839,7 +809,7 @@ export function Banner({ kind = "info", text, title, action }: { kind?: "info" |
           </View>
         ) : null}
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -907,10 +877,12 @@ export function Sheet({
   children: ReactNode;
   footer?: ReactNode;
   closeLabel?: string;
-  /** Default `elevated`; sheets made of white cards use the canvas colour. */
+  /** Default `elevated`. Sheets made of white cards are green like a screen. */
   background?: string;
 }) {
-  const { c, shadow } = useTheme();
+  // A sheet may be opened from inside a card: what it stands on is its own affair.
+  const ground = background ? "canvas" : "surface";
+  const { c, shadow } = themeFor(useTheme().scheme, ground);
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -958,7 +930,7 @@ export function Sheet({
             style={{
               // Long content scrolls inside; the footer stays in view.
               flexShrink: 1,
-              backgroundColor: background ?? c.elevated,
+              backgroundColor: background ? c.bg : c.elevated,
               borderTopLeftRadius: radius.xl,
               borderTopRightRadius: radius.xl,
               boxShadow: shadow.lg,
@@ -968,25 +940,27 @@ export function Sheet({
               transform: [{ translateY: Animated.add(translateY, drag) }],
             }}
           >
-            <View {...pan.panHandlers} style={{ paddingTop: 8, paddingBottom: 4 }}>
-              <View style={{ alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: c.borderStrong }} />
-              <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 20, paddingRight: 12, paddingTop: 8, minHeight: 48, gap: 8 }}>
-                {header ? (
-                  <View style={{ flex: 1 }}>{header}</View>
-                ) : (
-                  <Txt v="headline" header style={{ flex: 1, fontSize: 18 }}>
-                    {title}
-                  </Txt>
-                )}
-                <IconButton icon="close" label={closeLabel ?? "Close"} onPress={onClose} size={32} color={c.textSecondary} style={{ backgroundColor: c.bgSecondary }} />
+            <Ground on={ground}>
+              <View {...pan.panHandlers} style={{ paddingTop: 8, paddingBottom: 4 }}>
+                <View style={{ alignSelf: "center", width: 36, height: 5, borderRadius: 3, backgroundColor: c.borderStrong }} />
+                <View style={{ flexDirection: "row", alignItems: "center", paddingLeft: 20, paddingRight: 12, paddingTop: 8, minHeight: 48, gap: 8 }}>
+                  {header ? (
+                    <View style={{ flex: 1 }}>{header}</View>
+                  ) : (
+                    <Txt v="headline" header style={{ flex: 1, fontSize: 19 }}>
+                      {title}
+                    </Txt>
+                  )}
+                  <IconButton icon="close" label={closeLabel ?? "Close"} onPress={onClose} size={32} color={c.textSecondary} style={{ backgroundColor: c.bgSecondary, borderRadius: 11 }} />
+                </View>
               </View>
-            </View>
-            <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 + (footer ? 0 : below), gap: 12 }} style={{ flexGrow: 0 }}>
-              <ColumnLimit max={SHEET_COLUMN} framed>
-                <SurfaceGround on={!background}>{children}</SurfaceGround>
-              </ColumnLimit>
-            </ScrollView>
-            {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 8 }}>{footer}</View> : null}
+              <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 8 + (footer ? 0 : below), gap: 12 }} style={{ flexGrow: 0 }}>
+                <ColumnLimit max={SHEET_COLUMN} framed>
+                  {children}
+                </ColumnLimit>
+              </ScrollView>
+              {footer ? <View style={{ paddingHorizontal: 20, paddingTop: 8, gap: 8 }}>{footer}</View> : null}
+            </Ground>
           </Animated.View>
         </KeyboardAvoidingView>
       </View>
@@ -998,7 +972,7 @@ export function Sheet({
 export function OptionList<T extends string | number>({ options, value, onChange }: { options: { value: T; label: string; desc?: string }[]; value: T | null; onChange: (v: T) => void }) {
   const { c } = useTheme();
   return (
-    <View style={{ borderRadius: radius.md, backgroundColor: c.bg, overflow: "hidden" }}>
+    <View style={{ borderRadius: radius.md, backgroundColor: c.bgSecondary, overflow: "hidden" }}>
       {options.map((o, i) => (
         <Fragment key={String(o.value)}>
           {i > 0 ? <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 16 }} /> : null}
@@ -1044,7 +1018,7 @@ export function MenuList({ items }: { items: { icon: IconName; label: string; on
 // Layout
 // ---------------------------------------------------------------------------------------------
 
-/** Scrolling stack screen on the canvas. iOS large titles collapse with `contentInsetAdjustmentBehavior`. */
+/** Scrolling content of a screen; the `Canvas` behind it stays where it is. iOS large titles collapse with `contentInsetAdjustmentBehavior`. */
 export function Screen({
   children,
   scroll = true,
@@ -1064,13 +1038,12 @@ export function Screen({
   safeBottom?: boolean;
   onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
 }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, style]}>{children}</View>;
+  if (!scroll) return <View style={[{ flex: 1 }, style]}>{children}</View>;
   return (
     <ScrollView
-      style={{ flex: 1, backgroundColor: c.bg }}
+      style={{ flex: 1 }}
       contentInsetAdjustmentBehavior="automatic"
       onScroll={onScroll}
       scrollEventThrottle={onScroll ? 32 : undefined}
@@ -1104,13 +1077,12 @@ export function ActionBar({ actions }: { actions: { icon: IconName; label: strin
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
+  useDarkBottom();
   return (
-    <View
+    <Surface on="forest"
       style={{
         flexDirection: "row",
-        backgroundColor: c.surface,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: c.border,
+        backgroundColor: c.bar,
         paddingHorizontal: 8 + side,
         paddingTop: 6,
         paddingBottom: Math.max(insets.bottom, 8),
@@ -1137,7 +1109,7 @@ export function ActionBar({ actions }: { actions: { icon: IconName; label: strin
           </Press>
         );
       })}
-    </View>
+    </Surface>
   );
 }
 

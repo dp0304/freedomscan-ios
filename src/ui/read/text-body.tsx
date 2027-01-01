@@ -3,13 +3,14 @@
  * of the phone, only that the keyboard stays away until somebody wants to correct something.
  */
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState, type ComponentProps, type ReactNode, type Ref } from "react";
-import { ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewInstance, type TextInputInstance, type TextStyle } from "react-native";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type TextInputInstance, type TextStyle } from "react-native";
 import { runsFromTheRight } from "@freedomscan/ocr/documents";
 import { hue } from "@freedomscan/ui/tokens";
 import type { Span } from "../../lib/read/page-text.ts";
 import { useColumn } from "../column.tsx";
+import { Text, TextInput } from "../ground.tsx";
 import { isReducedMotion } from "../motion.ts";
-import { alpha, pageInset, textStyle, useTheme } from "../theme.ts";
+import { alpha, onBrand, pageInset, textStyle, useTheme } from "../theme.ts";
 
 export type Look = "entity" | "unsure" | "hit" | "hitNow" | "spoken" | "title";
 /** The empty line between two paragraphs, which needs less room than a line. */
@@ -142,7 +143,7 @@ export const TextBody = forwardRef<
       entity: { color: c.primaryText, textDecorationLine: "underline" },
       unsure: { backgroundColor: alpha(hue.amber.main, 0.2) },
       hit: { backgroundColor: alpha(hue.amber.main, 0.28) },
-      hitNow: { backgroundColor: hue.amber.main, color: "#101828" },
+      hitNow: { backgroundColor: hue.amber.main, color: onBrand },
       spoken: { backgroundColor: c.primarySubtleStrong },
     }),
     [c],

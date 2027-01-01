@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- `hue` in packages/ui/src/tokens.ts: text, dark. -->
 <resources>
-  <color name="fs_entry_widget_ground">#1B1F28</color>
-  <color name="fs_entry_widget_text">#E8EBF2</color>
-  <color name="fs_entry_widget_press">#33A9BCFF</color>
-  <color name="fs_entry_widget_teal">#5FE9D0</color>
-  <color name="fs_entry_widget_violet">#C4B5FD</color>
-  <color name="fs_entry_widget_amber">#FEC84B</color>
+  <color name="fs_entry_widget_ground">#243423</color>
+  <color name="fs_entry_widget_text">#F2F8EE</color>
+  <color name="fs_entry_widget_press">#33CFF791</color>
+  <color name="fs_entry_widget_teal">#94DECA</color>
+  <color name="fs_entry_widget_violet">#A9D6AE</color>
+  <color name="fs_entry_widget_amber">#E6EC7C</color>
 </resources>

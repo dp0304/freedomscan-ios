@@ -1,13 +1,14 @@
 /** One value of a data card: what it is, where it came from, and whether it is taken. */
 import type { CardKey } from "@freedomscan/core";
 import { Children, Fragment, isValidElement, type ReactNode } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { isSensitiveKey } from "@freedomscan/core";
 import { useApp } from "../../state/app.tsx";
 import { Panel, SectionTitle } from "../art.tsx";
 import { Icon } from "../icons.tsx";
 import { IconButton, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
+import { View } from "../ground.tsx";
 import { useTheme } from "../theme.ts";
 import { cardKeyName, cardValueText } from "./card-words.ts";
 
@@ -40,7 +41,7 @@ export function ValueRow({ name, value, note, warn, reveal, onReveal, taken, onT
     <View style={{ flexDirection: "row", alignItems: "center", minHeight: 62, paddingLeft: onTake ? 4 : 16, paddingRight: 6, opacity: taken === false && !warn ? 0.62 : 1 }}>
       {onTake ? (
         <Press accessibilityRole="checkbox" accessibilityLabel={t("dc.include", { name: label })} accessibilityState={{ checked: Boolean(taken) }} onPress={onTake} ripple={false} scaleOnAndroid style={{ width: 48, height: 48, alignItems: "center", justifyContent: "center" }}>
-          <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: taken ? c.primary : "transparent", borderWidth: taken ? 0 : 2, borderColor: warn ? c.warning : c.borderControl }}>{taken ? <Icon name="check" size={16} color={c.onPrimary} /> : null}</View>
+          <View style={{ width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center", backgroundColor: taken ? c.chosen : "transparent", borderWidth: taken ? 0 : 2, borderColor: warn ? c.warning : c.borderControl }}>{taken ? <Icon name="check" size={16} color={c.onChosen} /> : null}</View>
         </Press>
       ) : null}
       <Press accessibilityRole="button" accessibilityLabel={[label, text, note].filter(Boolean).join(", ")} onPress={onEdit} feedback="highlight" style={{ flex: 1, justifyContent: "center", minHeight: 62, paddingVertical: 9, gap: 1 }}>

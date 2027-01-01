@@ -22,6 +22,7 @@ import { DocSummary } from "../../src/ui/doc-summary.tsx";
 import { TextSheet } from "../../src/ui/edit-sheets.tsx";
 import { LeftEditNotice } from "../../src/ui/editor/left.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas } from "../../src/ui/ground.tsx";
 import { Banner, EmptyState, IconButton, Txt } from "../../src/ui/kit.tsx";
 import { NavBar } from "../../src/ui/nav-bar.tsx";
 import { openToolOn } from "../../src/ui/navigate.ts";
@@ -36,7 +37,6 @@ const GAP = 14;
 export default function DocumentPage() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, i18n, deps, refresh } = useApp();
-  const { c } = useTheme();
   const { width, height } = useWindowDimensions();
   const docs = useDocs();
   const open = useDocument(id);
@@ -54,13 +54,13 @@ export default function DocumentPage() {
   // The editor is one tap away: its page is laid out ready.
   useEffect(prepareStage, []);
 
-  if (open === undefined) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (open === undefined) return <Canvas />;
   if (open === null)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title="" />
         <EmptyState icon="doc" title={t("dp.empty")} />
-      </View>
+      </Canvas>
     );
 
   const { doc } = open;
@@ -96,7 +96,7 @@ export default function DocumentPage() {
   const key = pages[inView]?.key ?? "";
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar
         title={line.lead ? doc.title : line.name}
         subtitle={meta}
@@ -159,7 +159,7 @@ export default function DocumentPage() {
       </Dock>
       <AddPagesSheet visible={sheet === "add"} onClose={() => setSheet(null)} docId={id} mode={captureModeOf(doc)} count={pages.length} current={pages.length > 1 ? inView : null} />
       <TextSheet visible={sheet === "rename"} title={t("dp.rename")} initial={doc.title} onClose={() => setSheet(null)} onSave={(v) => void rename(v)} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -171,7 +171,7 @@ const PageCard = memo(function PageCard({ docId, page, width, height, label, onO
   const uri = usePageUri(docId, page, "image");
   const [shown, setShown] = useState(false);
   return (
-    <Press accessibilityRole="imagebutton" accessibilityLabel={label} onPress={() => onOpen(page.key)} style={{ width, height, borderRadius: radius.paper + 2, backgroundColor: c.paper, boxShadow: shadow.paper }}>
+    <Press ground="surface" accessibilityRole="imagebutton" accessibilityLabel={label} onPress={() => onOpen(page.key)} style={{ width, height, borderRadius: radius.paper + 2, backgroundColor: c.paper, boxShadow: shadow.paper }}>
       {!shown && !page.thumb ? <PaperLines width={width} height={height} seed={page.key} /> : null}
       <Image cachePolicy="memory"
         source={uri ? { uri } : null}

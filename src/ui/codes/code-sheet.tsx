@@ -5,7 +5,7 @@
 import { countryName } from "@freedomscan/i18n";
 import * as Clipboard from "expo-clipboard";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Share, View } from "react-native";
+import { Share, View } from "react-native";
 import { inspectAddress, type AddressWarning } from "../../lib/codes/address.ts";
 import type { CodeContent } from "../../lib/codes/content.ts";
 import { dayAndClock } from "../../lib/codes/when.ts";
@@ -13,6 +13,7 @@ import { actOnCode, joinWifi, searchFor } from "../../native/codes.ts";
 import { useApp } from "../../state/app.tsx";
 import { HueTile } from "../art.tsx";
 import { toastError } from "../errors.ts";
+import { ActivityIndicator, Surface } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Button, Sheet, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
@@ -431,7 +432,7 @@ function Facts({ children }: { children: ReactNode }) {
   const rows = (Array.isArray(children) ? (children as ReactNode[]).flat() : [children]).filter(Boolean);
   if (rows.length === 0) return null;
   return (
-    <View style={{ borderRadius: radius.md, backgroundColor: c.bg, overflow: "hidden" }}>
+    <View style={{ borderRadius: radius.md, backgroundColor: c.bgSecondary, overflow: "hidden" }}>
       {rows.map((r, i) => (
         <View key={i}>
           {i > 0 ? <View style={{ height: 1, marginLeft: 16, backgroundColor: c.border }} /> : null}
@@ -474,12 +475,12 @@ function Note({ icon, text, tone = "neutral" }: { icon: IconName; text: string; 
   const { c } = useTheme();
   const fg = tone === "danger" ? c.danger : tone === "warning" ? c.warning : c.textSecondary;
   return (
-    <View collapsable={false} accessibilityRole={tone === "danger" ? "alert" : undefined} style={{ flexDirection: "row", gap: 10, borderRadius: radius.md, paddingHorizontal: tone === "neutral" ? 0 : 14, paddingVertical: tone === "neutral" ? 0 : 12, backgroundColor: tone === "danger" ? c.dangerBg : tone === "warning" ? c.warningBg : "transparent" }}>
+    <Surface on={tone === "danger" ? "surface" : (tone === "warning" ? "surface" : undefined)} collapsable={false} accessibilityRole={tone === "danger" ? "alert" : undefined} style={{ flexDirection: "row", gap: 10, borderRadius: radius.md, paddingHorizontal: tone === "neutral" ? 0 : 14, paddingVertical: tone === "neutral" ? 0 : 12, backgroundColor: tone === "danger" ? c.dangerBg : tone === "warning" ? c.warningBg : "transparent" }}>
       <Icon name={icon} size={18} color={fg} style={{ marginTop: 2 }} />
       <Txt v="secondary" color={tone === "neutral" ? c.textSecondary : c.text} style={{ flex: 1 }}>
         {text}
       </Txt>
-    </View>
+    </Surface>
   );
 }
 
@@ -493,7 +494,7 @@ interface SmallProps {
 function Small({ icon, label, onPress, on, busy }: SmallProps) {
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: Boolean(busy) }} disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 62, borderRadius: radius.md, backgroundColor: c.bg, alignItems: "center", justifyContent: "center", gap: 5, overflow: "hidden", paddingHorizontal: 4 }}>
+    <Press accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ busy: Boolean(busy) }} disabled={busy} onPress={onPress} style={{ flex: 1, minHeight: 62, borderRadius: radius.md, backgroundColor: c.bgSecondary, alignItems: "center", justifyContent: "center", gap: 5, overflow: "hidden", paddingHorizontal: 4 }}>
       {busy ? <ActivityIndicator size={20} color={c.primary} /> : <Icon name={icon} size={21} color={on ? c.success : c.text} />}
       <Txt v="caption" lines={1} color={on ? c.success : c.textSecondary} style={{ letterSpacing: 0 }}>
         {label}

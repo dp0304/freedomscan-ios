@@ -26,20 +26,20 @@ import { AiOffer, AiProblemCard, AiWorking, problemOf } from "../../../src/ui/ai
 import { useColumn } from "../../../src/ui/column.tsx";
 import { TextSheet } from "../../../src/ui/edit-sheets.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../../src/ui/ground.tsx";
 import { Icon } from "../../../src/ui/icons.tsx";
 import { Button, Segmented, Sheet, Txt } from "../../../src/ui/kit.tsx";
 import { BarPill, goBack, NavBar } from "../../../src/ui/nav-bar.tsx";
 import { Press } from "../../../src/ui/press.tsx";
 import { BusyOverlay } from "../../../src/ui/progress.tsx";
 import { MarkList, MarkOverlay, MarkSheet, ScoreRow } from "../../../src/ui/study/marks.tsx";
-import { alpha, radius, useTheme } from "../../../src/ui/theme.ts";
+import { alpha, LIGHT_THEME, radius, useTheme } from "../../../src/ui/theme.ts";
 import { toast } from "../../../src/ui/toast.tsx";
 import { ZoomPager, ZoomPaper } from "../../../src/ui/zoom.tsx";
 
 export default function Grade() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useApp();
-  const { c } = useTheme();
   const open = useDocument(id);
   const [notes, setNotes] = useState<GradeNotes | null>(null);
   useEffect(() => {
@@ -53,10 +53,10 @@ export default function Grade() {
     };
   }, [id]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Stack.Screen options={{ headerShown: false }} />
       {open && notes && open.state.pages.length > 0 ? <Grading key={id} doc={open.doc} state={open.state} before={notes} /> : <NavBar title={t("aix.grade.title")} />}
-    </View>
+    </Canvas>
   );
 }
 
@@ -67,7 +67,7 @@ const AT_ONCE = 4;
 function Grading({ doc, state, before }: { doc: DocumentRecord; state: DocState; before: GradeNotes }) {
   const app = useApp();
   const { t, i18n, locale } = app;
-  const { c, shadow, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const docs = useDocs();
@@ -272,7 +272,7 @@ function Grading({ doc, state, before }: { doc: DocumentRecord; state: DocState;
           />
         ) : null}
       </View>
-      <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.06)" : shadow.md, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), paddingHorizontal: side, gap: 10 }}>
+      <Surface style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: fx.rise, paddingTop: 10, paddingBottom: Math.max(insets.bottom, 12), paddingHorizontal: side, gap: 10 }}>
         {marking ? (
           <View style={{ paddingHorizontal: 8 }}>
             <AiWorking flat text={marking.total > 1 ? t("aix.grade.ai.busy", { done: i18n.number(Math.min(marking.done + 1, marking.total)), total: i18n.number(marking.total) }) : t("aix.grade.ai.busy.one")} onStop={() => stopper.current?.abort()} />
@@ -299,7 +299,7 @@ function Grading({ doc, state, before }: { doc: DocumentRecord; state: DocState;
             saveButton("hero")
           )}
         </View>
-      </View>
+      </Surface>
 
       <MarkList
         docId={doc.id}
@@ -347,7 +347,6 @@ function Grading({ doc, state, before }: { doc: DocumentRecord; state: DocState;
 
 function PageView({ docId, page, width, height, active, onZoomed, marks, blocks, onTapAt, label }: { docId: string; page: PageState; width: number; height: number; active: boolean; onZoomed: (z: boolean) => void; marks: readonly Mark[]; blocks: readonly Box[]; onTapAt: (x: number, y: number) => void; label: string }) {
   const docs = useDocs();
-  const { c } = useTheme();
   const uri = usePageUri(docId, page, "image");
   const mine = marks.filter((m) => m.key === page.key);
   return (
@@ -366,7 +365,7 @@ function PageView({ docId, page, width, height, active, onZoomed, marks, blocks,
       overlay={({ w, h }) => (
         <>
           {blocks.map((b, i) => (
-            <View key={i} style={{ position: "absolute", left: b[0] * w, top: b[1] * h, width: (b[2] - b[0]) * w, height: (b[3] - b[1]) * h, borderRadius: 5, backgroundColor: alpha(c.primary, 0.09) }} />
+            <View key={i} style={{ position: "absolute", left: b[0] * w, top: b[1] * h, width: (b[2] - b[0]) * w, height: (b[3] - b[1]) * h, borderRadius: 5, backgroundColor: alpha(LIGHT_THEME.c.primary, 0.09) }} />
           ))}
           <MarkOverlay marks={mine} w={w} h={h} />
         </>

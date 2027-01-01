@@ -1,8 +1,9 @@
 /** A worksheet as spreadsheets show it: letters, numbers, cells. For looking, not for typing. */
 import { memo } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { columnName } from "../lib/office/read-xlsx.ts";
 import type { SheetCell, SheetPreview } from "../lib/office/types.ts";
+import { Surface, Text } from "./ground.tsx";
 import { radius, useTheme } from "./theme.ts";
 
 const ROW = 30;
@@ -31,7 +32,7 @@ export const SheetGrid = memo(function SheetGrid({ sheet, width, height, more }:
   const place = (at: number, w: number): number => (sheet.fromRight ? wide - at - w : at);
   const left = sheet.total - rows.length;
   return (
-    <View style={{ width, maxHeight: height, borderRadius: radius.md, backgroundColor: "#FFFFFF", boxShadow: shadow.paper, overflow: "hidden" }}>
+    <Surface style={{ width, maxHeight: height, borderRadius: radius.md, backgroundColor: "#FFFFFF", boxShadow: shadow.paper, overflow: "hidden" }}>
       <ScrollView nestedScrollEnabled showsVerticalScrollIndicator={false}>
         <View style={{ flexDirection: way }}>
           <View style={{ width: NUMBER_W, backgroundColor: RIM, borderRightWidth: sheet.fromRight ? 0 : 1, borderLeftWidth: sheet.fromRight ? 1 : 0, borderColor: LINE }}>
@@ -73,14 +74,14 @@ export const SheetGrid = memo(function SheetGrid({ sheet, width, height, more }:
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </Surface>
   );
 });
 
 function Cell({ cell, left, top, width, height }: { cell: SheetCell; left: number; top: number; width: number; height: number }) {
   if (!cell.text && !cell.fill && !cell.across && !cell.down) return null;
   return (
-    <View
+    <Surface on={cell.fill ? undefined : (cell.across || cell.down ? "surface" : undefined)}
       style={{
         position: "absolute",
         left,
@@ -98,6 +99,6 @@ function Cell({ cell, left, top, width, height }: { cell: SheetCell; left: numbe
       <Text allowFontScaling={false} numberOfLines={Math.max(1, Math.floor(height / 17))} style={{ fontSize: 12, lineHeight: 16, color: cell.color ? `#${cell.color}` : INK, fontWeight: cell.bold ? "700" : "400", textAlign: cell.align ?? "left", fontVariant: ["tabular-nums"] }}>
         {cell.text}
       </Text>
-    </View>
+    </Surface>
   );
 }

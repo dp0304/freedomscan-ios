@@ -8,8 +8,9 @@ import { sortDay } from "../lib/doc-line.ts";
 import type { DocStatusKind } from "../lib/doc-status.ts";
 import type { ListedDocument, SortKey } from "../lib/library/types.ts";
 import { DocLine, SelectDot } from "./doc-row.tsx";
+import { Surface } from "./ground.tsx";
 import { Txt } from "./kit.tsx";
-import { cardRadius, pageInset, useTheme } from "./theme.ts";
+import { cardRadius, pageInset, SEAM, useTheme } from "./theme.ts";
 
 export type DocItem = { kind: "month"; key: string; label: string } | { kind: "doc"; key: string; doc: ListedDocument; first: boolean; last: boolean };
 
@@ -51,10 +52,10 @@ export function ListCell({ first, last, on, children }: { first: boolean; last: 
   const top = first ? cardRadius : 0;
   const bottom = last ? cardRadius : 0;
   return (
-    <View style={{ marginHorizontal: pageInset, backgroundColor: on ? c.primarySubtle : c.surface, borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom, overflow: "hidden" }}>
+    <Surface style={{ marginHorizontal: pageInset, marginTop: first ? 0 : SEAM, backgroundColor: on ? c.primarySubtle : c.surface, borderTopLeftRadius: top, borderTopRightRadius: top, borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom, overflow: "hidden" }}>
       {first ? null : <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginLeft: 82, marginRight: 14 }} />}
       {children}
-    </View>
+    </Surface>
   );
 }
 

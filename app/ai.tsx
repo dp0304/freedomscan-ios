@@ -6,15 +6,16 @@ import { Animated, ScrollView, StyleSheet, View, type ScrollViewInstance } from 
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AI_TABS, tool, type AiTab, type ToolId } from "../src/lib/tools.ts";
 import { useApp } from "../src/state/app.tsx";
-import { ArtIcon, Panel, Scene } from "../src/ui/art.tsx";
+import { ArtIcon, Scene } from "../src/ui/art.tsx";
 import { useColumn } from "../src/ui/column.tsx";
+import { Canvas, Surface } from "../src/ui/ground.tsx";
 import { Icon } from "../src/ui/icons.tsx";
 import { IconButton, Txt } from "../src/ui/kit.tsx";
 import { duration, ease } from "../src/ui/motion.ts";
 import { goBack } from "../src/ui/nav-bar.tsx";
 import { openTool } from "../src/ui/navigate.ts";
 import { Press } from "../src/ui/press.tsx";
-import { alpha, barHeight, pageInset, radius, useTheme } from "../src/ui/theme.ts";
+import { alpha, barHeight, brand, pageInset, radius, useTheme } from "../src/ui/theme.ts";
 
 export default function AiPage() {
   const { t } = useApp();
@@ -25,14 +26,15 @@ export default function AiPage() {
   const pager = useRef<ScrollViewInstance>(null);
   const x = useRef(new Animated.Value(0)).current;
   const tabW = (width - pageInset * 2) / AI_TABS.length;
-  const glow = scheme === "dark" ? 0.32 : 0.24;
+  // Two lights behind the title: green ones in the dark, a white and a lime one on the pale ground.
+  const lights = scheme === "dark" ? [alpha(hue.sky.main, 0.32), alpha(hue.cobalt.main, 0.32), alpha(hue.sky.main, 0), alpha(hue.cobalt.main, 0)] : [alpha("#FFFFFF", 0.55), alpha(brand[300], 0.5), alpha("#FFFFFF", 0), alpha(brand[300], 0)];
   const select = (i: number) => {
     setTab(i);
     pager.current?.scrollTo({ x: i * window, animated: true });
     Animated.timing(x, { toValue: i, duration: duration.normal, easing: ease, useNativeDriver: true }).start();
   };
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <View
         pointerEvents="none"
         style={{
@@ -41,11 +43,10 @@ export default function AiPage() {
           right: 0,
           top: 0,
           height: insets.top + 320,
+          overflow: "hidden",
           backgroundImage: [
-            `linear-gradient(180deg, transparent 0%, ${c.bg} 100%)`,
-            `radial-gradient(circle at 86% 8%, ${alpha(hue.violet.main, glow)} 0%, transparent 60%)`,
-            `radial-gradient(circle at 20% 0%, ${alpha(hue.cobalt.main, glow)} 0%, transparent 60%)`,
-            `radial-gradient(circle at 60% 60%, ${alpha(hue.sky.main, glow * 0.6)} 0%, transparent 55%)`,
+            `radial-gradient(circle 300px at 86% 8%, ${lights[0]} 0%, ${lights[2]} 100%)`,
+            `radial-gradient(circle 300px at 20% 0%, ${lights[1]} 0%, ${lights[3]} 100%)`,
           ].join(", "),
         }}
       />
@@ -103,7 +104,7 @@ export default function AiPage() {
           </ScrollView>
         ))}
       </ScrollView>
-    </View>
+    </Canvas>
   );
 }
 
@@ -112,7 +113,7 @@ function AiCard({ id }: { id: ToolId }) {
   const { c, shadow } = useTheme();
   const offline = !tool(id).ai;
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={`${t(`tool2.${id}`)}, ${t(`tool2.${id}.d`)}${offline ? `, ${t("ai.offline")}` : ""}`}
       onPress={() => openTool(id)}
@@ -125,11 +126,11 @@ function AiCard({ id }: { id: ToolId }) {
             {t(`tool2.${id}`)}
           </Txt>
           {offline ? (
-            <View style={{ borderRadius: 9, backgroundColor: c.successBg, paddingHorizontal: 7, paddingVertical: 1 }}>
+            <Surface style={{ borderRadius: 9, backgroundColor: c.successBg, paddingHorizontal: 7, paddingVertical: 1 }}>
               <Txt v="caption" color={c.success}>
                 {t("ai.offline")}
               </Txt>
-            </View>
+            </Surface>
           ) : null}
         </View>
         <Txt v="footnote" color={c.textSecondary} lines={2}>
@@ -147,7 +148,7 @@ function SetupCard({ tab }: { tab: AiTab }) {
   if (tab === "edit") return null;
   return (
     <Press accessibilityRole="button" accessibilityLabel={`${t("ai.setup")}, ${t("ai.key")}`} onPress={() => router.push("/me/ai" as never)} style={{ borderRadius: radius.card, overflow: "hidden" }}>
-      <Panel style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, backgroundColor: "transparent", boxShadow: undefined, borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong }}>
         <Icon name="settings" size={22} color={c.textSecondary} />
         <View style={{ flex: 1 }}>
           <Txt v="subhead" weight="600">
@@ -158,7 +159,7 @@ function SetupCard({ tab }: { tab: AiTab }) {
           </Txt>
         </View>
         <Icon name="chevron" size={20} color={c.textTertiary} />
-      </Panel>
+      </View>
     </Press>
   );
 }

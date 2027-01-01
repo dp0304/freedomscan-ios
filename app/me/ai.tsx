@@ -2,7 +2,7 @@
 import { presetsFor, type AiPreset, type AiPresetId, type LocalText } from "@freedomscan/ai";
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { changeAccount, dropAccount, OWN_COMPUTER, type AiAccount } from "../../src/lib/ai/accounts.ts";
 import { reachable } from "../../src/lib/network.ts";
@@ -19,6 +19,7 @@ import { ask } from "../../src/ui/ask.tsx";
 import { useColumn } from "../../src/ui/column.tsx";
 import { copyWords } from "../../src/ui/copy.ts";
 import { TextSheet } from "../../src/ui/edit-sheets.tsx";
+import { Canvas, Surface, Text } from "../../src/ui/ground.tsx";
 import { Icon, type IconName } from "../../src/ui/icons.tsx";
 import { Button, IconButton, MenuList, Sheet, StatusPill, Txt } from "../../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
@@ -67,7 +68,7 @@ export default function AiSettingsScreen() {
     ]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("me2.ai")} line={under} />
       <ScrollView keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 8, paddingBottom: insets.bottom + 32, gap: 28 }}>
         {basic ? <BasicModeNote /> : null}
@@ -152,7 +153,7 @@ export default function AiSettingsScreen() {
         }}
         onClose={() => setRenaming(null)}
       />
-    </View>
+    </Canvas>
   );
 }
 
@@ -177,7 +178,7 @@ function Hero() {
   const { c } = useTheme();
   const tone = useHue("violet");
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css, paddingRight: 8 }}>
+    <Surface style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css, paddingRight: 8 }}>
       <View style={{ flex: 1, padding: 18, paddingRight: 4, gap: 6 }}>
         <Txt v="title" style={{ fontSize: 21, lineHeight: 30 }}>
           {t("aix.me.hero")}
@@ -187,7 +188,7 @@ function Hero() {
         </Txt>
       </View>
       <Scene name="ai" width={152} />
-    </View>
+    </Surface>
   );
 }
 

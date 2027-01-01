@@ -14,7 +14,7 @@ import { useTheme } from "./theme.ts";
 
 export function AppLock() {
   const { t, unlock } = useApp();
-  const { c } = useTheme();
+  const { c, fx } = useTheme();
   useEffect(() => {
     const asker = lockAsker(unlock);
     if (AppState.currentState === "active") asker.front();
@@ -25,7 +25,7 @@ export function AppLock() {
     return () => sub.remove();
   }, []);
   const front = (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, backgroundImage: fx.canvas, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 }]}>
       <BrandTile size={72} glow />
       <Txt v="title" center style={{ marginTop: 16 }}>
         {t("m.lock.title")}

@@ -7,9 +7,11 @@ import { useApp } from "../state/app.tsx";
 import type { HueName } from "@freedomscan/ui/tokens";
 import { ArtIcon, HueTile } from "./art.tsx";
 import { useColumn } from "./column.tsx";
+import { Surface } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { BAR_LABEL, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
+import { useDarkBottom } from "./system-buttons.tsx";
 import { gradient, isCjkText, onBrand, radius, touchTarget, useTheme } from "./theme.ts";
 
 export interface DockAction {
@@ -25,16 +27,17 @@ export interface DockAction {
 export const DOCK_H = 64;
 
 export function Dock({ actions, children }: { actions: readonly DockAction[]; children?: ReactNode }) {
-  const { c, shadow, scheme } = useTheme();
+  const { c, shadow } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
+  useDarkBottom();
   return (
-    <View
+    <Surface
+      on="forest"
       style={{
-        backgroundColor: c.surface,
+        backgroundColor: c.bar,
         borderTopLeftRadius: radius.xl,
         borderTopRightRadius: radius.xl,
-        boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.06)" : "0 -8px 24px -8px rgba(31,45,92,0.14)",
         paddingBottom: Math.max(insets.bottom, 8),
       }}
     >
@@ -55,7 +58,7 @@ export function Dock({ actions, children }: { actions: readonly DockAction[]; ch
               style={{ flex: 1, minHeight: touchTarget, alignItems: "center", justifyContent: "center", gap: a.hero ? 0 : 3, opacity: a.disabled ? 0.36 : 1 }}
             >
               {a.hero ? (
-                <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.primary, backgroundImage: gradient.brandCss, boxShadow: shadow.brand }}>
+                <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundImage: gradient.brandCss, boxShadow: shadow.brand }}>
                   <Icon name={a.icon} size={24} color={onBrand} />
                 </View>
               ) : (
@@ -70,7 +73,7 @@ export function Dock({ actions, children }: { actions: readonly DockAction[]; ch
           );
         })}
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -95,7 +98,7 @@ export function SuggestionRow({ tools, onTool, first }: { tools: readonly ToolId
       accessibilityLabel={label}
       onPress={onPress}
       hitSlop={{ top: 5, bottom: 5 }}
-      style={{ height: 38, borderRadius: 19, backgroundColor: c.bg, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 7, paddingRight: 14, overflow: "hidden" }}
+      style={{ height: 38, borderRadius: 19, backgroundColor: c.bgSecondary, flexDirection: "row", alignItems: "center", gap: 7, paddingLeft: 7, paddingRight: 14, overflow: "hidden" }}
     >
       {art}
       <Txt v="subhead" lines={1} style={{ fontSize: 13.5 }}>

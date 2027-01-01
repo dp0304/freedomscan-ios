@@ -1,10 +1,11 @@
 /** From which language into which: one bar, a tap on either side changes it. */
 import { useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { isReadable, tongueName, tongues, type Tongue } from "../../lib/translate/languages.ts";
 import { useApp } from "../../state/app.tsx";
 import { usePref } from "../../state/prefs.ts";
 import { useColumn } from "../column.tsx";
+import { Surface, Text } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { IconButton, Sheet, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
@@ -60,11 +61,11 @@ export function TongueBar({
   );
   return (
     <>
-      <View style={{ marginHorizontal: pageInset + free, marginBottom: 10, height: 48, borderRadius: radius.full, backgroundColor: c.surface, boxShadow: shadow.xs, flexDirection: "row", alignItems: "center" }}>
+      <Surface style={{ marginHorizontal: pageInset + free, marginBottom: 10, height: 48, borderRadius: radius.full, backgroundColor: c.surface, boxShadow: shadow.xs, flexDirection: "row", alignItems: "center" }}>
         {side(t("tl.from"), left, () => setOpen("from"))}
         <IconButton icon="swapSides" label={t("tl.swap")} size={44} color={c.primary} disabled={!source} onPress={onSwap} />
         {side(t("tl.to"), right, () => setOpen("to"))}
-      </View>
+      </Surface>
       <Sheet visible={open !== null} onClose={() => setOpen(null)} title={t(open === "from" ? "tl.from" : "tl.to")} closeLabel={t("common.close")}>
         <ScrollView keyboardShouldPersistTaps="handled" style={{ maxHeight: 460, marginHorizontal: -20 }} contentContainerStyle={{ paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
           {open === "from" ? <TongueRow name={t("tl.auto")} own={detected ? tongueName(detected, locale) : undefined} chosen={from === undefined} onPress={() => choose(undefined)} /> : null}

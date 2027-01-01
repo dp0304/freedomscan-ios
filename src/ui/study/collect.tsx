@@ -18,6 +18,7 @@ import { usePref } from "../../state/prefs.ts";
 import { useColumn } from "../column.tsx";
 import { toastError } from "../errors.ts";
 import { FramePicker, type PickFrame } from "../frame-picker.tsx";
+import { Canvas, Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Button, Txt } from "../kit.tsx";
 import { goBack, NavBar } from "../nav-bar.tsx";
@@ -44,7 +45,7 @@ interface Sheet {
 export function Collect({ title, subtitle, pages, current, strip, subject, source, onBack = goBack, onDone }: { title: string; subtitle?: string; pages: readonly CollectPage[]; /** Key of the page in view. */ current: string; strip?: ReactNode; subject?: string; /** Where the questions are from, for a page. */ source?: (key: string) => string; onBack?: () => void; onDone: (count: number) => void }) {
   const app = useApp();
   const { t, locale, profile } = app;
-  const { c, shadow, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const [sheets, setSheets] = useState<ReadonlyMap<string, Sheet>>(new Map());
@@ -135,7 +136,7 @@ export function Collect({ title, subtitle, pages, current, strip, subject, sourc
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar
         title={title}
         subtitle={subtitle}
@@ -150,7 +151,7 @@ export function Collect({ title, subtitle, pages, current, strip, subject, sourc
       <View style={{ flex: 1 }}>
         {sheet ? <FramePicker key={current} photo={sheet.photo} frames={sheet.frames} active={active} onPick={pick} onFrame={(id, box) => set(id, { box, on: true })} onDraw={draw} label={subtitle ?? title} /> : page ? <Waiting page={page} /> : null}
       </View>
-      <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.06)" : shadow.md, paddingHorizontal: 16 + side, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12), gap: 14 }}>
+      <Surface style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: fx.rise, paddingHorizontal: 16 + side, paddingTop: 14, paddingBottom: Math.max(insets.bottom, 12), gap: 14 }}>
         {chosen.length > 0 ? (
           <AboutPills center value={about} onChange={(p) => setAbout((a) => ({ ...a, ...p }))} />
         ) : (
@@ -162,9 +163,9 @@ export function Collect({ title, subtitle, pages, current, strip, subject, sourc
           </View>
         )}
         <Button kind="hero" icon="mistakeBook" title={chosen.length > 0 ? t("aix.grade.toMistakes", { count: chosen.length }) : t("aix.solve.save")} disabled={chosen.length === 0} onPress={() => void add()} />
-      </View>
+      </Surface>
       <BusyOverlay visible={busy !== null} art="mistakes" title={t("aix.grade.adding")} value={busy || null} cancelLabel={t("common.cancel")} onCancel={() => stopper.current?.abort()} />
-    </View>
+    </Canvas>
   );
 }
 

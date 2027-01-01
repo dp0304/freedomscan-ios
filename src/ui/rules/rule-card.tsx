@@ -11,6 +11,7 @@ import { useApp } from "../../state/app.tsx";
 import { HueTile } from "../art.tsx";
 import { FolderGlyph } from "../doc-picker.tsx";
 import { docTypeHue, docTypeIcon } from "../glyphs.ts";
+import { Surface } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { radius, useTheme } from "../theme.ts";
@@ -38,9 +39,9 @@ export function RuleTile({ asks, size = 40 }: { asks: RuleAsks; size?: number })
       <View style={{ position: "absolute", right: 0, top: 0, opacity: 0.9 }}>
         <HueTile icon={second.icon} hue={second.hue} size={small} />
       </View>
-      <View style={{ position: "absolute", left: -2, bottom: -2, borderRadius: Math.round(small * 0.29) + 2, padding: 2, backgroundColor: c.surface }}>
+      <Surface style={{ position: "absolute", left: -2, bottom: -2, borderRadius: Math.round(small * 0.29) + 2, padding: 2, backgroundColor: c.surface }}>
         <HueTile icon={first.icon} hue={first.hue} size={small} />
-      </View>
+      </Surface>
     </View>
   );
 }

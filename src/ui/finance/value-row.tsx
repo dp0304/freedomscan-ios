@@ -1,8 +1,9 @@
 /** A name and its value in a list of facts; a dot when somebody should look at it. */
-import { View } from "react-native";
+
 import { useApp } from "../../state/app.tsx";
 import { Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
+import { View } from "../ground.tsx";
 import { useTheme } from "../theme.ts";
 
 export function ValueRow({ label, value, doubt, tabular, onPress }: { label: string; value: string | null; doubt?: boolean; tabular?: boolean; onPress: () => void }) {

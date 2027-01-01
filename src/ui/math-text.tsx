@@ -11,6 +11,7 @@ import { hasMath, plainMath } from "../lib/ai/math.ts";
 import { appFile, stays } from "../native/app-files.ts";
 import { engine } from "../native/engine/index.ts";
 import { useApp } from "../state/app.tsx";
+import { Surface } from "./ground.tsx";
 import { Txt } from "./kit.tsx";
 import { RichText } from "./rich-text.tsx";
 import { textStyle, useTheme, type TextVariant } from "./theme.ts";
@@ -105,11 +106,11 @@ export function MathText({ text, steps, first = 1, v = "body", color }: { text?:
     <View style={{ gap: 18 }}>
       {steps.map((s, i) => (
         <View key={i} style={{ flexDirection: "row", gap: 12 }}>
-          <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
+          <Surface style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
             <Txt v="footnote" weight="700" color={c.primaryText} tabular>
               {first + i}
             </Txt>
-          </View>
+          </Surface>
           <View style={{ flex: 1, gap: 3 }}>
             {s.title ? (
               <Txt v={v} weight="600" color={color}>

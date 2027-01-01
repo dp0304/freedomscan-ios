@@ -5,7 +5,7 @@
 import { startActivityAsync } from "expo-intent-launcher";
 import { router } from "expo-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { useWindowDimensions } from "react-native";
 import type { ListedDocument } from "../lib/library/types.ts";
 import { isMoving } from "../lib/transfer.ts";
 import { mimeOf, openWith, saveToFolder } from "../native/deliver.ts";
@@ -19,6 +19,7 @@ import { BasicModeNote, useBasicMode } from "./basic-mode.tsx";
 import { useThumbUri } from "./doc-row.tsx";
 import { DocsSheet } from "./docs-sheet.tsx";
 import { toastError } from "./errors.ts";
+import { Surface, View } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { Banner, Button, EmptyState, IconButton, Txt } from "./kit.tsx";
 import { goBack } from "./nav-bar.tsx";
@@ -162,9 +163,9 @@ function Connection({ x }: { x: Transfer }) {
     return (
       <Panel style={{ overflow: "hidden" }}>
         <Press accessibilityRole="button" accessibilityLabel={`${t("cv.send.on", { name: x.computers.join(", ") })}, ${t("cv.send.more")}`} onPress={() => setMore(true)} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 14, paddingLeft: 16, paddingRight: 12 }}>
-          <View style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.successBg, alignItems: "center", justifyContent: "center" }}>
+          <Surface style={{ width: 42, height: 42, borderRadius: 21, backgroundColor: c.successBg, alignItems: "center", justifyContent: "center" }}>
             <Icon name="computer" size={23} color={c.success} />
-          </View>
+          </Surface>
           <View style={{ flex: 1, gap: 1 }} accessibilityLiveRegion="polite">
             <Txt v="callout" weight="600" lines={1}>
               {t("cv.send.on", { name: x.computers.join("、") || t("cv.send.computer") })}
@@ -222,8 +223,8 @@ function Computer({ address, code, hint, computers }: { address: string; code: s
       </Txt>
       <View style={{ alignItems: "center" }}>
         <View style={{ width: w - 24, borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: c.borderStrong, padding: 7, paddingBottom: 8 }}>
-          <View style={{ borderRadius: 10, overflow: "hidden", backgroundColor: c.bg }}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 42, paddingHorizontal: 11, backgroundColor: c.surface }}>
+          <View style={{ borderRadius: 10, overflow: "hidden", backgroundColor: c.bgSecondary }}>
+            <Surface style={{ flexDirection: "row", alignItems: "center", gap: 5, height: 42, paddingHorizontal: 11, backgroundColor: c.surface }}>
               {[0, 1, 2].map((i) => (
                 <View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.borderStrong }} />
               ))}
@@ -232,16 +233,16 @@ function Computer({ address, code, hint, computers }: { address: string; code: s
                   {address || " "}
                 </Txt>
               </View>
-            </View>
+            </Surface>
             <View style={{ alignItems: "center", paddingTop: 20, paddingBottom: 24, gap: 16 }}>
               <BrandTile size={34} />
               <View accessible accessibilityLabel={`${t("cv.send.code")} ${code.split("").join(" ")}`} style={{ flexDirection: "row", gap: 5 }}>
                 {(code || "      ").split("").map((digit, i) => (
-                  <View key={i} style={{ width: box, height: Math.round(box * 1.24), marginLeft: i === 3 ? 10 : 0, borderRadius: 10, backgroundColor: c.surface, boxShadow: `0 0 0 1px ${c.border}`, alignItems: "center", justifyContent: "center" }}>
+                  <Surface key={i} style={{ width: box, height: Math.round(box * 1.24), marginLeft: i === 3 ? 10 : 0, borderRadius: 10, backgroundColor: c.surface, boxShadow: `0 0 0 1px ${c.border}`, alignItems: "center", justifyContent: "center" }}>
                     <Txt v="title" tabular style={{ fontSize: Math.round(box * 0.6), lineHeight: Math.round(box * 0.82) }}>
                       {digit}
                     </Txt>
-                  </View>
+                  </Surface>
                 ))}
               </View>
             </View>
@@ -249,12 +250,12 @@ function Computer({ address, code, hint, computers }: { address: string; code: s
         </View>
         <View style={{ width: w, height: 11, borderTopLeftRadius: 3, borderTopRightRadius: 3, borderBottomLeftRadius: 12, borderBottomRightRadius: 12, backgroundColor: c.borderControl }} />
       </View>
-      <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 30, paddingHorizontal: 14, borderRadius: 15, backgroundColor: on ? c.successBg : c.bgSecondary }}>
+      <Surface on={on ? "surface" : undefined} accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 8, minHeight: 30, paddingHorizontal: 14, borderRadius: 15, backgroundColor: on ? c.successBg : c.bgSecondary }}>
         {on ? <Icon name="check" size={17} color={c.success} /> : <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: c.textTertiary }} />}
         <Txt v="footnote" weight="600" color={on ? c.success : c.textSecondary} lines={1}>
           {on ? t("cv.send.on", { name: computers[computers.length - 1] || t("cv.send.computer") }) : t("cv.send.waiting")}
         </Txt>
-      </View>
+      </Surface>
     </Panel>
   );
 }
@@ -342,9 +343,9 @@ function ReceivedRow({ r, onForget }: { r: Received; onForget: () => void }) {
   return (
     <FileRow
       left={
-        <View style={{ width: 38, height: 46, borderRadius: 8, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
+        <Surface style={{ width: 38, height: 46, borderRadius: 8, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
           <Icon name={r.state === "stored" ? "check" : "doc"} size={22} color={c.primaryText} />
-        </View>
+        </Surface>
       }
       name={r.name}
       sub={sub}

@@ -6,7 +6,7 @@
 import type { SyncState } from "@freedomscan/schema";
 import { router } from "expo-router";
 import { memo, type ReactNode } from "react";
-import { Platform, Text, View } from "react-native";
+import { Platform } from "react-native";
 import { syncWord } from "../lib/backup-words.ts";
 import { docLineText, splitName, type DocLineText } from "../lib/doc-line.ts";
 import { docStatusOf, type DocStatusKind } from "../lib/doc-status.ts";
@@ -17,13 +17,14 @@ import type { ListedDocument, SortKey } from "../lib/library/types.ts";
 import { hasWords, markHits } from "../lib/search.ts";
 import { daysBetween } from "../lib/time.ts";
 import { useApp, useSyncState } from "../state/app.tsx";
+import { Surface, Text, View } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { IconButton, Txt } from "./kit.tsx";
 import { PaperThumb, Well } from "./paper.tsx";
 import { Press, spokenActions } from "./press.tsx";
 import { sheets } from "./sheet-store.ts";
 import { SYNC_TONE } from "./sync-badge.tsx";
-import { onBrand, radius, useTheme, type TextVariant } from "./theme.ts";
+import { radius, useTheme, type TextVariant } from "./theme.ts";
 
 export { docDate } from "../lib/doc-line.ts";
 
@@ -107,7 +108,7 @@ export function DocName({ line, v, weight, lines = 2, terms }: { line: Pick<DocL
   );
 }
 
-/** Grid card: the paper sits in a `bgSecondary` well; title (`subhead` 500, 2 lines) and meta under it. */
+/** Grid card: the paper sits in a `tray`; title (`subhead` 500, 2 lines) and meta under it. */
 export const DocGridCard = memo(function DocGridCard({
   doc,
   width,
@@ -152,9 +153,9 @@ export const DocGridCard = memo(function DocGridCard({
       <Well height={wellH} selected={selected}>
         <PaperThumb uri={uri(doc)} width={width - 44} maxHeight={wellH - 32} pages={doc.pages} seed={doc.id} showCount countLabel={String(doc.pages)} />
         {doc.sensitivity === "sensitive" ? (
-          <View style={{ position: "absolute", right: 8, top: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
+          <Surface style={{ position: "absolute", right: 8, top: 8, width: 24, height: 24, borderRadius: 12, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
             <Icon name="lock" size={14} color={c.textSecondary} />
-          </View>
+          </Surface>
         ) : null}
         {selecting ? (
           <View style={{ position: "absolute", left: 10, top: 10 }}>
@@ -239,9 +240,9 @@ export const DocLine = memo(function DocLine({
       <View style={{ width: 54, height: 66, alignItems: "center", justifyContent: "center" }}>
         <PaperThumb uri={uri(doc)} width={50} maxHeight={62} pages={doc.pages} seed={doc.id} />
         {doc.sensitivity === "sensitive" ? (
-          <View style={{ position: "absolute", right: -3, bottom: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
+          <Surface style={{ position: "absolute", right: -3, bottom: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
             <Icon name="lock" size={13} color={c.textSecondary} />
-          </View>
+          </Surface>
         ) : null}
       </View>
       <View style={{ flex: 1, gap: 3 }}>
@@ -268,13 +269,13 @@ export function SelectDot({ on, size = 24, index }: { on: boolean; size?: number
   const { c } = useTheme();
   if (!on) return <View style={{ width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: c.borderControl, backgroundColor: c.surface, opacity: 0.94 }} />;
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: c.chosen, alignItems: "center", justifyContent: "center" }}>
       {index !== undefined ? (
-        <Txt v="label" color={onBrand} weight="700" tabular style={{ lineHeight: 16 }}>
+        <Txt v="label" color={c.onChosen} weight="700" tabular style={{ lineHeight: 16 }}>
           {String(index)}
         </Txt>
       ) : (
-        <Icon name="check" size={Math.round(size * 0.7)} color={onBrand} />
+        <Icon name="check" size={Math.round(size * 0.7)} color={c.onChosen} />
       )}
     </View>
   );

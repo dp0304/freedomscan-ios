@@ -4,10 +4,11 @@
  */
 import { router } from "expo-router";
 import { useCallback, useState, type ComponentProps, type ReactNode } from "react";
-import { ActivityIndicator, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
+import { StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../state/app.tsx";
 import { useColumn } from "./column.tsx";
+import { ActivityIndicator, Canvas } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { IconButton, Screen, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
@@ -48,10 +49,10 @@ export function NavBar({
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   return (
-    <View style={{ paddingTop: insets.top, backgroundColor: c.bg, zIndex: 5 }}>
+    <View style={{ paddingTop: insets.top, zIndex: 5 }}>
       {/* Large type needs the room: title and line would touch what stands below them. */}
-      <View style={{ minHeight: barHeight + 2, paddingVertical: 4, flexDirection: "row", alignItems: "center", paddingLeft: 6 + side, paddingRight: 8 + side, gap: 2 }}>
-        <IconButton icon={icon} label={t(icon === "close" ? "common.close" : "common.back")} onPress={onBack} size={44} />
+      <View style={{ minHeight: barHeight + 2, paddingVertical: 4, flexDirection: "row", alignItems: "center", paddingLeft: 8 + side, paddingRight: 10 + side, gap: 6 }}>
+        <IconButton icon={icon} label={t(icon === "close" ? "common.close" : "common.back")} onPress={onBack} size={40} style={{ marginHorizontal: 2 }} />
         <Press
           accessibilityRole={onTitle ? "button" : "header"}
           accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}
@@ -82,9 +83,9 @@ export function NavBar({
 
 /** A word on the right of the bar: a white pill, like that of the assistant on the home screen. Tinted, it could hardly be seen on the canvas. */
 export function BarPill({ title, icon, onPress, disabled }: { title: string; icon?: IconName; onPress: () => void; disabled?: boolean }) {
-  const { c, shadow, scheme } = useTheme();
+  const { c, scheme } = useTheme();
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={title}
       accessibilityState={{ disabled: Boolean(disabled) }}
@@ -92,7 +93,7 @@ export function BarPill({ title, icon, onPress, disabled }: { title: string; ico
       onPress={onPress}
       hitSlop={6}
       scaleOnAndroid
-      style={{ minHeight: 36, borderRadius: 18, paddingLeft: icon ? 11 : 14, paddingRight: 14, marginRight: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: scheme === "dark" ? c.elevated : c.surface, boxShadow: shadow.xs, overflow: "hidden", opacity: disabled ? 0.45 : 1 }}
+      style={{ minHeight: 36, borderRadius: 18, paddingLeft: icon ? 11 : 14, paddingRight: 14, marginRight: 8, flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: scheme === "dark" ? c.elevated : c.surface, overflow: "hidden", opacity: disabled ? 0.45 : 1 }}
     >
       {icon ? <Icon name={icon} size={18} color={c.primary} /> : null}
       <Txt v="subhead" weight="600" lines={1} maxScale={1.2}>
@@ -111,14 +112,13 @@ export function useUnder(): { under: boolean; onScroll: (e: NativeSyntheticEvent
 
 /** A scrolling screen under its bar: settings and everything else that is one column of cards. */
 export function BarScreen({ children, bar, ...screen }: ComponentProps<typeof Screen> & { bar: Omit<ComponentProps<typeof NavBar>, "line"> }) {
-  const { c } = useTheme();
   const { under, onScroll } = useUnder();
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar {...bar} line={under} />
       <Screen {...screen} onScroll={onScroll}>
         {children}
       </Screen>
-    </View>
+    </Canvas>
   );
 }

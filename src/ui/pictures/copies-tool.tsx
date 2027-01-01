@@ -3,7 +3,7 @@
  * copy is for written across it, and the few things people change.
  */
 import { useMemo, useState } from "react";
-import { View } from "react-native";
+
 import { cardKind, cardKinds, isPersonal, sideSize, type CardKind, type CardKindId } from "../../lib/pictures/card-kinds.ts";
 import { copyCounts, layoutCopyPage, type CopyArrange } from "../../lib/pictures/copy-layout.ts";
 import { COPY_REASONS, copyMark } from "../../lib/pictures/copy-marks.ts";
@@ -18,6 +18,7 @@ import { usePref } from "../../state/prefs.ts";
 import { useColumn } from "../column.tsx";
 import { TextSheet } from "../edit-sheets.tsx";
 import { toastError } from "../errors.ts";
+import { Surface, View } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Button, Chip, IconButton, Sheet, TextField, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
@@ -239,7 +240,7 @@ export function CopiesTool({ sides: given, kind: givenKind, folder, of, onScan, 
               {sides.map((s, i) => {
                 const on = selected === s.key;
                 return (
-                  <Press key={s.key} accessibilityRole="button" accessibilityLabel={t("pi.copies.side", { n: i + 1 })} accessibilityState={{ selected: on }} onPress={() => setSelected(on ? null : s.key)} ripple={false} scaleOnAndroid style={{ height: 82, minWidth: 64, borderRadius: radius.md, padding: 6, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtle : c.bg, borderWidth: 2, borderColor: on ? c.primary : "transparent" }}>
+                  <Press ground={on ? "surface" : undefined} key={s.key} accessibilityRole="button" accessibilityLabel={t("pi.copies.side", { n: i + 1 })} accessibilityState={{ selected: on }} onPress={() => setSelected(on ? null : s.key)} ripple={false} scaleOnAndroid style={{ height: 82, minWidth: 64, borderRadius: radius.md, padding: 6, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtle : c.bgSecondary, borderWidth: 2, borderColor: on ? c.primary : "transparent" }}>
                     <PaperThumb uri={s.side.uri} width={Math.min(108, Math.round((64 * s.side.width) / s.side.height))} maxHeight={64} aspect={s.side.width / s.side.height} seed={s.key} />
                   </Press>
                 );
@@ -292,11 +293,11 @@ function PlaceDrawing({ sides, paper, arrange, on }: { sides: readonly { w: numb
   const layout = layoutCopyPage({ sides: two.length ? two : [{ w: 85.6, h: 54 }, { w: 85.6, h: 54 }], paper, arrange });
   const k = 46 / paper.h;
   return (
-    <View style={{ width: paper.w * k, height: paper.h * k, borderRadius: 3, backgroundColor: c.surface, borderWidth: 1, borderColor: on ? c.primary : c.borderStrong }}>
+    <Surface style={{ width: paper.w * k, height: paper.h * k, borderRadius: 3, backgroundColor: c.surface, borderWidth: 1, borderColor: on ? c.primary : c.borderStrong }}>
       {(layout.pages[0] ?? []).map((b, i) => (
-        <View key={i} style={{ position: "absolute", left: b.x * k - 1, top: b.y * k - 1, width: b.w * k, height: b.h * k, borderRadius: 1.5, backgroundColor: on ? c.primary : c.textTertiary, opacity: on ? 0.78 : 0.5 }} />
+        <View key={i} style={{ position: "absolute", left: b.x * k - 1, top: b.y * k - 1, width: b.w * k, height: b.h * k, borderRadius: 1.5, backgroundColor: on ? c.accent : c.textTertiary, opacity: on ? 0.78 : 0.5 }} />
       ))}
-    </View>
+    </Surface>
   );
 }
 
@@ -340,7 +341,7 @@ function KindSheet({ visible, mainland, value, business, size, onClose, onPick, 
         {cardKinds(mainland).filter((k) => business || k.id !== "business").map((k) => {
           const on = k.id === value;
           return (
-            <Press key={k.id} accessibilityRole="radio" accessibilityLabel={t(`pi.kind.${k.id}`)} accessibilityState={{ checked: on }} onPress={() => (setW(""), setH(""), onPick(k.id))} style={{ width: "31.5%", minHeight: 74, borderRadius: radius.md, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: on ? c.primarySubtle : c.bg, borderWidth: 2, borderColor: on ? c.primary : "transparent", overflow: "hidden" }}>
+            <Press ground={on ? "surface" : undefined} key={k.id} accessibilityRole="radio" accessibilityLabel={t(`pi.kind.${k.id}`)} accessibilityState={{ checked: on }} onPress={() => (setW(""), setH(""), onPick(k.id))} style={{ width: "31.5%", minHeight: 74, borderRadius: radius.md, alignItems: "center", justifyContent: "center", gap: 5, backgroundColor: on ? c.primarySubtle : c.bgSecondary, borderWidth: 2, borderColor: on ? c.primary : "transparent", overflow: "hidden" }}>
               <Icon name={KIND_ICON[k.id]} size={24} color={on ? c.primaryText : c.textSecondary} />
               <Txt v="footnote" lines={1} color={on ? c.primaryText : c.text} style={{ fontWeight: on ? "600" : "500" }}>
                 {t(`pi.kind.${k.id}`)}

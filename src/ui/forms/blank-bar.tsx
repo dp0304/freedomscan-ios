@@ -1,7 +1,7 @@
 /** Stands on the keyboard while a blank is filled in: which one it is, what the card has for it, and the words. */
 import type { ProfileCard } from "@freedomscan/schema";
 import { useEffect, useRef, useState } from "react";
-import { Keyboard, TextInput, View, type TextInputInstance } from "react-native";
+import { Keyboard, View, type TextInputInstance } from "react-native";
 import { type BlankValue, shownText, titleOf, typedValue } from "@freedomscan/core/sheet";
 import type { FoundBlank as Blank } from "@freedomscan/ocr/blanks";
 import { isoDate } from "../../lib/time.ts";
@@ -9,11 +9,12 @@ import { useApp } from "../../state/app.tsx";
 import { Calendar } from "../calendar.tsx";
 import { DarkChip, darkSurface, dimText } from "../dark.tsx";
 import { PanelRow } from "../editor/controls.tsx";
+import { TextInput } from "../ground.tsx";
 import { useGrowing } from "../growing.ts";
 import { Icon } from "../icons.tsx";
 import { IconButton, Sheet, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { alpha, DARK_THEME, onCamera, textStyle } from "../theme.ts";
+import { alpha, camera, DARK_THEME, onCamera, textStyle } from "../theme.ts";
 import type { Fill } from "./use-fill.ts";
 
 /** Marks for a place where no box was found. */
@@ -64,7 +65,7 @@ export function BlankBar({ fill, blank, card, cards, bottom, onHeight }: { fill:
   const today = day ? fill.day(blank, isoDate(new Date())) : null;
   const doubt = fill.doubts.find((d) => d.blank === blank)?.doubt;
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom, backgroundColor: "#1A1C22", borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 6, paddingBottom: 8, gap: 4 }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom, backgroundColor: camera.panel, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 6, paddingBottom: 8, gap: 4 }}>
       <View style={{ minHeight: 40, flexDirection: "row", alignItems: "center", paddingLeft: 16, paddingRight: 6 }}>
         <View style={{ flex: 1 }} accessibilityLiveRegion="polite">
           <Txt v="subhead" color={onCamera} lines={1} style={{ fontWeight: "600" }}>
@@ -130,8 +131,8 @@ export function BlankBar({ fill, blank, card, cards, bottom, onHeight }: { fill:
           />
           {text ? <IconButton size={44} icon="close" color={alpha(onCamera, 0.7)} label={t("ff.clear")} onPress={() => put(blank.units ? blank.units.map(() => "") : "")} /> : null}
         </View>
-        <Press accessibilityRole="button" accessibilityLabel={t("common.done")} onPress={done} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.primary, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          <Icon name="check" size={24} color={c.onPrimary} />
+        <Press accessibilityRole="button" accessibilityLabel={t("common.done")} onPress={done} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          <Icon name="check" size={24} color={c.onAccent} />
         </Press>
       </View>
       <Sheet

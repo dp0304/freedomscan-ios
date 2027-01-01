@@ -18,6 +18,7 @@ import { ListCell } from "../src/ui/doc-list.tsx";
 import { DocLine } from "../src/ui/doc-row.tsx";
 import { ChoiceSheet } from "../src/ui/edit-sheets.tsx";
 import { docTypeIcon } from "../src/ui/glyphs.ts";
+import { Canvas } from "../src/ui/ground.tsx";
 import { Chip, EmptyState, IconButton, SearchField, StatusPill, TextLink, Txt } from "../src/ui/kit.tsx";
 import { goBack } from "../src/ui/nav-bar.tsx";
 import { UnsearchedScripts } from "../src/ui/read/script-offer.tsx";
@@ -76,7 +77,7 @@ export default function Search() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top }}>
+    <Canvas style={{ paddingTop: insets.top }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 2, paddingLeft: 6 + side, paddingRight: pageInset + side, paddingVertical: 6 }}>
         <IconButton icon="back" label={t("common.back")} size={44} onPress={goBack} />
         <View style={{ flex: 1 }}>
@@ -195,6 +196,6 @@ export default function Search() {
         />
       )}
       <ChoiceSheet<Period> visible={sheet} title={t("se.period")} options={PERIODS.map((p) => ({ value: p, label: t(`se.period.${p}`) }))} value={period} onPick={setPeriod} onClose={() => setSheet(false)} />
-    </View>
+    </Canvas>
   );
 }

@@ -9,6 +9,7 @@ import type { FolderRecord, ListedDocument } from "../lib/library/types.ts";
 import { useApp } from "../state/app.tsx";
 import { useHue } from "./art.tsx";
 import { useThumbUri } from "./doc-row.tsx";
+import { Surface } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { BAR_LABEL, Txt } from "./kit.tsx";
 import { PaperThumb } from "./paper.tsx";
@@ -33,7 +34,8 @@ export function FolderTile({ folder, count, previews, width, onPress, onLongPres
   const tone = useHue(folderHue(folder));
   const pocketTop = Math.round(width * 0.31);
   const h = pocketTop + pocketHeight(width, fontScale);
-  const back = scheme === "dark" ? alpha(tone.main, 0.5) : alpha(tone.main, 0.42);
+  // The back of the folder is a step away from the ground: darker on the pale one, lighter on the dark one.
+  const back = scheme === "dark" ? alpha(tone.soft, 0.34) : alpha(tone.main, 0.42);
   const paper = Math.round(width * 0.27);
   return (
     <Press
@@ -45,7 +47,7 @@ export function FolderTile({ folder, count, previews, width, onPress, onLongPres
       scaleOnAndroid
       style={{ width, height: h }}
     >
-      <View style={{ position: "absolute", left: 0, top: 0, width: Math.round(width * 0.46), height: 28, borderTopLeftRadius: 12, borderTopRightRadius: 12, backgroundColor: back }} />
+      <View style={{ position: "absolute", left: 0, top: 0, width: Math.round(width * 0.46), height: 11, borderTopLeftRadius: 11, borderTopRightRadius: 11, backgroundColor: back }} />
       <View style={{ position: "absolute", left: 0, right: 0, top: 11, bottom: 0, borderRadius: 14, borderTopLeftRadius: 0, backgroundColor: back }} />
       {previews.slice(0, 3).map((d, i, all) => {
         const mid = (all.length - 1) / 2;
@@ -55,7 +57,7 @@ export function FolderTile({ folder, count, previews, width, onPress, onLongPres
           </View>
         );
       })}
-      <View
+      <Surface
         style={{
           position: "absolute",
           left: 0,
@@ -80,7 +82,7 @@ export function FolderTile({ folder, count, previews, width, onPress, onLongPres
         <Txt v="label" color={c.textSecondary} tabular lines={1} maxScale={BAR_LABEL} fit style={{ fontWeight: "400" }}>
           {count > 0 ? t("common.documents", { count }) : t("fo.none")}
         </Txt>
-      </View>
+      </Surface>
     </Press>
   );
 }

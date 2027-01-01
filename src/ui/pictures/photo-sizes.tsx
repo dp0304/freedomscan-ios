@@ -12,7 +12,7 @@ import { useColumn } from "../column.tsx";
 import { Icon } from "../icons.tsx";
 import { Button, SearchField, Segmented, Sheet, TextField, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { pageInset, radius, useTheme } from "../theme.ts";
+import { pageInset, radius, SEAM, useTheme } from "../theme.ts";
 
 /** Print sizes this app adds; all others have their names in @freedomscan/i18n. */
 const OURS = new Set(["own", "tw-1inch", "tw-2inch", "tw-2inch-half", "cn-1small", "cn-1large", "cn-2small"]);
@@ -86,14 +86,14 @@ export function PhotoSizes({ value, all, own, onPick, onOwn, bottom, header }: {
   const row = (s: IdPhotoSpec, first: boolean, last: boolean, onPress: () => void, detail: string) => {
     const on = s.id === value;
     return (
-      <Press
+      <Press ground="surface"
         key={s.id}
         accessibilityRole="radio"
         accessibilityLabel={`${words.full(s)}, ${detail}`}
         accessibilityState={{ checked: on }}
         onPress={onPress}
         feedback="highlight"
-        style={{ marginHorizontal: pageInset, backgroundColor: c.surface, minHeight: 68, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 14, borderTopLeftRadius: first ? radius.card : 0, borderTopRightRadius: first ? radius.card : 0, borderBottomLeftRadius: last ? radius.card : 0, borderBottomRightRadius: last ? radius.card : 0 }}
+        style={{ marginHorizontal: pageInset, marginTop: first ? 0 : SEAM, backgroundColor: c.surface, minHeight: 68, paddingHorizontal: 16, flexDirection: "row", alignItems: "center", gap: 14, borderTopLeftRadius: first ? radius.card : 0, borderTopRightRadius: first ? radius.card : 0, borderBottomLeftRadius: last ? radius.card : 0, borderBottomRightRadius: last ? radius.card : 0 }}
       >
         <View style={{ width: 44, alignItems: "center" }}>
           <SizeDrawing spec={s} height={44} on={on} />

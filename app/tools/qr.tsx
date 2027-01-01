@@ -311,8 +311,8 @@ function Foot({ icon, label, onPress, busy, disabled, count }: { icon: IconName;
       <View>
         <Icon name={icon} size={25} color={onCamera} />
         {count ? (
-          <View style={{ position: "absolute", top: -7, left: 16, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: DARK_THEME.c.primary, alignItems: "center", justifyContent: "center" }}>
-            <Txt v="caption" color="#0B1020" tabular weight="700" style={{ fontSize: 11, lineHeight: 14 }}>
+          <View style={{ position: "absolute", top: -7, left: 16, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: DARK_THEME.c.accent, alignItems: "center", justifyContent: "center" }}>
+            <Txt v="caption" color={DARK_THEME.c.onAccent} tabular weight="700" style={{ fontSize: 11, lineHeight: 14 }}>
               {count}
             </Txt>
           </View>

@@ -1,12 +1,13 @@
 /**
  * Tab screens: the large title sits in the same row as the actions, and a compact bar fills in
- * (title, `bg` and a hairline) once it scrolls away. Stack screens use the native header
+ * (title and the top colour of the canvas) once it scrolls away. Stack screens use the native header
  * (see app/_layout).
  */
 import { useRef, type ReactElement, type ReactNode } from "react";
 import { Animated, StyleSheet, View, type ListRenderItem, type ScrollView, type StyleProp, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColumn } from "./column.tsx";
+import { Canvas } from "./ground.tsx";
 import { Txt } from "./kit.tsx";
 import { barHeight, isIOS, pageInset, scanButtonRise, textStyle, useTheme } from "./theme.ts";
 
@@ -17,7 +18,7 @@ function LargeTitle({ title, overline, actions }: { title: string; overline?: st
   const { c } = useTheme();
   return (
     <View>
-      <Txt v="largeTitle" header lines={1} style={{ fontSize: 28, lineHeight: TITLE_H, height: TITLE_H, fontWeight: "700", paddingRight: actions ? 132 : 0 }}>
+      <Txt v="largeTitle" header lines={1} style={{ fontSize: 30, lineHeight: TITLE_H, height: TITLE_H, paddingRight: actions ? 132 : 0 }}>
         {title}
       </Txt>
       {overline ? (
@@ -39,7 +40,7 @@ function CompactBar({ title, actions, y }: { title: string; actions?: ReactNode;
     <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top + barHeight }}>
       <Animated.View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: fill, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: c.bgTop, opacity: fill }]}
       />
       <View pointerEvents="box-none" style={{ marginTop: insets.top, height: barHeight, flexDirection: "row", alignItems: "center", paddingLeft: pageInset + side, paddingRight: pageInset + side - 8 }}>
         <Animated.Text
@@ -48,7 +49,7 @@ function CompactBar({ title, actions, y }: { title: string; actions?: ReactNode;
           importantForAccessibility="no"
           style={[
             textStyle(isIOS ? "headline" : "title"),
-            { color: c.text, opacity: fill, flex: 1, textAlign: isIOS ? "center" : "left", fontWeight: "600" },
+            { color: c.text, opacity: fill, flex: 1, textAlign: isIOS ? "center" : "left" },
             isIOS ? { position: "absolute", left: 80, right: 80 } : null,
           ]}
         >
@@ -80,12 +81,11 @@ export function TabScreen({
   scrollRef?: React.RefObject<ScrollView | null>;
   contentStyle?: StyleProp<ViewStyle>;
 }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const y = useRef(new Animated.Value(0)).current;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Animated.ScrollView
         ref={scrollRef as never}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
@@ -103,7 +103,7 @@ export function TabScreen({
         {children}
       </Animated.ScrollView>
       <CompactBar title={title} actions={actions} y={y} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -136,12 +136,11 @@ export function TabList<T>({
   gap?: number;
   bottom?: number;
 }) {
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const y = useRef(new Animated.Value(0)).current;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Animated.FlatList
         key={columns}
         data={data as never}
@@ -168,6 +167,6 @@ export function TabList<T>({
         ListEmptyComponent={empty ?? undefined}
       />
       <CompactBar title={title} actions={actions} y={y} />
-    </View>
+    </Canvas>
   );
 }

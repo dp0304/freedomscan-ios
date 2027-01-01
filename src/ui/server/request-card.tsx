@@ -1,7 +1,7 @@
 /** What an AI asks for that is connected to the user's own server (§8.18): every change is seen here before it happens. */
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { FlatList, Modal, Text, useWindowDimensions, View } from "react-native";
+import { FlatList, Modal, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { atStart } from "../../lib/i18n/index.ts";
 import type { AiRequest } from "../../lib/server/client.ts";
@@ -13,6 +13,7 @@ import { syncController } from "../../native/sync.ts";
 import { useApp } from "../../state/app.tsx";
 import { HueTile, Panel } from "../art.tsx";
 import { serverErrorText } from "../errors.ts";
+import { Canvas, Text } from "../ground.tsx";
 import { Button, TextLink, Txt } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
 import { PaperThumb } from "../paper.tsx";
@@ -199,7 +200,6 @@ function PageOf({ made, page, aspect, onPress }: { made: RequestPages | null; pa
 
 function Viewer({ made, at, onAt, onClose }: { made: RequestPages; at: number; onAt: (i: number) => void; onClose: () => void }) {
   const { t } = useApp();
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const [height, setHeight] = useState(0);
@@ -216,12 +216,12 @@ function Viewer({ made, at, onAt, onClose }: { made: RequestPages; at: number; o
   const pages: SheetPicture[] = made.pages.map((p, i) => ({ uri: large[i] ?? null, width: p.width, height: p.height }));
   return (
     <Modal visible animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar icon="close" title={t("rq.pages")} subtitle={`${at + 1} / ${made.pages.length}`} onBack={onClose} />
         <View style={{ flex: 1, marginBottom: insets.bottom }} onLayout={(e) => setHeight(e.nativeEvent.layout.height)}>
           {height > 0 ? <SheetPager pages={pages} at={at} onAt={onAt} width={width} height={height} pad={10} /> : null}
         </View>
-      </View>
+      </Canvas>
     </Modal>
   );
 }

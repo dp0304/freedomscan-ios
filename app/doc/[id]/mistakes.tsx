@@ -2,23 +2,21 @@
 import type { Box } from "@freedomscan/schema";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { View } from "react-native";
 import { marksOf, settle } from "../../../src/lib/study/marks.ts";
 import { useDocs } from "../../../src/native/docs.ts";
 import { gradeNotes } from "../../../src/native/grade-notes.ts";
 import { useApp } from "../../../src/state/app.tsx";
 import { useDocText } from "../../../src/state/doc-text.ts";
 import { useDocument } from "../../../src/state/docs.ts";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { goBack, NavBar } from "../../../src/ui/nav-bar.tsx";
 import { PageStrip } from "../../../src/ui/page-strip.tsx";
 import { Collect, type CollectPage } from "../../../src/ui/study/collect.tsx";
-import { useTheme } from "../../../src/ui/theme.ts";
 import { toast } from "../../../src/ui/toast.tsx";
 
 export default function DocumentMistakes() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useApp();
-  const { c } = useTheme();
   const docs = useDocs();
   const open = useDocument(id);
   const text = useDocText(id, open?.state);
@@ -59,10 +57,10 @@ export default function DocumentMistakes() {
   const at = pages.findIndex((p) => p.key === now);
   if (!open || !wrong || pages.length === 0 || kept)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <Stack.Screen options={{ headerShown: false }} />
         <NavBar title={t("aix.mis.pick")} />
-      </View>
+      </Canvas>
     );
   const subject = open.doc.meta.fields.find((f) => f.key === "subject")?.value;
   const where = (k: string) => (pages.length > 1 ? `${open.doc.title} · ${t("aix.page", { page: pages.findIndex((p) => p.key === k) + 1 })}` : open.doc.title);

@@ -355,13 +355,13 @@ function Counter({ photo, onBack, onNoted }: { photo: AddedPicture; onBack: () =
               {tally.kinds.map((k) => {
                 const on = k.id === kind.id;
                 return (
-                  <Press
+                  <Press ground={on ? "surface" : undefined}
                     key={k.id}
                     accessibilityRole="button"
                     accessibilityLabel={`${nameOf(k)}, ${countOf(tally, k.id)}`}
                     accessibilityState={{ selected: on }}
                     onPress={() => (on ? setKindSheet(true) : setTally({ ...tally, active: k.id }))}
-                    style={{ width: 112, height: 78, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.primary : "transparent", backgroundColor: on ? c.primarySubtle : c.bg, paddingHorizontal: 10, paddingVertical: 8, justifyContent: "space-between", overflow: "hidden" }}
+                    style={{ width: 112, height: 78, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.primary : "transparent", backgroundColor: on ? c.primarySubtle : c.bgSecondary, paddingHorizontal: 10, paddingVertical: 8, justifyContent: "space-between", overflow: "hidden" }}
                   >
                     <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                       <Txt v="title" tabular lines={1}>
@@ -484,7 +484,7 @@ function List({ list, onBack, onNext }: { list: readonly CountEntry[]; onBack: (
       <Panel style={{ overflow: "hidden" }}>
         {list.map((e) => (
           <Press key={e.id} accessibilityRole="button" accessibilityLabel={`${entryTotal(e)}, ${label(e) || when(e)}`} onPress={() => (setNote(e.note), setOpen(e.id))} feedback="highlight" style={{ minHeight: 76, flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: 14 }}>
-            <View style={{ width: 52, height: 52, borderRadius: 8, overflow: "hidden", backgroundColor: c.bg }}>
+            <View style={{ width: 52, height: 52, borderRadius: 8, overflow: "hidden", backgroundColor: c.bgSecondary }}>
               {/* Higher than its frame: the lines below the photo stay out of it. */}
               <Image source={{ uri: countedUri(e) }} contentFit="cover" contentPosition="top" recyclingKey={e.id} style={{ width: 52, height: 68 }} />
             </View>
@@ -532,7 +532,7 @@ function List({ list, onBack, onNext }: { list: readonly CountEntry[]; onBack: (
       <Sheet visible={entry !== null} onClose={closeEntry} title={shown ? t("pi.count.total", { count: entryTotal(shown) }) : ""} closeLabel={t("common.close")}>
         {shown ? (
           <View style={{ gap: 16 }}>
-            <Image source={{ uri: countedUri(shown) }} contentFit="contain" style={{ width: "100%", height: 280, borderRadius: 8, backgroundColor: c.bg }} />
+            <Image source={{ uri: countedUri(shown) }} contentFit="contain" style={{ width: "100%", height: 280, borderRadius: 8, backgroundColor: c.bgSecondary }} />
             <TextField label={t("pi.count.note")} value={note} onChangeText={setNote} placeholder={t("pi.count.note.hint")} />
             <MenuList
               items={[

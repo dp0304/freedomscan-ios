@@ -39,12 +39,13 @@ import { askToLeave, endScan } from "../src/ui/capture/unfinished.ts";
 import { BUTTON_COLUMN, useBeside } from "../src/ui/column.tsx";
 import { DARK_BAR_H, DarkChip, DarkPill, DarkScreen, darkSurface, DarkSwitch, dimText } from "../src/ui/dark.tsx";
 import { toastError } from "../src/ui/errors.ts";
+import { Surface } from "../src/ui/ground.tsx";
 import { Icon, type IconName } from "../src/ui/icons.tsx";
-import { Button, IconButton, Sheet, Txt } from "../src/ui/kit.tsx";
+import { BAR_LABEL, Button, IconButton, Sheet, Txt } from "../src/ui/kit.tsx";
 import { goBack } from "../src/ui/nav-bar.tsx";
 import { Press } from "../src/ui/press.tsx";
 import { sheets } from "../src/ui/sheet-store.ts";
-import { DARK_THEME, onCamera } from "../src/ui/theme.ts";
+import { camera as cameraColors, DARK_THEME, onCamera } from "../src/ui/theme.ts";
 import { toast } from "../src/ui/toast.tsx";
 import { useBack } from "../src/ui/use-back.ts";
 
@@ -450,7 +451,7 @@ export default function CameraScreen() {
 
       <View style={{ flex: 1, flexDirection: beside ? "row" : "column", alignItems: beside ? "flex-start" : "center" }}>
         <View style={{ width: across, alignItems: "center" }}>
-          <View style={{ width: viewW, height: viewH, overflow: "hidden", backgroundColor: "#0B0C10", borderRadius: viewW < across ? 14 : 0 }}>
+          <View style={{ width: viewW, height: viewH, overflow: "hidden", backgroundColor: cameraColors.well, borderRadius: viewW < across ? 14 : 0 }}>
             <ScanCamera
               key={cameraNo}
               ref={camera}
@@ -462,6 +463,7 @@ export default function CameraScreen() {
               quality={prefs.hd ? "max" : "balanced"}
               detect={setup.detect}
               guide={setup.guide}
+              overlayColor={cameraColors.frameLocked}
               autoCapture={mayFire({ auto, ready: ready !== null, focused, busy: shooting || finishing, covered: row !== null || sheet !== null })}
               onCameraReady={(e) => {
                 setReady(e);
@@ -611,7 +613,7 @@ function Side({ icon, label, onPress }: { icon: IconName; label: string; onPress
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: darkSurface, alignItems: "center", justifyContent: "center" }}>
         <Icon name={icon} size={22} color={onCamera} />
       </View>
-      <Txt v="label" color={dimText} lines={1} style={{ fontSize: 11.5, lineHeight: 16 }}>
+      <Txt v="label" color={dimText} lines={1} maxScale={BAR_LABEL} fit style={{ fontSize: 11.5, lineHeight: 16 }}>
         {label}
       </Txt>
     </Press>
@@ -628,10 +630,10 @@ function Sides({ labels, done }: { labels: readonly [string, string]; done: numb
         const now = i === done;
         return (
           <View key={label} accessible accessibilityState={{ selected: now, checked: past }} accessibilityLabel={label} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            {i > 0 ? <View style={{ width: 18, height: 2, borderRadius: 1, backgroundColor: done > 0 ? c.primary : darkSurface }} /> : null}
-            <View style={{ height: 34, borderRadius: 17, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: now ? "rgba(255,255,255,0.92)" : darkSurface }}>
+            {i > 0 ? <View style={{ width: 18, height: 2, borderRadius: 1, backgroundColor: done > 0 ? c.accent : darkSurface }} /> : null}
+            <View style={{ height: 34, borderRadius: 17, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: now ? c.accent : darkSurface }}>
               {past ? <Icon name="check" size={16} color={c.primary} /> : null}
-              <Txt v="subhead" color={now ? "#11131A" : dimText} weight={now ? "600" : "500"} style={{ fontSize: 13.5 }}>
+              <Txt v="subhead" color={now ? c.onAccent : dimText} weight={now ? "600" : "500"} style={{ fontSize: 13.5 }}>
                 {label}
               </Txt>
             </View>
@@ -646,12 +648,12 @@ function Sides({ labels, done }: { labels: readonly [string, string]; done: numb
 function Chosen({ label, removeLabel, onRemove }: { label: string; removeLabel: string; onRemove: (() => void) | null }) {
   const c = DARK_THEME.c;
   return (
-    <View style={{ height: 34, borderRadius: 17, paddingLeft: 13, paddingRight: onRemove ? 4 : 13, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: c.primarySubtleStrong, flexShrink: 1 }}>
+    <Surface style={{ height: 34, borderRadius: 17, paddingLeft: 13, paddingRight: onRemove ? 4 : 13, flexDirection: "row", alignItems: "center", gap: 2, backgroundColor: c.primarySubtleStrong, flexShrink: 1 }}>
       <Txt v="subhead" color={c.primaryText} lines={1} weight="600" style={{ fontSize: 13.5, flexShrink: 1 }}>
         {label}
       </Txt>
       {onRemove ? <IconButton size={28} icon="crossMark" label={removeLabel} color={c.primaryText} onPress={onRemove} /> : null}
-    </View>
+    </Surface>
   );
 }
 

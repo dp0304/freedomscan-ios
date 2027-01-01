@@ -4,12 +4,13 @@
  */
 import type { MaskDrawing } from "@freedomscan/studio/types";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { markNames, noMarks, withoutMarks } from "../../lib/mask.ts";
 import { engine } from "../../native/engine/index.ts";
 import { useApp } from "../../state/app.tsx";
 import { usePref } from "../../state/prefs.ts";
 import { DarkSwitch, dimText } from "../dark.tsx";
+import { ActivityIndicator } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { DARK_THEME, onCamera } from "../theme.ts";

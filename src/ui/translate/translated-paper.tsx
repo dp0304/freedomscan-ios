@@ -11,6 +11,7 @@ import { useApp } from "../../state/app.tsx";
 import { usePageUri } from "../../state/docs.ts";
 import { IconButton, Txt } from "../kit.tsx";
 import { isReducedMotion } from "../motion.ts";
+import { Ground } from "../ground.tsx";
 import { alpha, radius, useTheme } from "../theme.ts";
 import { ZoomPaper } from "../zoom.tsx";
 import type { Sheet, Translated } from "./use-translation.ts";
@@ -100,15 +101,16 @@ export function TranslatedPaper({
 /** One sentence of the page, large enough to show it to somebody: hear it, copy it. */
 export function PieceCard({ text, source, onSpeak, onCopy, onClose }: { text: string; source: string; onSpeak?: () => void; onCopy: () => void; onClose: () => void }) {
   const { t } = useApp();
-  const { c, shadow, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const still = isReducedMotion();
   return (
     <Animated.View
       entering={still ? undefined : FadeInDown.duration(200)}
       exiting={still ? undefined : FadeOutDown.duration(130)}
       accessibilityLiveRegion="polite"
-      style={{ position: "absolute", left: 12, right: 12, bottom: 10, borderRadius: radius.card, backgroundColor: c.elevated, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.08)" : shadow.md, paddingTop: 14, paddingBottom: 4, paddingLeft: 16, paddingRight: 4 }}
+      style={{ position: "absolute", left: 12, right: 12, bottom: 10, borderRadius: radius.card, backgroundColor: c.elevated, boxShadow: fx.rise, paddingTop: 14, paddingBottom: 4, paddingLeft: 16, paddingRight: 4 }}
     >
+      <Ground>
       <View style={{ paddingRight: 12, gap: 4 }}>
         <Txt v="headline" lines={6} selectable style={{ fontWeight: "500" }}>
           {text}
@@ -123,6 +125,7 @@ export function PieceCard({ text, source, onSpeak, onCopy, onClose }: { text: st
         <View style={{ flex: 1 }} />
         <IconButton icon="close" label={t("common.close")} size={48} color={c.textTertiary} onPress={onClose} />
       </View>
+      </Ground>
     </Animated.View>
   );
 }

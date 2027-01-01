@@ -10,6 +10,7 @@ import { BUTTON_COLUMN, useColumn } from "../column.tsx";
 import { DocPicker } from "../doc-picker.tsx";
 import { SelectDot } from "../doc-row.tsx";
 import { toastError } from "../errors.ts";
+import { Canvas, Surface } from "../ground.tsx";
 import { Button, Txt } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
 import { PaperThumb } from "../paper.tsx";
@@ -29,7 +30,6 @@ export interface PickedPage {
 
 export function PagesModal({ visible, single, onClose, onPick }: { visible: boolean; /** One page is enough: a tap takes it. */ single?: boolean; onClose: () => void; onPick: (pages: PickedPage[], doc: ListedDocument) => void }) {
   const { t } = useApp();
-  const { c } = useTheme();
   const [doc, setDoc] = useState<ListedDocument | null>(null);
   const close = () => {
     setDoc(null);
@@ -37,7 +37,7 @@ export function PagesModal({ visible, single, onClose, onPick }: { visible: bool
   };
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={() => (doc ? setDoc(null) : close())} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         {doc ? (
           <Pages
             key={doc.id}
@@ -55,7 +55,7 @@ export function PagesModal({ visible, single, onClose, onPick }: { visible: bool
             <DocPicker onPick={setDoc} />
           </>
         )}
-      </View>
+      </Canvas>
     </Modal>
   );
 }
@@ -134,14 +134,14 @@ function Cell({ docId, page, index, width, at, onPress }: { docId: string; page:
   const on = at !== undefined && at >= 0;
   return (
     <Press accessibilityRole={at === undefined ? "button" : "checkbox"} accessibilityLabel={t("pi.pick.page", { page: index + 1 })} accessibilityState={at === undefined ? undefined : { checked: on }} onPress={onPress} ripple={false} scaleOnAndroid style={{ width, alignItems: "center", gap: 5 }}>
-      <View collapsable={false} style={{ width, height: h, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtle : "transparent" }}>
+      <Surface on={on ? "surface" : undefined} collapsable={false} style={{ width, height: h, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtle : "transparent" }}>
         <PaperThumb uri={uri} width={box.w} maxHeight={box.h} seed={page.key} />
         {at === undefined ? null : (
           <View style={{ position: "absolute", right: 8, top: 8 }}>
             <SelectDot on={on} index={on ? at + 1 : undefined} />
           </View>
         )}
-      </View>
+      </Surface>
       <Txt v="caption" color={on ? c.primaryText : c.textTertiary} tabular>
         {index + 1}
       </Txt>

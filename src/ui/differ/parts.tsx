@@ -1,12 +1,13 @@
 /** Pieces the comparison's screens share: a paper's name and day, a page of it, a place cut out of it, and the sentence of a change. */
 import type { HueName } from "@freedomscan/ui/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { sentenceOf, startOf, type Kind, type Side } from "../../lib/differ.ts";
 import { keepArrow, keepWhole } from "../../lib/even-lines.ts";
 import type { Change } from "@freedomscan/core/compare";
 import type { Paper } from "../../native/differ.ts";
 import { useApp } from "../../state/app.tsx";
 import { cameIn } from "../doc-row.tsx";
+import { Surface, Text } from "../ground.tsx";
 import type { IconName } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { PageCrop } from "../page-crop.tsx";
@@ -101,7 +102,7 @@ export function Cut({ paper, side, change, width, maxHeight = 124 }: { paper: Pa
   const empty = change[side].text === "";
   const other = SIDE_COLOR[side === "a" ? "b" : "a"];
   return (
-    <View style={{ width, flexDirection: "row", borderRadius: radius.sm, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong, backgroundColor: c.paper }}>
+    <Surface style={{ width, flexDirection: "row", borderRadius: radius.sm, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong, backgroundColor: c.paper }}>
       <View style={{ width: BAR, backgroundColor: SIDE_COLOR[side] }} />
       <PageCrop
         docId={paper.doc.id}
@@ -117,7 +118,7 @@ export function Cut({ paper, side, change, width, maxHeight = 124 }: { paper: Pa
         label={`${t(`df.${side}`)}, ${t("df.at", { page: first.page })}`}
         overlay={empty ? (toView) => boxes.map((b, i) => <Caret key={i} {...toView(b)} color={other} />) : undefined}
       />
-    </View>
+    </Surface>
   );
 }
 const BAR = 4;

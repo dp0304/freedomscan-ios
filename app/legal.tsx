@@ -7,6 +7,7 @@ import { grantConsent } from "../src/lib/onboarding.ts";
 import { backupOptions } from "../src/lib/region.ts";
 import { isoDateTimeLocal } from "../src/lib/time.ts";
 import { useApp } from "../src/state/app.tsx";
+import { Canvas } from "../src/ui/ground.tsx";
 import { BottomBar, Button, TextLink, Txt } from "../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../src/ui/nav-bar.tsx";
 import { pageInset, useTheme } from "../src/ui/theme.ts";
@@ -29,7 +30,7 @@ export default function Legal() {
   /** Said no at the first start (China edition) and wants something now that needs the network. The first start has its own buttons. */
   const asks = which === "privacy" && settings.onboarding.consent === "declined";
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t(`lg.${which}`)} subtitle={t("lg.date", { date: i18n.date(CHANGED) })} line={under} />
       <ScrollView onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset, paddingTop: 12, paddingBottom: insets.bottom + 32, gap: 22, width: "100%", maxWidth: 640, alignSelf: "center" }}>
         <Txt v="headline" selectable style={{ fontWeight: "500" }}>
@@ -66,6 +67,6 @@ export default function Legal() {
           </Txt>
         </BottomBar>
       ) : null}
-    </View>
+    </Canvas>
   );
 }

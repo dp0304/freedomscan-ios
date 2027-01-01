@@ -12,6 +12,7 @@ import { docDate, useThumbUri } from "./doc-row.tsx";
 import { DocsSheet } from "./docs-sheet.tsx";
 import { TextSheet } from "./edit-sheets.tsx";
 import { toastError } from "./errors.ts";
+import { Surface } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { Button, IconButton, Toggle, Txt } from "./kit.tsx";
 import { goBack } from "./nav-bar.tsx";
@@ -149,7 +150,7 @@ function Part({ doc, place, uri, onRemove }: { doc: ListedDocument; place: numbe
   const { t, i18n } = useApp();
   const { c, shadow } = useTheme();
   return (
-    <View style={{ height: ROW, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingRight: 4, borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.xs }}>
+    <Surface style={{ height: ROW, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingRight: 4, borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.xs }}>
       <Txt v="footnote" tabular color={c.textTertiary} style={{ width: 18, textAlign: "center", fontWeight: "600" }}>
         {place}
       </Txt>
@@ -168,6 +169,6 @@ function Part({ doc, place, uri, onRemove }: { doc: ListedDocument; place: numbe
       <View style={{ width: 34, alignItems: "center" }}>
         <Icon name="drag" size={22} color={c.textTertiary} />
       </View>
-    </View>
+    </Surface>
   );
 }

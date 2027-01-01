@@ -7,7 +7,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Image } from "expo-image";
 import { router, Stack, useIsFocused } from "expo-router";
 import { useMemo, useRef, useState } from "react";
-import { View } from "react-native";
+
 import type { AppI18n } from "../../src/lib/i18n/index.ts";
 import { compareFile, groupedPrint, readFingerprint, shortPrint, type EvidenceItem, type EvidenceRecord } from "../../src/lib/pictures/evidence.ts";
 import { pageLang } from "../../src/lib/pictures/lang.ts";
@@ -44,6 +44,7 @@ import { ToolStart } from "../../src/ui/pictures/tool-start.tsx";
 import { useLast } from "../../src/ui/pictures/use-last.ts";
 import { useJob, useRender } from "../../src/ui/pictures/use-render.ts";
 import { Press } from "../../src/ui/press.tsx";
+import { Surface, View } from "../../src/ui/ground.tsx";
 import { radius, useTheme } from "../../src/ui/theme.ts";
 import { toast } from "../../src/ui/toast.tsx";
 import { ToolScreen } from "../../src/ui/tool.tsx";
@@ -283,7 +284,7 @@ function useCheck(records: readonly SavedEvidence[], only = false) {
   const tone = out?.kind === "same" ? { fg: c.success, bg: c.successBg, icon: "checkCircle" as const } : out?.kind === "other" ? { fg: c.danger, bg: c.dangerBg, icon: "error" as const } : { fg: c.textSecondary, bg: c.bgSecondary, icon: "info" as const };
   const stamp = out?.kind === "same" ? out.item?.stamp : null;
   const result = out ? (
-    <View accessibilityLiveRegion="polite" style={{ borderRadius: radius.card, backgroundColor: tone.bg, padding: 16, gap: 12 }}>
+    <Surface accessibilityLiveRegion="polite" style={{ borderRadius: radius.card, backgroundColor: tone.bg, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", gap: 12, alignItems: "flex-start" }}>
         <Icon name={tone.icon} size={28} color={tone.fg} filled />
         <View style={{ flex: 1, gap: 4 }}>
@@ -302,7 +303,7 @@ function useCheck(records: readonly SavedEvidence[], only = false) {
         </View>
       </View>
       {out.kind === "unknown" ? <Button kind="secondary" title={t("pi.ev.paper")} onPress={() => setTyping(true)} /> : null}
-    </View>
+    </Surface>
   ) : null;
   const sheet = (
     <TextSheet
@@ -363,7 +364,7 @@ function Record({ saved, onBack }: { saved: SavedEvidence; onBack: () => void })
     >
       {check.result}
       {saved.sheet ? (
-        <Press accessibilityRole="button" accessibilityLabel={t("pi.ev.open")} onPress={openDoc} style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, flexDirection: "row", alignItems: "center", gap: 16, padding: 14, overflow: "hidden" }}>
+        <Press ground="surface" accessibilityRole="button" accessibilityLabel={t("pi.ev.open")} onPress={openDoc} style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, flexDirection: "row", alignItems: "center", gap: 16, padding: 14, overflow: "hidden" }}>
           <Image source={{ uri: saved.sheet }} contentFit="contain" style={{ width: 78, height: 110, borderRadius: 4, borderWidth: 1, borderColor: c.border }} />
           <View style={{ flex: 1, gap: 4 }}>
             <Txt v="headline">{t("pi.ev.sheet")}</Txt>
@@ -402,7 +403,7 @@ function Record({ saved, onBack }: { saved: SavedEvidence; onBack: () => void })
       <Sheet visible={detail !== null} onClose={() => setDetail(null)} title={item?.name ?? ""} closeLabel={t("common.close")}>
         {item && at !== null ? (
           <>
-            <View style={{ borderRadius: radius.md, backgroundColor: c.bg, padding: 14, gap: 6 }}>
+            <View style={{ borderRadius: radius.md, backgroundColor: c.bgSecondary, padding: 14, gap: 6 }}>
               <Txt v="subhead" color={c.textSecondary}>
                 SHA-256
               </Txt>
@@ -576,7 +577,7 @@ function Editor({ shots, waiting, onShots, onBack, onCamera, onAlbum, onSaved }:
               </Txt>
               <View style={{ flexDirection: "row", gap: 8, alignItems: "center" }}>
                 {stamped < shots.length || shots.length === 0 ? <Button kind="tonal" size="md" icon="clock" title={t("pi.ev.stamp.get")} loading={job.running === "stamp"} disabled={shots.length === 0 || job.running !== null || waiting > 0} onPress={stampAll} style={{ flex: 1 }} /> : <View style={{ flex: 1 }} />}
-                <Press accessibilityRole="button" accessibilityLabel={`${t("pi.ev.server")}, ${host}`} onPress={() => setSheet("server")} style={{ minHeight: 48, maxWidth: 170, borderRadius: radius.md, backgroundColor: c.bg, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, overflow: "hidden" }}>
+                <Press accessibilityRole="button" accessibilityLabel={`${t("pi.ev.server")}, ${host}`} onPress={() => setSheet("server")} style={{ minHeight: 48, maxWidth: 170, borderRadius: radius.md, backgroundColor: c.bgSecondary, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 6, overflow: "hidden" }}>
                   <Txt v="subhead" lines={1} style={{ flexShrink: 1 }}>
                     {host}
                   </Txt>

@@ -5,11 +5,12 @@
 import type { FilterMode } from "@freedomscan/imaging";
 import type { CaptureMode } from "@freedomscan/schema";
 import { useEffect, useRef, useState } from "react";
-import { Image, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
+import { Image, ScrollView, View, type ScrollViewInstance } from "react-native";
 import { looksWith } from "../../lib/looks.ts";
 import type { SessionOptions, SessionPage } from "../../lib/session.ts";
 import { filterMini } from "../../native/capture.ts";
 import { darkSurface } from "../dark.tsx";
+import { Text } from "../ground.tsx";
 import { Press } from "../press.tsx";
 import { alpha, camera, DARK_THEME, isCjkText, onCamera, textStyle } from "../theme.ts";
 

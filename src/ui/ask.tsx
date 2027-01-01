@@ -9,7 +9,7 @@ import { bySentence } from "../lib/even-lines.ts";
 import { useApp } from "../state/app.tsx";
 import { Button, Txt } from "./kit.tsx";
 import { duration, ease, easeExit, useReducedMotion } from "./motion.ts";
-import { DARK_THEME, isIOS, ThemeContext, useTheme } from "./theme.ts";
+import { DARK_THEME, isIOS, radius, ThemeContext, themeFor, useTheme } from "./theme.ts";
 
 export interface AskButton {
   text: string;
@@ -44,7 +44,7 @@ export function AskHost() {
   }, []);
   // It would open above the lock, for everybody to answer: it waits.
   return question && !locked ? (
-    <ThemeContext.Provider value={dark ? DARK_THEME : theme}>
+    <ThemeContext.Provider value={dark ? DARK_THEME : themeFor(theme.scheme, "surface")}>
       <Dialog q={question} onGone={() => setQuestion((now) => (now === question ? null : now))} />
     </ThemeContext.Provider>
   ) : null;
@@ -80,7 +80,7 @@ function Dialog({ q, onGone }: { q: Question; onGone: () => void }) {
         <Animated.View
           accessibilityRole="alert"
           accessibilityViewIsModal
-          style={{ width: "100%", maxWidth: 360, borderRadius: 26, backgroundColor: c.elevated, boxShadow: shadow.lg, padding: 22, paddingBottom: 18, gap: 8, opacity: progress, transform: [{ scale: reduced ? 1 : progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}
+          style={{ width: "100%", maxWidth: 360, borderRadius: radius.xl, backgroundColor: c.elevated, boxShadow: shadow.lg, padding: 22, paddingBottom: 18, gap: 8, opacity: progress, transform: [{ scale: reduced ? 1 : progress.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }] }}
         >
           <Txt v="title" header style={{ fontSize: 20, lineHeight: 28 }}>
             {q.title}

@@ -69,8 +69,8 @@ export function Calendar({ value, onChange, min }: { value: string | null; onCha
                   ripple="borderless"
                   style={{ flex: 1, alignItems: "center", justifyContent: "center", opacity: past ? 0.4 : 1 }}
                 >
-                  <View collapsable={false} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primary : "transparent", boxShadow: !on && iso === today ? `0 0 0 1.5px ${c.primary}` : undefined }}>
-                    <Txt v="callout" tabular color={on ? c.onPrimary : past ? c.textTertiary : iso === today ? c.primaryText : c.text} weight={on || iso === today ? "600" : "400"}>
+                  <View collapsable={false} style={{ width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.chosen : "transparent", boxShadow: !on && iso === today ? `0 0 0 1.5px ${c.primary}` : undefined }}>
+                    <Txt v="callout" tabular color={on ? c.onChosen : past ? c.textTertiary : iso === today ? c.primaryText : c.text} weight={on || iso === today ? "600" : "400"}>
                       {String(d)}
                     </Txt>
                   </View>

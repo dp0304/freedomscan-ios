@@ -31,7 +31,7 @@ export function Notice({
   const { c, shadow } = useTheme();
   const { fontScale } = useWindowDimensions();
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole={onPress ? "button" : undefined}
       accessibilityLabel={`${title}, ${body}`}
       onPress={onPress}

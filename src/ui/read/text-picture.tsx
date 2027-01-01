@@ -14,7 +14,7 @@ import { scheduleOnRN } from "react-native-worklets";
 import type { Corners, Spot } from "../../lib/read/page-text.ts";
 import { isReducedMotion } from "../motion.ts";
 import { PaperLines } from "../paper.tsx";
-import { alpha, radius, useTheme } from "../theme.ts";
+import { alpha, LIGHT_THEME, radius, useTheme } from "../theme.ts";
 
 const PAD = 14;
 const MAX = 5;
@@ -309,7 +309,6 @@ const Lines = memo(function Lines({ lines, w, h }: { lines: readonly Corners[]; 
 });
 
 const Highlight = memo(function Highlight({ mark: { kind, at: q }, w, h }: { mark: Mark; w: number; h: number }) {
-  const { c } = useTheme();
   const [a, b, , d] = q;
   const [ax, ay] = [a.x * w, a.y * h];
   const long = Math.hypot(b.x * w - ax, b.y * h - ay);
@@ -319,7 +318,7 @@ const Highlight = memo(function Highlight({ mark: { kind, at: q }, w, h }: { mar
   const my = ((a.y + q[2].y) / 2) * h;
   const by = Math.min(2.5, tall * 0.1);
   const line = kind === "unsure";
-  const fill = kind === "chosen" ? alpha(c.primary, 0.34) : kind === "spoken" || kind === "here" ? alpha(c.primary, 0.2) : alpha(hue.amber.main, kind === "hitNow" ? 0.55 : kind === "hit" ? 0.3 : 0.12);
+  const fill = kind === "chosen" ? alpha(LIGHT_THEME.c.primary, 0.34) : kind === "spoken" || kind === "here" ? alpha(LIGHT_THEME.c.primary, 0.2) : alpha(hue.amber.main, kind === "hitNow" ? 0.55 : kind === "hit" ? 0.3 : 0.12);
   return (
     <View
       pointerEvents="none"
@@ -343,7 +342,6 @@ const HOLD = 44;
 
 /** Hangs under the letter it belongs to and keeps its size while the page is zoomed. */
 function Handle({ grip, spot, w, h, s, x, y, onGrip, follow }: { grip: "start" | "end"; spot: Spot; w: number; h: number; s: SharedValue<number>; x: SharedValue<number>; y: SharedValue<number>; onGrip: (g: Grip, phase: "begin" | "move" | "done", fx: number, fy: number, reach: number) => void; follow: (py: number) => void }) {
-  const { c } = useTheme();
   const [held, setHeld] = useState(false);
   const px = useSharedValue(0);
   const py = useSharedValue(0);
@@ -377,7 +375,7 @@ function Handle({ grip, spot, w, h, s, x, y, onGrip, follow }: { grip: "start" |
     <GestureDetector gesture={drag}>
       <Animated.View collapsable={false} style={[{ position: "absolute", left: 0, top: 0, width: HOLD, height: HOLD, alignItems: "center", paddingTop: 6 }, style]}>
         {/* The drop of Android's own handles: its corner points at the letter. */}
-        <View style={{ width: DOT, height: DOT, backgroundColor: c.primary, borderRadius: DOT / 2, ...(grip === "start" ? { borderTopRightRadius: 2 } : { borderTopLeftRadius: 2 }), boxShadow: "0 1px 4px rgba(16,24,40,0.3)", transform: [{ scale: held ? 1.15 : 1 }] }} />
+        <View style={{ width: DOT, height: DOT, backgroundColor: LIGHT_THEME.c.primary, borderRadius: DOT / 2, ...(grip === "start" ? { borderTopRightRadius: 2 } : { borderTopLeftRadius: 2 }), boxShadow: "0 1px 4px rgba(16,24,40,0.3)", transform: [{ scale: held ? 1.15 : 1 }] }} />
       </Animated.View>
     </GestureDetector>
   );

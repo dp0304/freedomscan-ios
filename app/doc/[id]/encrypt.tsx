@@ -10,6 +10,7 @@ import { useDocument, usePageUri } from "../../../src/state/docs.ts";
 import { useHue } from "../../../src/ui/art.tsx";
 import { useDelivery } from "../../../src/ui/deliver.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../../src/ui/ground.tsx";
 import { Icon } from "../../../src/ui/icons.tsx";
 import { Button, EmptyState, TextField, Txt, useKeyboardHeight } from "../../../src/ui/kit.tsx";
 import { useJob } from "../../../src/ui/pictures/use-render.ts";
@@ -59,7 +60,7 @@ export default function Encrypt() {
       </ToolScreen>
     );
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingBottom: keyboard }}>
+    <Canvas style={{ paddingBottom: keyboard }}>
       <ToolScreen
         title={t("tool2.encrypt")}
         subtitle={title}
@@ -71,14 +72,14 @@ export default function Encrypt() {
           </View>
         }
       >
-        <View style={{ height: keyboard > 0 ? 148 : 236, borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+        <Surface style={{ height: keyboard > 0 ? 148 : 236, borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
           <View>
             <PaperThumb uri={cover} width={140} maxHeight={keyboard > 0 ? 112 : 180} seed={id} dim={false} />
-            <View style={{ position: "absolute", right: -16, bottom: -10, width: 46, height: 46, borderRadius: 23, backgroundColor: c.primary, alignItems: "center", justifyContent: "center", boxShadow: shadow.md }}>
+            <View style={{ position: "absolute", right: -16, bottom: -10, width: 46, height: 46, borderRadius: 23, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", boxShadow: shadow.md }}>
               <Icon name="lock" size={24} color={onBrand} filled />
             </View>
           </View>
-        </View>
+        </Surface>
         <View style={{ gap: 10 }}>
           <TextField
             label={t("cv.lock.password")}
@@ -107,6 +108,6 @@ export default function Encrypt() {
         </View>
       </ToolScreen>
       {delivery.sheet}
-    </View>
+    </Canvas>
   );
 }

@@ -16,7 +16,7 @@ import { Banner, Txt } from "../../src/ui/kit.tsx";
 import { BarScreen } from "../../src/ui/nav-bar.tsx";
 import { Press } from "../../src/ui/press.tsx";
 import { SettingRow, SettingsPanel, SettingToggle } from "../../src/ui/setting-row.tsx";
-import { colorsFor, radius, useTheme } from "../../src/ui/theme.ts";
+import { colorsFor, radius, themeFor, useTheme } from "../../src/ui/theme.ts";
 
 export default function Settings() {
   const app = useApp();
@@ -70,12 +70,13 @@ function ThemeCard({ pref, label, selected, onPress }: { pref: ThemePref; label:
   const { c, shadow } = useTheme();
   const half = (scheme: "light" | "dark") => {
     const x = colorsFor(scheme);
+    const ground = themeFor(scheme, "canvas");
     return (
-      <View style={{ flex: 1, backgroundColor: x.bg, padding: 9, gap: 6, justifyContent: "flex-end" }}>
-        <View style={{ height: 7, width: "62%", borderRadius: 4, backgroundColor: x.text, opacity: 0.85 }} />
+      <View style={{ flex: 1, backgroundColor: ground.c.bg, backgroundImage: ground.fx.canvas, padding: 9, gap: 6, justifyContent: "flex-end" }}>
+        <View style={{ height: 7, width: "62%", borderRadius: 4, backgroundColor: ground.c.text, opacity: 0.85 }} />
         <View style={{ height: 24, borderRadius: 7, backgroundColor: x.surface, boxShadow: `0 0 0 1px ${x.border}` }} />
         <View style={{ height: 24, borderRadius: 7, backgroundColor: x.surface, boxShadow: `0 0 0 1px ${x.border}` }} />
-        <View style={{ height: 11, borderRadius: 6, backgroundColor: x.primary }} />
+        <View style={{ height: 11, borderRadius: 6, backgroundColor: x.accent }} />
       </View>
     );
   };

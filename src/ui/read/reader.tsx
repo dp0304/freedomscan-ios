@@ -36,6 +36,7 @@ import { Button, Chip, EmptyState, IconButton, MenuList, SearchField, Sheet, Txt
 import { isReducedMotion } from "../motion.ts";
 import { NavBar } from "../nav-bar.tsx";
 import { BusyOverlay } from "../progress.tsx";
+import { Ground } from "../ground.tsx";
 import { pageInset, radius, useTheme } from "../theme.ts";
 import { toast } from "../toast.tsx";
 import { useBack } from "../use-back.ts";
@@ -64,7 +65,7 @@ interface Pick {
 export function Reader({ open: { doc, state }, first, contactFirst = false }: { open: OpenDocument; first?: string; contactFirst?: boolean }) {
   const app = useApp();
   const { t, i18n, locale, region } = app;
-  const { c, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const { side, window: width } = useColumn();
   const keyboard = useKeyboardHeight();
   const delivery = useDelivery(doc);
@@ -458,11 +459,12 @@ export function Reader({ open: { doc, state }, first, contactFirst = false }: { 
               backgroundColor: c.surface,
               borderTopLeftRadius: radius.xl,
               borderTopRightRadius: radius.xl,
-              boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.08)" : "0 -6px 22px -6px rgba(31,45,92,0.18)",
+              boxShadow: fx.rise,
             },
             panel,
           ]}
         >
+          <Ground>
           <GestureDetector gesture={drag}>
             <View
               collapsable={false}
@@ -520,6 +522,7 @@ export function Reader({ open: { doc, state }, first, contactFirst = false }: { 
               <TextBody key={page.key} ref={body} text={editing?.text ?? text} now={live?.text} looks={looks} editing={editing !== null} startAt={editing?.from} onChoose={choose} onType={type} label={t("rd.text", { page: at + 1 })} />
             </>
           )}
+          </Ground>
         </Animated.View>
       </View>
       {editing || typing ? null : speaker.state !== "off" ? (
@@ -560,7 +563,7 @@ function FindBar({ value, onChange, count, at, onStep, onClose }: { value: strin
   const { c } = useTheme();
   const { side } = useColumn();
   return (
-    <View style={{ backgroundColor: c.bg }}>
+    <View>
       <NavBar
         title=""
         onBack={onClose}

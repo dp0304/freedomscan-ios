@@ -6,13 +6,15 @@ import { View } from "react-native";
 import type { PageState } from "../native/docs.ts";
 import { usePageUri } from "../state/docs.ts";
 import { cropAround } from "../lib/ai/crop.ts";
+import { Surface } from "./ground.tsx";
 import { PaperLines } from "./paper.tsx";
-import { alpha, radius, useTheme } from "./theme.ts";
+import { alpha, LIGHT_THEME, radius, useTheme } from "./theme.ts";
 
 export type MarkTone = "accent" | "good" | "bad" | "warn";
 
 export function useMarkColor(): (tone: MarkTone) => string {
-  const { c } = useTheme();
+  // The marks stand on paper, which is white in either mode.
+  const { c } = LIGHT_THEME;
   return (tone) => (tone === "good" ? c.success : tone === "bad" ? c.danger : tone === "warn" ? c.warning : c.primary);
 }
 
@@ -70,7 +72,7 @@ export function PageCrop({
   const v = cropAround(boxes, { aspect: page.width / Math.max(1, page.height), width, maxHeight, minWide, from });
   const toView = (b: Box) => ({ left: b[0] * v.w - v.x, top: b[1] * v.h - v.y, width: (b[2] - b[0]) * v.w, height: (b[3] - b[1]) * v.h });
   return (
-    <View accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ width, height: v.height, borderRadius: radius.md, overflow: "hidden", backgroundColor: c.paper }}>
+    <Surface accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ width, height: v.height, borderRadius: radius.md, overflow: "hidden", backgroundColor: c.paper }}>
       {uri ? <Image cachePolicy="memory" source={{ uri }} style={{ position: "absolute", left: -v.x, top: -v.y, width: v.w, height: v.h }} contentFit="fill" transition={120} /> : <PaperLines width={width} height={v.height} seed={page.key} />}
       <SoftEdges top={v.y > 1} bottom={v.y + v.height < v.h - 1} />
       {marks.map((b, i) => {
@@ -78,6 +80,6 @@ export function PageCrop({
         return <View key={i} style={{ position: "absolute", left: r.left - 3, top: r.top - 2, width: r.width + 6, height: r.height + 4, borderRadius: 4, backgroundColor: alpha(color, 0.2), borderBottomWidth: 2, borderBottomColor: color }} />;
       })}
       {overlay?.(toView)}
-    </View>
+    </Surface>
   );
 }

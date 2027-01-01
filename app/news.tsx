@@ -3,7 +3,7 @@
  * a moment has been read; its mark stays until the page is left.
  */
 import { useEffect, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { reachable } from "../src/lib/network.ts";
 import type { NewsLine } from "../src/lib/server/news.ts";
 import { isServerKind } from "../src/lib/sync/targets.ts";
@@ -11,6 +11,7 @@ import { news, useNews } from "../src/native/news.ts";
 import { requests, useRequests } from "../src/native/requests.ts";
 import { useApp } from "../src/state/app.tsx";
 import { Panel, SectionTitle } from "../src/ui/art.tsx";
+import { ActivityIndicator } from "../src/ui/ground.tsx";
 import { EmptyState, IconButton, TextLink, Txt } from "../src/ui/kit.tsx";
 import { BarScreen } from "../src/ui/nav-bar.tsx";
 import { NewsRow, openNews } from "../src/ui/server/news-row.tsx";

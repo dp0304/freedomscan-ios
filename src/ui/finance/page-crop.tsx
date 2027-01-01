@@ -6,8 +6,9 @@ import { ScrollView, View } from "react-native";
 import { docs } from "../../native/docs.ts";
 import type { PageRef } from "../../state/finance.ts";
 import { useApp } from "../../state/app.tsx";
+import { Surface } from "../ground.tsx";
 import { SoftEdges } from "../page-crop.tsx";
-import { radius, useTheme } from "../theme.ts";
+import { LIGHT_THEME, radius, useTheme } from "../theme.ts";
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -52,13 +53,13 @@ export function PageCrop({ page, box, width, height, strip, look }: { page: Page
   const aside = rotation % 180 !== 0;
   const [pw, ph] = aside ? [h * k, w * k] : [w * k, h * k];
   const paper = (
-    <View style={{ position: "absolute", left: x, top: y, width: w * k, height: h * k, backgroundColor: "#FFFFFF" }}>
+    <Surface style={{ position: "absolute", left: x, top: y, width: w * k, height: h * k, backgroundColor: "#FFFFFF" }}>
       {uri ? <Image source={{ uri }} cachePolicy="memory" contentFit="fill" transition={120} style={{ position: "absolute", left: (w * k - pw) / 2, top: (h * k - ph) / 2, width: pw, height: ph, transform: [{ rotate: `${rotation}deg` }] }} /> : null}
       <View style={{ position: "absolute", left: 0, right: 0, top: -y, height }}>
         {tall ? null : <SoftEdges top={y < -1} bottom={y + h * k > height + 1} />}
       </View>
-      {box ? <View style={{ position: "absolute", left: box[0] * k - pad, top: box[1] * k - pad, width: bw * k + pad * 2, height: bh * k + pad * 2, borderRadius: 7, borderWidth: 2, borderColor: c.primary }} /> : null}
-    </View>
+      {box ? <View style={{ position: "absolute", left: box[0] * k - pad, top: box[1] * k - pad, width: bw * k + pad * 2, height: bh * k + pad * 2, borderRadius: 7, borderWidth: 2, borderColor: LIGHT_THEME.c.primary }} /> : null}
+    </Surface>
   );
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t("fi.place")} style={{ width, height, borderRadius: radius.md, overflow: "hidden", backgroundColor: c.bgSecondary }}>

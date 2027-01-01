@@ -44,7 +44,7 @@ export function AddPagesSheet({ visible, onClose, docId, mode, count, current }:
       ) : null}
       <View style={{ flexDirection: "row", gap: 10, paddingTop: 4, paddingBottom: 8 }}>
         {FROM.map((s) => (
-          <Press
+          <Press ground="surface"
             key={s.from}
             accessibilityRole="button"
             accessibilityLabel={t(`src.${s.from}`)}

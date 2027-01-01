@@ -54,7 +54,7 @@ enum Cover {
         sheet.backgroundColor = .systemBackground
         let size = UIImage.SymbolConfiguration(pointSize: 60, weight: .light)
         let mark = UIImageView(image: UIImage(systemName: "doc.viewfinder", withConfiguration: size))
-        mark.tintColor = UIColor(red: 0.18, green: 0.36, blue: 1, alpha: 1)
+        mark.tintColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(red: 0xB2 / 255, green: 0xEE / 255, blue: 0x57 / 255, alpha: 1) : UIColor(red: 0x2F / 255, green: 0x61 / 255, blue: 0x12 / 255, alpha: 1) }
         mark.center = CGPoint(x: sheet.bounds.midX, y: sheet.bounds.midY)
         mark.autoresizingMask = [.flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin]
         sheet.addSubview(mark)

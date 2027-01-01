@@ -22,6 +22,7 @@ import { AiOffer, AiProblemCard, AiWorking, CardRow, problemOf } from "../ai.tsx
 import { HueTile } from "../art.tsx";
 import { ask } from "../ask.tsx";
 import { Composer } from "../composer.tsx";
+import { Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { NoText } from "../read/no-text.tsx";
 import { Button, Chip, ChipRow, Sheet, Txt } from "../kit.tsx";
@@ -233,7 +234,7 @@ export function Coedit({ open }: { open: OpenDocument }) {
       </Composer>
 
       <Sheet visible={shown !== undefined && target === null} onClose={() => setKind(null)} title={kind ? t(`aix.co.kind.${kind}`) : ""} closeLabel={t("common.close")} background={c.bg}>
-        <View style={{ borderRadius: radius.card, backgroundColor: c.surface, overflow: "hidden" }}>
+        <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, overflow: "hidden" }}>
           {shown?.values.map((v, i) => {
             const done = changes.find((x) => x.id === valueId(v));
             return (
@@ -265,7 +266,7 @@ export function Coedit({ open }: { open: OpenDocument }) {
               </CardRow>
             );
           })}
-        </View>
+        </Surface>
         {shown && shown.more > 0 ? <Button kind="text" title={t("aix.co.more", { count: shown.more })} onPress={() => setMost(200)} /> : null}
       </Sheet>
       <ChangeSheet target={target} pages={core} before={now} onSet={set} onClear={known ? () => (setChanges((list) => without(list, known.id)), setTarget(null)) : undefined} onClose={() => setTarget(null)} />

@@ -27,6 +27,7 @@ import { continueScan, throwScanAway } from "../../src/ui/capture/unfinished.ts"
 import { useColumn } from "../../src/ui/column.tsx";
 import { DocLine } from "../../src/ui/doc-row.tsx";
 import { goOnEditing, leftArt, throwEditAway } from "../../src/ui/editor/left.tsx";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Banner, Button, IconButton, isCjkText, Txt } from "../../src/ui/kit.tsx";
 import { openCamera } from "../../src/ui/navigate.ts";
@@ -35,7 +36,7 @@ import { BrandTile, PaperThumb } from "../../src/ui/paper.tsx";
 import { Press } from "../../src/ui/press.tsx";
 import { NewsArt, openNews, useNewsWords } from "../../src/ui/server/news-row.tsx";
 import { useRequestPapers } from "../../src/ui/server/request-card.tsx";
-import { alpha, barHeight, pageInset, scanButtonRise, useTheme } from "../../src/ui/theme.ts";
+import { barHeight, pageInset, scanButtonRise, useTheme } from "../../src/ui/theme.ts";
 
 const RECENT = 12;
 /** What is due in a month is worth a notice; the rest of it waits in its list. */
@@ -47,7 +48,7 @@ export default function Home() {
   const unfinished = useUnfinished();
   const left = useLeftEdits();
   const arriving = useArriving();
-  const { c, scheme } = useTheme();
+  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(0)).current;
   const data = useLibraryQuery(
@@ -109,36 +110,19 @@ export default function Home() {
   ].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const count = data ? (arriving ? 1 : 0) + (asked.length > 0 ? 1 : 0) + (told.length > 0 ? 1 : 0) + waiting.length + (askNotifications ? 1 : 0) + (data.toSort > 0 ? 1 : 0) + data.expiring.length : 0;
   const alone = count === 1;
-  const glow = scheme === "dark" ? 0.26 : 0.2;
   const headerH = insets.top + barHeight;
   const { side } = useColumn();
   const fill = y.interpolate({ inputRange: [24, 64], outputRange: [0, 1], extrapolate: "clamp" });
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Animated.ScrollView
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingBottom: scanButtonRise + 44 }}
       >
-        <View
-          pointerEvents="none"
-          style={{
-            position: "absolute",
-            left: 0,
-            right: 0,
-            top: 0,
-            height: insets.top + 260,
-            backgroundImage: [
-              `linear-gradient(180deg, transparent 0%, ${c.bg} 100%)`,
-              `radial-gradient(circle at 8% 0%, ${alpha("#3D68FF", glow)} 0%, transparent 62%)`,
-              `radial-gradient(circle at 96% 6%, ${alpha("#7A5AF8", glow)} 0%, transparent 58%)`,
-              `radial-gradient(circle at 62% 34%, ${alpha("#2BB5E8", glow * 0.7)} 0%, transparent 52%)`,
-            ].join(", "),
-          }}
-        />
         <View style={{ paddingTop: headerH, paddingHorizontal: pageInset + side, gap: 16 }}>
-          <Press
+          <Press ground="surface"
             accessibilityRole="search"
             accessibilityLabel={t("h.search")}
             onPress={() => router.push("/search")}
@@ -242,16 +226,16 @@ export default function Home() {
 
       {/* Fixed top bar: brand and AI; it fills in once content scrolls under it. */}
       <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: headerH }}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, opacity: fill, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: c.border }]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.bgTop, opacity: fill }]} />
         <View pointerEvents="box-none" style={{ marginTop: insets.top, height: barHeight, flexDirection: "row", alignItems: "center", paddingHorizontal: pageInset + side, gap: 10 }}>
           <BrandTile size={30} />
-          <Txt v="title" header lines={1} style={{ flex: 1, fontSize: 21, lineHeight: 28, fontWeight: "700" }}>
+          <Txt v="title" header lines={1} fit style={{ flex: 1, fontSize: 22, lineHeight: 28, fontWeight: "400" }}>
             {t("app.name")}
           </Txt>
           <AiPill />
         </View>
       </View>
-    </View>
+    </Canvas>
   );
 }
 
@@ -262,7 +246,7 @@ function AiPill() {
   const { t } = useApp();
   const { c, shadow, scheme } = useTheme();
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={t("ai.title")}
       onPress={() => router.push("/ai" as never)}
@@ -319,9 +303,9 @@ function FirstRun() {
   const { c } = useTheme();
   return (
     <Panel style={{ overflow: "hidden", alignItems: "center", paddingBottom: 20 }}>
-      <View style={{ alignSelf: "stretch", alignItems: "center", paddingTop: 14, backgroundImage: `linear-gradient(180deg, ${c.primarySubtle} 0%, ${c.surface} 100%)` }}>
+      <Surface style={{ alignSelf: "stretch", alignItems: "center", paddingTop: 14, backgroundImage: `linear-gradient(180deg, ${c.primarySubtle} 0%, ${c.surface} 100%)` }}>
         <Scene name="hero" width={318} />
-      </View>
+      </Surface>
       <View style={{ paddingHorizontal: 22, gap: 8, alignItems: "center" }}>
         <Txt v="title" center style={{ fontSize: 20, lineHeight: isCjkText() ? 30 : 26 }}>
           {t("h.hero.title")}

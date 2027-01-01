@@ -6,7 +6,7 @@ import type { Field } from "@freedomscan/schema";
 import type { Layer, PageArea, StageEvent, StageState } from "@freedomscan/studio/types";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { docs } from "../../../src/native/docs.ts";
 import { engine } from "../../../src/native/engine/index.ts";
@@ -20,6 +20,7 @@ import { TEXT_COLUMN } from "../../../src/ui/column.tsx";
 import { DARK_BAR_H, DarkBarAction, DarkScreen, DarkTopBar } from "../../../src/ui/dark.tsx";
 import { INK_COLORS } from "../../../src/ui/editor/controls.tsx";
 import { ErasePanel, useEraser, type Eraser } from "../../../src/ui/editor/erase.tsx";
+import { ActivityIndicator } from "../../../src/ui/ground.tsx";
 import { InkFromPhoto, InkPanel, inkLayer, SignaturePad, StampMaker } from "../../../src/ui/editor/ink-panel.tsx";
 import { askToLeaveEdit, useGoOn } from "../../../src/ui/editor/left.tsx";
 import { LineBar, LinesPanel, useLines, type Lines } from "../../../src/ui/editor/lines.tsx";
@@ -246,7 +247,7 @@ function EditPages({ docId, first, start, title, fields, date }: { docId: string
         pointerEvents={typing ? "none" : "auto"}
         accessibilityElementsHidden={typing}
         importantForAccessibility={typing ? "no-hide-descendants" : "auto"}
-        style={{ position: "absolute", left: 0, right: 0, bottom: 0, opacity: typing ? 0 : 1, backgroundColor: "#16181E", borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}
+        style={{ position: "absolute", left: 0, right: 0, bottom: 0, opacity: typing ? 0 : 1, backgroundColor: camera.panel, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingTop: 6, paddingBottom: Math.max(insets.bottom, 8) }}
       >
         <View style={{ width: "100%", maxWidth: TEXT_COLUMN, alignSelf: "center" }}>
           {ed ? <Options ed={ed} tool={shown} form={tool === "fill"} eraser={eraser} lines={lines} fields={fields} fill={fill} onFill={setFill} onDraw={() => setPad(true)} onPhoto={setAsking} onMake={() => setMaking(true)} /> : <View style={{ height: 60 }} />}

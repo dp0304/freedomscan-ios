@@ -6,6 +6,7 @@ import type { Entity, EntityKind } from "../../lib/read/entities.ts";
 import type { Speaker } from "../../native/speech.ts";
 import { useApp } from "../../state/app.tsx";
 import { useColumn } from "../column.tsx";
+import { Surface } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { BAR_LABEL, Button, IconButton, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
@@ -13,16 +14,16 @@ import { isCjkText, onBrand, radius, touchTarget, useTheme } from "../theme.ts";
 
 /** The bar itself, for what else has to stand in this place. */
 export function Bar({ children }: { children: ReactNode }) {
-  const { c, scheme } = useTheme();
+  const { c, scheme, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   return (
-    <View
+    <Surface
       style={{
         backgroundColor: c.surface,
         borderTopWidth: scheme === "dark" ? 0 : StyleSheet.hairlineWidth,
         borderTopColor: c.border,
-        boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.06)" : undefined,
+        boxShadow: fx.rise,
         paddingBottom: Math.max(insets.bottom, 8),
         paddingTop: 6,
         paddingHorizontal: 8 + side,
@@ -32,7 +33,7 @@ export function Bar({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-    </View>
+    </Surface>
   );
 }
 
@@ -95,7 +96,7 @@ export function SpeakBar({ speaker, count, rate, onRate }: { speaker: Speaker; c
           onPress={() => (on ? speaker.pause() : speaker.start(speaker.at))}
           ripple={false}
           scaleOnAndroid
-          style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}
+          style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: c.accent, alignItems: "center", justifyContent: "center" }}
         >
           <Icon name={on ? "pause" : "play"} size={28} color={onBrand} filled />
         </Press>
@@ -116,7 +117,7 @@ export function EntityChip({ entity, onPress }: { entity: Entity; onPress: () =>
   const { c } = useTheme();
   const text = entity.text.replace(/\s+/g, " ");
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={t(`rd.do.${entity.kind}`, { text })}
       onPress={onPress}

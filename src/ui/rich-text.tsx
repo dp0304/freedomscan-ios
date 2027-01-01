@@ -1,7 +1,8 @@
 /** An answer as paragraphs, lists and bold words, with small numbers that open the source. */
 import { useMemo } from "react";
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { richText, type RichSpan } from "../lib/ai/text.ts";
+import { Text } from "./ground.tsx";
 import { Txt } from "./kit.tsx";
 import { useTheme } from "./theme.ts";
 
@@ -42,7 +43,7 @@ function Spans({ spans, onCite, citeLabel }: { spans: readonly RichSpan[]; onCit
             accessibilityLabel={citeLabel?.(s.cite)}
             suppressHighlighting
             onPress={onCite ? () => onCite(s.cite as number) : undefined}
-            style={{ color: c.primaryText, backgroundColor: c.primarySubtle, fontSize: 12, fontWeight: "700" }}
+            style={{ color: c.primaryText, backgroundColor: c.bgSecondary, fontSize: 12, fontWeight: "700" }}
           >
             {` ${s.text} `}
           </Text>

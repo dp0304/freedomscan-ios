@@ -1,9 +1,10 @@
 /** The shutter. A ring runs around it while the camera is about to take the picture by itself. */
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import Animated, { useAnimatedProps, type SharedValue } from "react-native-reanimated";
 import Svg, { Circle } from "react-native-svg";
+import { ActivityIndicator } from "../ground.tsx";
 import { Press } from "../press.tsx";
-import { alpha, camera, DARK_THEME } from "../theme.ts";
+import { alpha, camera, DARK_THEME, onBrand } from "../theme.ts";
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 const SIZE = 78;
@@ -29,7 +30,7 @@ export function Shutter({ label, disabled, busy, progress, onPress }: { label: s
         <AnimatedCircle animatedProps={ring} cx={SIZE / 2} cy={SIZE / 2} r={R} stroke={DARK_THEME.c.primary} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={[AROUND, AROUND]} />
       </Svg>
       <View style={{ width: SIZE - 18, height: SIZE - 18, borderRadius: (SIZE - 18) / 2, backgroundColor: camera.shutter, opacity: disabled && !busy ? 0.45 : 1, alignItems: "center", justifyContent: "center" }}>
-        {busy ? <ActivityIndicator color="#11131A" /> : null}
+        {busy ? <ActivityIndicator color={onBrand} /> : null}
       </View>
     </Press>
   );

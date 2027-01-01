@@ -6,7 +6,7 @@ import UIKit
 /// that of `OutlineView.kt`.
 @MainActor final class Outline {
   /// The locked frame's colour in the design tokens (`camera.frameLocked`).
-  static let usual = UIColor(red: 0x64 / 255, green: 0x84 / 255, blue: 1, alpha: 1)
+  static let usual = UIColor(red: 0xB2 / 255, green: 0xEE / 255, blue: 0x57 / 255, alpha: 1)
 
   let layer = CALayer()
   var accent = Outline.usual

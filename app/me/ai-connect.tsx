@@ -16,6 +16,7 @@ import { useApp } from "../../src/state/app.tsx";
 import { AiProblemCard, CardRow, ServiceTile, Thinking } from "../../src/ui/ai.tsx";
 import { Panel, SectionTitle } from "../../src/ui/art.tsx";
 import { BasicModeNote, useBasicMode } from "../../src/ui/basic-mode.tsx";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Button, Chip, ChipRow, EmptyState, TextField, TextLink, Txt, useKeyboardHeight } from "../../src/ui/kit.tsx";
 import { ModelRow, ModelSheet } from "../../src/ui/model-sheet.tsx";
@@ -30,7 +31,6 @@ const MAYBE: ReadonlySet<AiProblem["kind"]> = new Set<AiProblem["kind"]>(["offli
 export default function ConnectAi() {
   const { preset: wanted, id } = useLocalSearchParams<{ preset?: string; id?: string }>();
   const { t, settings, profile } = useApp();
-  const { c } = useTheme();
   const saved = aiSettings(settings).accounts.find((a) => a.id === id);
   // The account is written while this screen is open: keep the one it was opened with.
   const [account] = useState(saved);
@@ -43,10 +43,10 @@ export default function ConnectAi() {
     );
   if (!preset) {
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("me2.ai")} />
         <EmptyState icon="sparkle" title={t("m.common.unavailable")} />
-      </View>
+      </Canvas>
     );
   }
   return <Form preset={preset} account={account} />;
@@ -203,7 +203,7 @@ function Form({ preset, account }: { preset: AiPreset; account: ReturnType<typeo
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={account ? (account.name ?? name) : closeUp(t("aix.con.title", { name }))} line={under} />
       <ScrollView
         ref={scroll}
@@ -339,7 +339,7 @@ function Form({ preset, account }: { preset: AiPreset; account: ReturnType<typeo
         onPick={(m) => picking && choose(picking, m)}
         onClose={() => setPicking(null)}
       />
-    </View>
+    </Canvas>
   );
 }
 
@@ -350,11 +350,11 @@ function Step({ n, text, last, children }: { n: number; text: string; last: bool
   return (
     <View style={{ flexDirection: "row", gap: 12 }}>
       <View style={{ alignItems: "center", width: 24 }}>
-        <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
+        <Surface style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
           <Txt v="label" color={c.primaryText} tabular>
             {n}
           </Txt>
-        </View>
+        </Surface>
         {last ? null : <View style={{ flex: 1, width: 2, borderRadius: 1, backgroundColor: c.border, marginVertical: 4 }} />}
       </View>
       <View style={{ flex: 1, gap: 10, paddingBottom: last ? 0 : 18, paddingTop: 1 }}>
@@ -369,7 +369,7 @@ function Works({ test, seconds }: { test: Extract<ConnectionTest, { ok: true }>;
   const { t } = useApp();
   const { c } = useTheme();
   return (
-    <View accessibilityLiveRegion="polite" style={{ borderRadius: radius.card, backgroundColor: c.successBg, padding: 16, flexDirection: "row", gap: 12 }}>
+    <Surface accessibilityLiveRegion="polite" style={{ borderRadius: radius.card, backgroundColor: c.successBg, padding: 16, flexDirection: "row", gap: 12 }}>
       <Icon name="checkCircle" size={24} color={c.success} />
       <View style={{ flex: 1, gap: 4 }}>
         <Txt v="subhead" weight="600">
@@ -387,6 +387,6 @@ function Works({ test, seconds }: { test: Extract<ConnectionTest, { ok: true }>;
           </View>
         ) : null}
       </View>
-    </View>
+    </Surface>
   );
 }

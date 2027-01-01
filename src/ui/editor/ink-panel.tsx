@@ -17,6 +17,7 @@ import { CropScreen } from "../capture/crop-screen.tsx";
 import { ask } from "../ask.tsx";
 import { DARK_BAR_H, DarkBarAction, DarkChip, DarkScreen, darkSurface, dimText } from "../dark.tsx";
 import { toastError } from "../errors.ts";
+import { Surface } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Button, IconButton, Segmented, Sheet, TextField, Toggle, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
@@ -100,7 +101,7 @@ export function InkPanel({ ed, kind, onDraw, onPhoto, onMake }: { ed: Editor; ki
         <NewCard icon={kind === "signature" ? "sign" : "stamp"} label={t(kind === "signature" ? "ed.sign.draw" : "ed.stamp.make")} onPress={kind === "signature" ? onDraw : onMake} />
         <NewCard icon="camera" label={t("ed.sign.photo")} onPress={onPhoto} />
         {items.map((i, n) => (
-          <Press
+          <Press ground="surface"
             key={i.id}
             accessibilityRole="button"
             accessibilityLabel={t(kind === "signature" ? "ed.sign.saved" : "ed.stamp.saved", { n: n + 1 })}
@@ -237,12 +238,12 @@ export function SignaturePad({ onClose, onDone }: { onClose: () => void; onDone:
           <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center" }]}>
             <View style={{ width, height, alignItems: "center", justifyContent: "center" }}>
               {aside ? (
-                <View style={{ position: "absolute", left: "30%", top: 40, bottom: 40, width: 1.5, backgroundColor: "#D0D5DD" }} />
+                <View style={{ position: "absolute", left: "30%", top: 40, bottom: 40, width: 1.5, backgroundColor: "#CDD5C8" }} />
               ) : (
-                <View style={{ position: "absolute", left: 32, right: 32, top: "70%", height: 1.5, backgroundColor: "#D0D5DD" }} />
+                <View style={{ position: "absolute", left: 32, right: 32, top: "70%", height: 1.5, backgroundColor: "#CDD5C8" }} />
               )}
               {ink ? null : (
-                <Txt v="callout" color="#98A2B3" style={aside ? { transform: [{ rotate: "90deg" }] } : undefined}>
+                <Txt v="callout" color="#6A7565" style={aside ? { transform: [{ rotate: "90deg" }] } : undefined}>
                   {t("ed.pad.hint")}
                 </Txt>
               )}
@@ -385,9 +386,9 @@ export function StampMaker({ visible, date, onClose, onDone }: { visible: boolea
   return (
     <Sheet visible={visible} onClose={onClose} title={t("ed.mk.title")} closeLabel={t("common.close")} footer={<Button title={t("ed.mk.add")} icon="stamp" disabled={!made} loading={busy} onPress={() => void add()} />}>
       <View style={{ gap: 14, paddingBottom: 6 }}>
-        <View style={{ height: 150, borderRadius: radius.lg, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 14 }}>
-          {made ? <Image cachePolicy="memory" source={{ uri: made.uri }} style={{ width: "100%", height: "100%" }} contentFit="contain" /> : <Icon name="stamp" size={40} color="#D0D5DD" />}
-        </View>
+        <Surface style={{ height: 150, borderRadius: radius.lg, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", padding: 14 }}>
+          {made ? <Image cachePolicy="memory" source={{ uri: made.uri }} style={{ width: "100%", height: "100%" }} contentFit="contain" /> : <Icon name="stamp" size={40} color="#CDD5C8" />}
+        </Surface>
         <Segmented<Look>
           value={look}
           onChange={setLook}

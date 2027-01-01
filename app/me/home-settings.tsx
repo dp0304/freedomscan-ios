@@ -7,12 +7,13 @@ import { ALL_TOOLS, homeTools, type ToolId } from "../../src/lib/tools.ts";
 import { useApp } from "../../src/state/app.tsx";
 import { ArtIcon, Panel, SectionTitle } from "../../src/ui/art.tsx";
 import { useColumn } from "../../src/ui/column.tsx";
+import { Canvas } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { TextLink, Txt } from "../../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
 import { Press } from "../../src/ui/press.tsx";
 import { SortGrid } from "../../src/ui/sort-grid.tsx";
-import { isCjkText, onBrand, pageInset, radius, useTheme } from "../../src/ui/theme.ts";
+import { isCjkText, LIGHT_THEME, onHue, pageInset, radius, useTheme } from "../../src/ui/theme.ts";
 import { toast } from "../../src/ui/toast.tsx";
 
 const MAX = 7;
@@ -40,7 +41,7 @@ export default function HomeTools() {
   // One line in Chinese; words in letters, and large type, take two.
   const h = isCjkText() && fontScale < 1.1 ? 92 : 64 + 2 * Math.ceil(labelLine() * Math.min(fontScale, maxScale));
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar
         title={t("me2.home")}
         subtitle={t("ht.sub", { count: list.length, max: MAX })}
@@ -69,7 +70,7 @@ export default function HomeTools() {
           header={<View style={{ height: 12 }} />}
           onOrder={(keys) => save(keys as ToolId[])}
           render={(id) => (
-            <Press
+            <Press ground="surface"
               accessibilityRole="button"
               accessibilityLabel={`${t(`tool2.${id}`)}, ${t("ht.remove")}`}
               onPress={() => list.length > 1 && save(list.filter((x) => x !== id))}
@@ -80,15 +81,15 @@ export default function HomeTools() {
               <Txt v="caption" center lines={2} maxScale={maxScale} style={{ letterSpacing: 0, lineHeight: labelLine(), paddingHorizontal: 4 }}>
                 {t(`tool2.${id}`)}
               </Txt>
-              <View style={{ position: "absolute", right: -5, top: -5, width: 21, height: 21, borderRadius: 11, backgroundColor: c.textTertiary, alignItems: "center", justifyContent: "center" }}>
-                <Icon name="minus" size={15} color={onBrand} />
+              <View style={{ position: "absolute", right: -5, top: -5, width: 21, height: 21, borderRadius: 11, backgroundColor: LIGHT_THEME.c.textTertiary, alignItems: "center", justifyContent: "center" }}>
+                <Icon name="minus" size={15} color={onHue} />
               </View>
             </Press>
           )}
         />
       </View>
       <OtherTools list={list} full={list.length >= MAX} onAdd={(id) => (list.length < MAX ? save([...list, id]) : toast(t("ht.full", { max: MAX })))} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -121,8 +122,8 @@ function OtherTools({ list, onAdd, full }: { list: readonly ToolId[]; onAdd: (id
                     {t(`tool2.${id}`)}
                   </Txt>
                   {full ? null : (
-                    <View style={{ position: "absolute", right: w / 2 - 28, top: -4, width: 19, height: 19, borderRadius: 10, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
-                      <Icon name="plus" size={14} color={c.onPrimary} />
+                    <View style={{ position: "absolute", right: w / 2 - 28, top: -4, width: 19, height: 19, borderRadius: 10, backgroundColor: c.chosen, alignItems: "center", justifyContent: "center" }}>
+                      <Icon name="plus" size={14} color={c.onChosen} />
                     </View>
                   )}
                 </Press>

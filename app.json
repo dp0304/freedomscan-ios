@@ -10,7 +10,7 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icon.png",
-    "backgroundColor": "#F3F5FA",
+    "backgroundColor": "#D3E5C1",
     "ios": {
       "bundleIdentifier": "app.freedomscan",
       "supportsTablet": true,
@@ -48,10 +48,10 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 96,
           "resizeMode": "contain",
-          "backgroundColor": "#F3F5FA",
+          "backgroundColor": "#D3E5C1",
           "dark": {
             "image": "./assets/splash-icon.png",
-            "backgroundColor": "#0E0F13"
+            "backgroundColor": "#121B11"
           }
         }
       ],

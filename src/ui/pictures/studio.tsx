@@ -14,13 +14,14 @@ import { useApp } from "../../state/app.tsx";
 import { SHEET_COLUMN, useColumn } from "../column.tsx";
 import { Swatches } from "../editor/controls.tsx";
 import { errorText } from "../errors.ts";
+import { Canvas, Surface } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { BAR_LABEL, Button, SurfaceGround, Txt } from "../kit.tsx";
 import { isReducedMotion } from "../motion.ts";
 import { NavBar } from "../nav-bar.tsx";
 import { Press } from "../press.tsx";
 import { ProgressBar } from "../progress.tsx";
-import { alpha, isCjkText, radius, touchTarget, useTheme } from "../theme.ts";
+import { alpha, camera, isCjkText, onCamera, radius, type Scheme, touchTarget, useTheme } from "../theme.ts";
 import type { Rendered } from "./use-render.ts";
 
 export interface StudioTab<T extends string = string> {
@@ -90,12 +91,12 @@ export function Studio<T extends string>({
   side?: readonly SideAction[];
   main: MainAction;
 }) {
-  const { c, shadow, scheme } = useTheme();
+  const { c, shadow, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { side: free, window } = useColumn();
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Stack.Screen options={{ headerShown: false }} />
       <NavBar title={title} subtitle={subtitle} onTitle={onTitle} titleHint={titleHint} busy={busy} actions={actions} onBack={onBack} />
       <View
@@ -113,12 +114,12 @@ export function Studio<T extends string>({
           </View>
         ) : null}
       </View>
-      <View
+      <Surface
         style={{
           backgroundColor: c.surface,
           borderTopLeftRadius: radius.xl,
           borderTopRightRadius: radius.xl,
-          boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.06)" : "0 -8px 24px -8px rgba(31,45,92,0.14)",
+          boxShadow: fx.rise,
           paddingBottom: Math.max(insets.bottom, 10),
         }}
       >
@@ -153,8 +154,8 @@ export function Studio<T extends string>({
           ))}
           <Button kind="hero" icon={main.icon} title={main.title} loading={main.busy} disabled={main.disabled} onPress={main.onPress} style={{ flex: 1, boxShadow: shadow.xs }} />
         </View>
-      </View>
-    </View>
+      </Surface>
+    </Canvas>
   );
 }
 
@@ -305,7 +306,7 @@ export function OptionTile({ label, on, onPress, children, width = 68, height = 
       scaleOnAndroid
       style={{ width, alignItems: "center", gap: 5, opacity: disabled ? 0.4 : 1 }}
     >
-      <View style={{ width, height, borderRadius: radius.md, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: on ? c.primarySubtle : c.bg, borderWidth: 2, borderColor: on ? c.primary : "transparent" }}>{children}</View>
+      <Surface on={on ? "surface" : undefined} style={{ width, height, borderRadius: radius.md, alignItems: "center", justifyContent: "center", overflow: "hidden", backgroundColor: on ? c.primarySubtle : c.bgSecondary, borderWidth: 2, borderColor: on ? c.chosen : "transparent" }}>{children}</Surface>
       <Txt v="caption" lines={1} color={on ? c.primaryText : c.textSecondary} fit style={{ fontWeight: on ? "600" : "500", letterSpacing: 0 }}>
         {label}
       </Txt>
@@ -382,15 +383,15 @@ export function WordChoice<T extends string | number>({ label, options, value, o
           const on = o.value === value;
           return (
             <InStrip key={String(o.value)} on={on}>
-              <Press
+              <Press ground={on ? "surface" : undefined}
                 accessibilityRole="radio"
                 accessibilityLabel={label ? `${label}, ${o.label}` : o.label}
                 accessibilityState={{ checked: on }}
                 onPress={() => onChange(o.value)}
                 hitSlop={{ top: 6, bottom: 6 }}
-                style={{ minHeight: 36, minWidth: 44, paddingHorizontal: 13, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtleStrong : c.bg, overflow: "hidden" }}
+                style={{ minHeight: 36, minWidth: 44, paddingHorizontal: 13, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.chosen : c.bgSecondary, overflow: "hidden" }}
               >
-                <Txt v="subhead" lines={1} color={on ? c.primaryText : c.text} style={{ fontWeight: on ? "600" : "500" }}>
+                <Txt v="subhead" lines={1} color={on ? c.onChosen : c.text} style={{ fontWeight: on ? "600" : "500" }}>
                   {o.label}
                 </Txt>
               </Press>
@@ -423,10 +424,13 @@ export function OptionRows({ children }: { children: ReactNode }) {
   return <View style={{ flex: 1, justifyContent: "space-evenly" }}>{children}</View>;
 }
 
+/** Under the small dark labels that float over a stage. */
+export const stagePill = (scheme: Scheme): string => (scheme === "dark" ? alpha(camera.chip, 0.94) : alpha(camera.panel, 0.84));
+
 /** Small dark label on the stage: "2 / 5", or a hint. */
 export function StagePill({ text, icon, onPress, label }: { text: string; icon?: IconName; onPress?: () => void; label?: string }) {
   const { c, scheme } = useTheme();
-  const fg = "#FFFFFF";
+  const fg = onCamera;
   return (
     <Press
       accessibilityRole={onPress ? "button" : "text"}
@@ -434,7 +438,7 @@ export function StagePill({ text, icon, onPress, label }: { text: string; icon?:
       disabled={!onPress}
       onPress={onPress}
       hitSlop={8}
-      style={{ minHeight: 30, maxWidth: "88%", borderRadius: 15, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: scheme === "dark" ? alpha("#2A3142", 0.94) : alpha("#101828", 0.74), overflow: "hidden", borderWidth: scheme === "dark" ? StyleSheet.hairlineWidth : 0, borderColor: c.borderStrong }}
+      style={{ minHeight: 30, maxWidth: "88%", borderRadius: 15, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: stagePill(scheme), overflow: "hidden", borderWidth: scheme === "dark" ? StyleSheet.hairlineWidth : 0, borderColor: c.borderStrong }}
     >
       {icon ? <Icon name={icon} size={15} color={fg} /> : null}
       <Txt v="footnote" lines={2} color={fg} tabular style={{ fontWeight: "500", flexShrink: 1 }}>
@@ -462,7 +466,7 @@ export function ActionTile({ icon, label, on, onPress, width = 88, disabled }: {
   const { c } = useTheme();
   const toggles = on !== undefined;
   return (
-    <Press
+    <Press ground={on ? "surface" : undefined}
       accessibilityRole={toggles ? "switch" : "button"}
       accessibilityLabel={label}
       accessibilityState={{ disabled: Boolean(disabled), ...(toggles ? { checked: on } : {}) }}
@@ -471,7 +475,7 @@ export function ActionTile({ icon, label, on, onPress, width = 88, disabled }: {
         if (toggles) void Haptics.selectionAsync().catch(() => undefined);
         onPress();
       }}
-      style={{ width, height: 78, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.primary : "transparent", backgroundColor: on ? c.primarySubtle : c.bg, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 4, overflow: "hidden", opacity: disabled ? 0.4 : 1 }}
+      style={{ width, height: 78, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.chosen : "transparent", backgroundColor: on ? c.primarySubtle : c.bgSecondary, alignItems: "center", justifyContent: "center", gap: 6, paddingHorizontal: 4, overflow: "hidden", opacity: disabled ? 0.4 : 1 }}
     >
       <Icon name={icon} size={23} color={on ? c.primary : c.text} filled={on} />
       <Txt v="caption" lines={1} color={on ? c.primaryText : c.textSecondary} style={{ letterSpacing: 0, fontWeight: on ? "600" : "500" }}>
@@ -490,7 +494,7 @@ export function ActionTile({ icon, label, on, onPress, width = 88, disabled }: {
 export function FieldTile({ label, value, empty, onPress, width = 142 }: { label: string; value: string; empty: string; onPress: () => void; width?: number }) {
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`${label}, ${value || empty}`} onPress={onPress} style={{ width, height: 76, borderRadius: radius.md, backgroundColor: c.bg, padding: 12, justifyContent: "space-between", overflow: "hidden" }}>
+    <Press accessibilityRole="button" accessibilityLabel={`${label}, ${value || empty}`} onPress={onPress} style={{ width, height: 76, borderRadius: radius.md, backgroundColor: c.bgSecondary, padding: 12, justifyContent: "space-between", overflow: "hidden" }}>
       <Txt v="caption" lines={1} color={c.textSecondary} style={{ letterSpacing: 0 }}>
         {label}
       </Txt>

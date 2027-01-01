@@ -8,17 +8,17 @@ import { useApp } from "../../src/state/app.tsx";
 import { useLibraryQuery } from "../../src/state/hooks.ts";
 import { useColumn } from "../../src/ui/column.tsx";
 import { DocCell, docItems, MonthLabel } from "../../src/ui/doc-list.tsx";
+import { Canvas } from "../../src/ui/ground.tsx";
 import type { IconName } from "../../src/ui/icons.tsx";
 import { EmptyState, IconButton } from "../../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
-import { pageInset, useTheme } from "../../src/ui/theme.ts";
+import { pageInset } from "../../src/ui/theme.ts";
 
 const EMPTY_ICON: Partial<Record<SmartId, IconName>> = { toSort: "checkCircle", expiring: "clock", tag: "tag", sensitive: "lock", receiptsThisYear: "receipt" };
 
 export default function Smart() {
   const { id, tag } = useLocalSearchParams<{ id: SmartId; tag?: string }>();
   const { t, i18n, library } = useApp();
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const { under, onScroll } = useUnder();
@@ -27,7 +27,7 @@ export default function Smart() {
   // Sorted by what is due next, the day in the row is that one, and months would only be in the way.
   const items = useMemo(() => docItems(data?.docs ?? [], data?.sort ?? "captured_at", data?.due ? undefined : i18n.month), [data, i18n]);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={title} line={under} subtitle={data?.docs.length ? t("dl.count", { count: data.docs.length }) : undefined} actions={<IconButton icon="search" label={t("common.search")} onPress={() => router.push("/search")} />} />
       <FlatList
         data={items}
@@ -48,6 +48,6 @@ export default function Smart() {
           return <DocCell doc={item.doc} sort={data?.sort ?? "captured_at"} when={due ? `${i18n.day(due)} · ${i18n.relativeDays(due)}` : undefined} known={id === "toSort" || id === "pendingPdf" ? id : undefined} first={item.first} last={item.last} />;
         }}
       />
-    </View>
+    </Canvas>
   );
 }

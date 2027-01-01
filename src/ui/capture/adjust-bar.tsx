@@ -179,7 +179,7 @@ function Fill({ value, min }: { value: number; min: number }) {
   return (
     <View pointerEvents="none" style={{ position: "absolute", left: TRACK_INSET, right: TRACK_INSET, top: 0, bottom: 0, justifyContent: "center" }}>
       {min < 0 ? <View style={{ position: "absolute", left: "50%", marginLeft: -1, width: 2, height: 12, borderRadius: 1, backgroundColor: alpha(onCamera, 0.5) }} /> : null}
-      <View style={{ position: "absolute", left: `${a}%`, width: `${b - a}%`, height: 4, borderRadius: 2, backgroundColor: c.primary }} />
+      <View style={{ position: "absolute", left: `${a}%`, width: `${b - a}%`, height: 4, borderRadius: 2, backgroundColor: c.accent }} />
     </View>
   );
 }

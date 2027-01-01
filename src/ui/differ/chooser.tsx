@@ -13,6 +13,7 @@ import { ArtIcon, Panel, SectionTitle } from "../art.tsx";
 import { useColumn } from "../column.tsx";
 import { DocPicker } from "../doc-picker.tsx";
 import { DocLine } from "../doc-row.tsx";
+import { Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { IconButton, Txt } from "../kit.tsx";
 import { PaperThumb, Well } from "../paper.tsx";
@@ -89,9 +90,9 @@ function Between() {
   const { c, shadow } = useTheme();
   return (
     <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 8 + WELL / 2 - 20, alignItems: "center" }}>
-      <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.elevated, boxShadow: shadow.md, alignItems: "center", justifyContent: "center" }}>
+      <Surface style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: c.elevated, boxShadow: shadow.md, alignItems: "center", justifyContent: "center" }}>
         <Icon name="compare" size={22} color={c.primary} />
-      </View>
+      </Surface>
     </View>
   );
 }
@@ -102,21 +103,21 @@ function PaperSlot({ slot: { ref, paper }, label, next, onTake }: { slot: Slot; 
   const when = useWhen();
   if (!ref)
     return (
-      <View
+      <Surface on={next ? "surface" : undefined}
         accessible
         accessibilityLabel={label}
         style={{ flex: 1, minHeight: WELL + 74, borderRadius: radius.card, borderWidth: 1.5, borderStyle: "dashed", borderColor: next ? c.primary : c.borderControl, backgroundColor: next ? c.primarySubtle : undefined, alignItems: "center", justifyContent: "center", gap: 10, padding: 12 }}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: next ? c.surface : c.bgSecondary, alignItems: "center", justifyContent: "center" }}>
+        <Surface on={next ? "surface" : undefined} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: next ? c.surface : c.bgSecondary, alignItems: "center", justifyContent: "center" }}>
           <Icon name="plus" size={24} color={next ? c.primary : c.textTertiary} />
-        </View>
+        </Surface>
         <Txt v="subhead" weight="600" center color={next ? c.primaryText : c.textTertiary}>
           {label}
         </Txt>
-      </View>
+      </Surface>
     );
   return (
-    <View style={{ flex: 1, minHeight: WELL + 74, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 8, gap: 8 }}>
+    <Surface style={{ flex: 1, minHeight: WELL + 74, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 8, gap: 8 }}>
       <Well height={WELL}>{paper ? <Cover paper={paper} width={100} maxHeight={WELL - 22} /> : null}</Well>
       <View style={{ paddingHorizontal: 4, gap: 1 }}>
         <Txt v="subhead" weight="600" lines={2}>
@@ -129,14 +130,14 @@ function PaperSlot({ slot: { ref, paper }, label, next, onTake }: { slot: Slot; 
         ) : null}
       </View>
       <IconButton icon="close" label={t("df.off", { title: paper?.doc.title ?? label })} size={32} tone="surface" color={c.textSecondary} onPress={onTake} style={{ position: "absolute", right: 14, top: 14 }} />
-    </View>
+    </Surface>
   );
 }
 
 function FromTile({ art, label, stacked, onPress }: { art: IconArt; label: string; stacked: boolean; onPress: () => void }) {
   const { c, shadow } = useTheme();
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}

@@ -20,6 +20,7 @@ import { useColumn } from "../../src/ui/column.tsx";
 import { useThumbUri } from "../../src/ui/doc-row.tsx";
 import { TagSheet } from "../../src/ui/edit-sheets.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas } from "../../src/ui/ground.tsx";
 import { Icon, type IconName } from "../../src/ui/icons.tsx";
 import { BottomBar, Button, IconButton, Segmented, Txt } from "../../src/ui/kit.tsx";
 import { goBack, NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
@@ -109,7 +110,7 @@ export default function EditRule() {
   const amount = amountText(i18n, asks.from, asks.to);
   const names = (list: readonly string[]) => list.join(t("fi.and"));
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t(draft.fresh ? "ru.new" : "ru.edit")} line={under} onBack={changed ? leave : goBack} actions={draft.fresh ? undefined : <IconButton icon="trash" label={t("ru.delete")} onPress={() => void remove()} />} />
       <ScrollView keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 6, paddingBottom: 24, gap: 24 }}>
         <Panel style={{ overflow: "hidden" }}>
@@ -178,7 +179,7 @@ export default function EditRule() {
       <AmountSheet visible={sheet === "amount"} from={asks.from} to={asks.to} onSave={(from, to) => change({ from, to })} onClose={close} />
       <FolderSheet visible={sheet === "folder"} value={folder} onChange={setFolder} onClose={close} />
       <TagSheet visible={sheet === "tags"} tags={tags} onChange={setTags} onClose={close} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -217,7 +218,7 @@ function Fits({ docs, onPress }: { docs: readonly ListedDocument[]; onPress?: ()
   const uri = useThumbUri();
   const text = t("ru.live", { count: docs.length });
   return (
-    <Press accessibilityRole="button" accessibilityLabel={text} disabled={!onPress} onPress={onPress} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: docs.length > 0 ? c.primarySubtle : c.bgSecondary }}>
+    <Press ground={docs.length > 0 ? "surface" : undefined} accessibilityRole="button" accessibilityLabel={text} disabled={!onPress} onPress={onPress} feedback="highlight" style={{ flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: docs.length > 0 ? c.primarySubtle : c.bgSecondary }}>
       <Txt v="subhead" weight="600" color={docs.length > 0 ? c.primaryText : c.textSecondary} style={{ flex: 1 }}>
         {text}
       </Txt>

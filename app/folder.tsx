@@ -12,6 +12,7 @@ import { useColumn } from "../src/ui/column.tsx";
 import { DocCell, docItems, MonthLabel } from "../src/ui/doc-list.tsx";
 import { FolderActions } from "../src/ui/folder-actions.tsx";
 import { FolderGrid } from "../src/ui/folder-card.tsx";
+import { Canvas } from "../src/ui/ground.tsx";
 import { Icon } from "../src/ui/icons.tsx";
 import { Button, EmptyState, IconButton, OptionList, Sheet, Txt } from "../src/ui/kit.tsx";
 import { goBack, NavBar, useUnder } from "../src/ui/nav-bar.tsx";
@@ -64,7 +65,7 @@ export default function Folder() {
   const items = useMemo(() => docItems(docs ?? [], sort, i18n.month), [docs, sort, i18n]);
   const empty = docs?.length === 0 && data?.inside.length === 0;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar
         title={data?.self?.name ?? path.split("/").pop() ?? path}
         subtitle={data && data.total > 0 ? t("dl.count", { count: data.total }) : undefined}
@@ -145,6 +146,6 @@ export default function Folder() {
         onClose={() => setSheet(null)}
         onDone={(next) => (next === null ? goBack() : setPath(next))}
       />
-    </View>
+    </Canvas>
   );
 }

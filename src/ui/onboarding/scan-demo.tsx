@@ -16,7 +16,7 @@ import { Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { ScanCorners } from "../paper.tsx";
 import { Press } from "../press.tsx";
-import { onBrand, onCamera } from "../theme.ts";
+import { alpha, brand, camera, gradient, onBrand, onCamera } from "../theme.ts";
 
 /** The page of the pictures, in the units of the desk picture (412 wide). */
 const PAGE = { w: 214, h: 292 };
@@ -29,7 +29,8 @@ const PHASES: readonly { at: number; key: string; icon: IconName }[] = [
   { at: AT.clean, key: "ob.demo.clean", icon: "sparkle" },
   { at: AT.done, key: "ob.demo.done", icon: "checkCircle" },
 ];
-const BLUE = "#5B80FF";
+/** The light of the scan and the frame around the page. */
+const LIGHT = brand[500];
 
 /** 0…1 between two moments, slowing down at the end. */
 function part(t: number, from: number, to: number): number {
@@ -114,7 +115,7 @@ export function ScanDemo({ width, height, top, bottom }: { width: number; height
   return (
     <Press accessibilityRole="imagebutton" accessibilityLabel={t("ob.demo.label")} accessibilityHint={t("ob.demo.again")} disabled={reduced} onPress={play} ripple={false} feedback="none" style={{ width, height, overflow: "hidden", backgroundColor: "#3A2B20" }}>
       <Image source={sceneArt.desk} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition="top" cachePolicy="memory" />
-      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: "#07090F" }, dim]} />
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: camera.well }, dim]} />
       <Animated.View style={[{ position: "absolute", left: 26, top: top + 14 }, corners]}>
         <ScanCorners width={width - 52} height={height - top - bottom - 14 - 58} color={onCamera} arm={26} thickness={3} inset={0} />
       </Animated.View>
@@ -128,11 +129,11 @@ export function ScanDemo({ width, height, top, bottom }: { width: number; height
                 <Image source={sceneArt.page_clean} style={{ width: w, height: h }} contentFit="fill" cachePolicy="memory" />
               </Animated.View>
             </Animated.View>
-            <Animated.View style={[{ position: "absolute", left: 0, right: 0, top: -64 * k, height: 64 * k, backgroundImage: "linear-gradient(to top, rgba(61,104,255,0.5) 0%, rgba(61,104,255,0) 100%)" }, light]} />
+            <Animated.View style={[{ position: "absolute", left: 0, right: 0, top: -64 * k, height: 64 * k, backgroundImage: "linear-gradient(to top, rgba(143,214,60,0.5) 0%, rgba(143,214,60,0) 100%)" }, light]} />
           </View>
-          <Animated.View style={[{ position: "absolute", left: -12 * k, right: -12 * k, top: -1.5, height: 3, borderRadius: 2, backgroundColor: "#DCE6FF", boxShadow: "0 0 14px 3px rgba(91,128,255,0.95)" }, light]} />
+          <Animated.View style={[{ position: "absolute", left: -12 * k, right: -12 * k, top: -1.5, height: 3, borderRadius: 2, backgroundColor: brand[100], boxShadow: "0 0 14px 3px rgba(143,214,60,0.95)" }, light]} />
           <Animated.View style={[StyleSheet.absoluteFill, frame]}>
-            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: BLUE }, tint]} />
+            <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: LIGHT }, tint]} />
             <Edge time={time} at={AT.find} side="top" w={w} h={h} line={line} />
             <Edge time={time} at={AT.find + 130} side="right" w={w} h={h} line={line} />
             <Edge time={time} at={AT.find + 260} side="bottom" w={w} h={h} line={line} />
@@ -148,15 +149,15 @@ export function ScanDemo({ width, height, top, bottom }: { width: number; height
           </Animated.View>
         </Animated.View>
         <Animated.View style={[{ position: "absolute", right: -16 * k, bottom: -14 * k }, badge]}>
-          <View style={{ width: 48 * k, height: 48 * k, borderRadius: 24 * k, alignItems: "center", justifyContent: "center", backgroundImage: `linear-gradient(150deg, #5FDDA5 0%, ${hue.emerald.main} 45%, ${hue.emerald.deep} 100%)`, boxShadow: "0 6px 14px rgba(0,0,0,0.35)" }}>
+          <View style={{ width: 48 * k, height: 48 * k, borderRadius: 24 * k, alignItems: "center", justifyContent: "center", backgroundImage: gradient.brandCss, boxShadow: "0 6px 14px rgba(0,0,0,0.35)" }}>
             <Icon name="check" size={Math.round(30 * k)} color={onBrand} />
           </View>
         </Animated.View>
-        <Spark time={time} at={AT.done + 90} x={-26 * k} y={18 * k} size={26 * k} color={hue.amber.main} />
-        <Spark time={time} at={AT.done + 200} x={w + 8 * k} y={-18 * k} size={18 * k} color="#8FACFF" />
+        <Spark time={time} at={AT.done + 90} x={-26 * k} y={18 * k} size={26 * k} color={hue.amber.soft} />
+        <Spark time={time} at={AT.done + 200} x={w + 8 * k} y={-18 * k} size={18 * k} color={brand[300]} />
       </Animated.View>
       <View style={{ position: "absolute", left: 0, right: 0, bottom: bottom + 14, alignItems: "center" }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <View style={{ height: 34, borderRadius: 17, paddingLeft: 11, paddingRight: 15, flexDirection: "row", alignItems: "center", backgroundColor: phase === PHASES.length - 1 ? hue.emerald.deep : "rgba(13,15,21,0.78)" }}>
+        <View style={{ height: 34, borderRadius: 17, paddingLeft: 11, paddingRight: 15, flexDirection: "row", alignItems: "center", backgroundColor: phase === PHASES.length - 1 ? hue.emerald.deep : alpha(camera.panel, 0.82) }}>
           {now ? (
             <Animated.View key={now.key} entering={reduced ? undefined : FadeIn.duration(180)} style={{ flexDirection: "row", alignItems: "center", gap: 7 }}>
               <Icon name={now.icon} size={17} color={onCamera} />
@@ -185,7 +186,7 @@ function Edge({ time, at, side, w, h, line }: { time: SharedValue<number>; at: n
   return (
     <Animated.View
       style={[
-        { position: "absolute", backgroundColor: BLUE, borderRadius: line / 2, width: flat ? w : line, height: flat ? line : h },
+        { position: "absolute", backgroundColor: LIGHT, borderRadius: line / 2, width: flat ? w : line, height: flat ? line : h },
         side === "top" ? { left: 0, top: -line / 2 } : side === "right" ? { left: w - line / 2, top: 0 } : side === "bottom" ? { left: 0, top: h - line / 2 } : { left: -line / 2, top: 0 },
         style,
       ]}
@@ -195,7 +196,7 @@ function Edge({ time, at, side, w, h, line }: { time: SharedValue<number>; at: n
 
 function Handle({ time, at, x, y, size, line }: { time: SharedValue<number>; at: number; x: number; y: number; size: number; line: number }) {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pop(time.value, at, 280) }] }));
-  return <Animated.View style={[{ position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", borderWidth: line, borderColor: "#3D68FF" }, style]} />;
+  return <Animated.View style={[{ position: "absolute", left: x - size / 2, top: y - size / 2, width: size, height: size, borderRadius: size / 2, backgroundColor: "#FFFFFF", borderWidth: line, borderColor: brand[600] }, style]} />;
 }
 
 function Spark({ time, at, x, y, size, color }: { time: SharedValue<number>; at: number; x: number; y: number; size: number; color: string }) {

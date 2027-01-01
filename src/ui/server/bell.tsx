@@ -19,8 +19,8 @@ export function NewsBell() {
     <View>
       <IconButton icon="bell" label={count > 0 ? `${t("nw.title")}, ${t("nw.count", { count })}` : t("nw.title")} onPress={() => router.push("/news" as never)} />
       {count > 0 ? (
-        <View pointerEvents="none" style={{ position: "absolute", right: 0, top: 0, minWidth: 19, minHeight: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, paddingHorizontal: 3, backgroundColor: c.primary, alignItems: "center", justifyContent: "center" }}>
-          <Txt v="caption" tabular color={c.onPrimary} style={{ fontSize: 11, lineHeight: 15, letterSpacing: 0, fontWeight: "600" }}>
+        <View pointerEvents="none" style={{ position: "absolute", right: 0, top: 0, minWidth: 19, minHeight: 19, borderRadius: 10, borderWidth: 2, borderColor: c.bg, paddingHorizontal: 3, backgroundColor: c.chosen, alignItems: "center", justifyContent: "center" }}>
+          <Txt v="caption" tabular color={c.onChosen} style={{ fontSize: 11, lineHeight: 15, letterSpacing: 0, fontWeight: "600" }}>
             {count > 99 ? "99+" : String(count)}
           </Txt>
         </View>

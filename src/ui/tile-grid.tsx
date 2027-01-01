@@ -35,7 +35,7 @@ export function TileGrid<T extends string>({ tiles, value, onPick }: { tiles: re
             const several = Array.isArray(value);
             const on = several ? value.includes(x.value) : x.value === value;
             return (
-              <Press
+              <Press ground={on ? "surface" : undefined}
                 key={x.value}
                 accessibilityRole={several ? "checkbox" : "button"}
                 accessibilityLabel={x.count === undefined ? x.label : `${x.label}, ${x.count}`}
@@ -48,8 +48,8 @@ export function TileGrid<T extends string>({ tiles, value, onPick }: { tiles: re
                 <View>
                   <HueTile icon={x.icon} hue={x.hue} size={42} />
                   {several && on ? (
-                    <View style={{ position: "absolute", right: -7, top: -6, borderRadius: 11, borderWidth: 2, borderColor: c.elevated, backgroundColor: c.primary }}>
-                      <Icon name="check" size={16} color={c.onPrimary} />
+                    <View style={{ position: "absolute", right: -7, top: -6, borderRadius: 11, borderWidth: 2, borderColor: c.elevated, backgroundColor: c.chosen }}>
+                      <Icon name="check" size={16} color={c.onChosen} />
                     </View>
                   ) : null}
                 </View>

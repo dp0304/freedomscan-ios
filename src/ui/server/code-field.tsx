@@ -1,7 +1,8 @@
 /** Boxes for a code that came by mail or message. One field lies over them, so pasting and the keyboard's own suggestion work. */
 import { useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { StyleSheet, View, type TextInputInstance } from "react-native";
 import { CODE_LENGTH, digitsOf } from "../../lib/server/code.ts";
+import { Surface, Text, TextInput } from "../ground.tsx";
 import { duration } from "../motion.ts";
 import { isIOS, radius, textStyle, useTheme } from "../theme.ts";
 
@@ -20,11 +21,11 @@ export function CodeField({ value, onChange, onDone, wrong, busy, label }: { val
         {Array.from({ length: CODE_LENGTH }, (_, i) => {
           const here = focused && !busy && i === Math.min(value.length, CODE_LENGTH - 1);
           return (
-            <View key={i} style={{ flex: 1, borderRadius: radius.md, borderWidth: here ? 2 : 1, borderColor: wrong ? c.danger : here ? c.primary : c.borderControl, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
+            <Surface key={i} style={{ flex: 1, borderRadius: radius.md, borderWidth: here ? 2 : 1, borderColor: wrong ? c.danger : here ? c.primary : c.borderControl, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
               <Text maxFontSizeMultiplier={1.25} style={[textStyle("title"), { color: c.text, fontSize: 25, lineHeight: 32, fontWeight: "600", fontVariant: ["tabular-nums"] }]}>
                 {value[i] ?? ""}
               </Text>
-            </View>
+            </Surface>
           );
         })}
       </View>

@@ -6,7 +6,7 @@ import { templateInfo, templatesIn } from "@freedomscan/studio/compose/registry"
 import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { byColumn, groupOf, groupsOf, inkOf, isFilled, kindOf, missing, orderOnPage, spotAt, summary, titleOf, type PageWord, type Spot, type Values } from "../../lib/papers/form.ts";
 import { pageLang, type PageLang } from "../../lib/pictures/lang.ts";
 import { moveToTrash } from "../../lib/library/documents.ts";
@@ -24,6 +24,7 @@ import { ask } from "../ask.tsx";
 import { useDelivery } from "../deliver.tsx";
 import { SignaturePad, StampMaker } from "../editor/ink-panel.tsx";
 import { toastError } from "../errors.ts";
+import { Surface, View } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { IconButton } from "../kit.tsx";
 import { AddPictures, type AddedPicture } from "../pictures/add-pictures.tsx";
@@ -386,7 +387,7 @@ function DesignTile({ id, lang, label, on, onPress }: { id: string; lang: PageLa
   const uri = useTile(`paper.${id}.${lang}`, () => engine.call("compose.sample", { id, lang, width: 540 }));
   return (
     <OptionTile label={label} on={on} onPress={onPress} width={60} height={70}>
-      <View style={{ width: 43, height: 61, borderRadius: 3, overflow: "hidden", backgroundColor: "#FFFFFF" }}>{uri ? <Image source={{ uri }} contentFit="cover" transition={120} style={{ flex: 1 }} /> : null}</View>
+      <Surface style={{ width: 43, height: 61, borderRadius: 3, overflow: "hidden", backgroundColor: "#FFFFFF" }}>{uri ? <Image source={{ uri }} contentFit="cover" transition={120} style={{ flex: 1 }} /> : null}</Surface>
     </OptionTile>
   );
 }

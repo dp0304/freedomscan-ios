@@ -8,18 +8,17 @@ import { startFresh, useCameraPages } from "../../../src/native/scan-photos.ts";
 import { useApp } from "../../../src/state/app.tsx";
 import { useDocument } from "../../../src/state/docs.ts";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { EmptyState } from "../../../src/ui/kit.tsx";
 import { NavBar } from "../../../src/ui/nav-bar.tsx";
 import { openCamera } from "../../../src/ui/navigate.ts";
 import { CopiesTool, type CopySideInput } from "../../../src/ui/pictures/copies-tool.tsx";
 import { sidesOf } from "../../../src/ui/pictures/id-sides.ts";
 import { StageWait } from "../../../src/ui/pictures/studio.tsx";
-import { useTheme } from "../../../src/ui/theme.ts";
 
 export default function DocumentCopies() {
   const { id, keys } = useLocalSearchParams<{ id: string; keys?: string }>();
   const { t, library, locale } = useApp();
-  const { c } = useTheme();
   const open = useDocument(id);
   const [sides, setSides] = useState<CopySideInput[] | null>(null);
   const [folder, setFolder] = useState<FolderRecord | null>(null);
@@ -44,10 +43,10 @@ export default function DocumentCopies() {
 
   if (open === null || sides === null || !open)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("tool2.copies")} />
         <View style={{ flex: 1 }}>{open === null ? <EmptyState icon="doc" title={t("er.gone")} /> : <StageWait />}</View>
-      </View>
+      </Canvas>
     );
   const kind = kindOfType(open.doc.type, sides[0]);
   return (

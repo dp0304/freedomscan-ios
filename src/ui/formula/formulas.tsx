@@ -29,6 +29,7 @@ import { copyWords, systemShowsCopies } from "../copy.ts";
 import { useDelivery } from "../deliver.tsx";
 import { toastError } from "../errors.ts";
 import { FramePicker, type PickFrame } from "../frame-picker.tsx";
+import { Surface } from "../ground.tsx";
 import { BottomBar, Button, MenuList, Sheet, TextLink, Txt } from "../kit.tsx";
 import { goBack, NavBar } from "../nav-bar.tsx";
 import { OfferSheet, percent, useOffer } from "../pictures/model-offer.tsx";
@@ -65,7 +66,7 @@ const newId = (): string => Date.now().toString(36);
 
 export function FormulaView({ open: { doc, state }, first }: { open: OpenDocument; first?: string }) {
   const { t } = useApp();
-  const { c, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const { width, side } = useColumn();
   const insets = useSafeAreaInsets();
   const ai = useAi();
@@ -298,7 +299,7 @@ export function FormulaView({ open: { doc, state }, first }: { open: OpenDocumen
               <Button icon="paste" title={t("aix.back.paste")} onPress={() => void paste()} style={MAIN_WAY} />
             </Panel>
           ) : (
-            <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.08)" : "0 -6px 22px -6px rgba(31,45,92,0.18)", paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, paddingHorizontal: side, gap: 8 }}>
+            <Surface style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: fx.rise, paddingTop: 8, paddingBottom: Math.max(insets.bottom, 12) + 4, paddingHorizontal: side, gap: 8 }}>
               <View style={{ minHeight: 44, flexDirection: "row", alignItems: "center", paddingLeft: pages.length > 1 ? 4 : pageInset, paddingRight: pageInset, gap: 10 }}>
                 {pages.length > 1 ? <PageStepper docId={doc.id} pages={pages} at={at} onPage={(i) => setAt(Math.min(pages.length - 1, Math.max(0, i)))} /> : null}
                 <Txt v="subhead" color={c.textSecondary} style={{ flex: 1, fontWeight: "400" }}>
@@ -330,7 +331,7 @@ export function FormulaView({ open: { doc, state }, first }: { open: OpenDocumen
                   </View>
                 </View>
               )}
-            </View>
+            </Surface>
           )}
         </>
       ) : null}

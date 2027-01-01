@@ -13,6 +13,7 @@ import { useApp } from "../state/app.tsx";
 import { Panel, Scene, useHue } from "./art.tsx";
 import { ask } from "./ask.tsx";
 import { googleErrorText } from "./errors.ts";
+import { Canvas, Surface } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { Banner, Button, Txt } from "./kit.tsx";
 import { goBack, NavBar, useUnder } from "./nav-bar.tsx";
@@ -126,15 +127,15 @@ export function GoogleSignIn({ now }: { /** The Google Drive that is connected a
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t(now ? "sv.signInAgain" : "gg.title")} line={under} />
       <ScrollView onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset, paddingTop: 8, paddingBottom: insets.bottom + 28, gap: 18, width: "100%", maxWidth: 560, alignSelf: "center" }}>
-        <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+        <Surface style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css }}>
           <Scene name="backup" width={148} style={{ marginLeft: -14, marginVertical: 8 }} />
           <Txt v="footnote" color={c.text} style={{ flex: 1, paddingRight: 16, paddingVertical: 14 }}>
             {t("gg.note", { root })}
           </Txt>
-        </View>
+        </Surface>
         <Panel style={{ padding: 16, gap: 14 }}>
           {FACTS.map((f) => (
             <View key={f.text} style={{ flexDirection: "row", gap: 12 }}>
@@ -154,6 +155,6 @@ export function GoogleSignIn({ now }: { /** The Google Drive that is connected a
           {t("gg.keys")}
         </Txt>
       </ScrollView>
-    </View>
+    </Canvas>
   );
 }

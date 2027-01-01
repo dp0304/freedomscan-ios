@@ -12,10 +12,11 @@ import { useApp } from "../../state/app.tsx";
 import { Panel, SectionTitle } from "../art.tsx";
 import { ask } from "../ask.tsx";
 import { useColumn } from "../column.tsx";
+import { Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { IconButton, MenuList, Segmented, Sheet, TextLink, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { pageInset, radius, useTheme } from "../theme.ts";
+import { LIGHT_THEME, pageInset, radius, useTheme } from "../theme.ts";
 import { ToolScreen } from "../tool.tsx";
 
 /** Rows shown before "all". */
@@ -88,8 +89,8 @@ export function PaperGallery({ kind, onKind, onStart, onOpen }: { kind: PaperKin
             <DraftRow key={d.id} draft={d} first={i === 0} onPress={() => after(() => whose && onStart(whose, d))} />
           ))}
           <Press accessibilityRole="button" onPress={() => after(() => whose && onStart(whose, null))} style={{ minHeight: 64, flexDirection: "row", alignItems: "center", gap: 14, overflow: "hidden" }}>
-            <View style={{ width: 40, height: 54, borderRadius: radius.paper, borderWidth: 1.5, borderStyle: "dashed", borderColor: "#98A2B3", alignItems: "center", justifyContent: "center" }}>
-              <Icon name="plus" size={20} color="#667085" />
+            <View style={{ width: 40, height: 54, borderRadius: radius.paper, borderWidth: 1.5, borderStyle: "dashed", borderColor: LIGHT_THEME.c.borderControl, alignItems: "center", justifyContent: "center" }}>
+              <Icon name="plus" size={20} color={LIGHT_THEME.c.textTertiary} />
             </View>
             <Txt v="headline">{t("aix.cv.blank")}</Txt>
           </Press>
@@ -110,7 +111,7 @@ function DraftRow({ draft: d, first, onPress, onMenu }: { draft: PaperDraft; fir
   return (
     <View style={{ flexDirection: "row", alignItems: "center", borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, borderTopColor: c.border }}>
       <Press accessibilityRole="button" accessibilityLabel={`${name}, ${note}`} onPress={onPress} style={{ flex: 1, minHeight: 74, flexDirection: "row", alignItems: "center", gap: 14, paddingLeft: onMenu ? 14 : 0, paddingVertical: 9, overflow: "hidden" }}>
-        <View style={{ width: 40, height: 56, borderRadius: radius.paper, overflow: "hidden", backgroundColor: "#FFFFFF", borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong }}>{d.thumb ? <Image source={{ uri: draftFile(d.thumb) }} contentFit="cover" contentPosition="top" style={{ flex: 1 }} /> : null}</View>
+        <Surface style={{ width: 40, height: 56, borderRadius: radius.paper, overflow: "hidden", backgroundColor: "#FFFFFF", borderWidth: StyleSheet.hairlineWidth, borderColor: c.borderStrong }}>{d.thumb ? <Image source={{ uri: draftFile(d.thumb) }} contentFit="cover" contentPosition="top" style={{ flex: 1 }} /> : null}</Surface>
         <View style={{ flex: 1, gap: 2 }}>
           <Txt v="headline" lines={1}>
             {name}
@@ -134,7 +135,7 @@ function Design({ id, width, onPress }: { id: string; width: number; onPress: ()
   const uri = useTile(`paper.${id}.${lang}`, () => engine.call("compose.sample", { id, lang, width: 540 }));
   return (
     <Press accessibilityRole="button" accessibilityLabel={info.name[lang]} onPress={onPress} ripple={false} scaleOnAndroid style={{ width, gap: 8 }}>
-      <View style={{ width, height: Math.round(width / info.aspect), borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF", boxShadow: shadow.sm }}>{uri ? <Image source={{ uri }} contentFit="cover" transition={160} style={{ flex: 1 }} /> : null}</View>
+      <Surface style={{ width, height: Math.round(width / info.aspect), borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF", boxShadow: shadow.sm }}>{uri ? <Image source={{ uri }} contentFit="cover" transition={160} style={{ flex: 1 }} /> : null}</Surface>
       <Txt v="subhead" lines={1} center color={c.text}>
         {info.name[lang]}
       </Txt>

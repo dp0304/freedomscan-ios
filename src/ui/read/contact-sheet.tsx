@@ -7,6 +7,7 @@ import { writeCacheFile } from "../../native/files.ts";
 import { useApp } from "../../state/app.tsx";
 import type { Delivery } from "../deliver.tsx";
 import { toastError } from "../errors.ts";
+import { Surface } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Button, Sheet, Txt } from "../kit.tsx";
 import { useHue } from "../art.tsx";
@@ -50,11 +51,11 @@ export function ContactSheet({ contact, visible, onClose, delivery }: { contact:
       {contact ? (
         <View style={{ gap: 14 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: tone.tint2, alignItems: "center", justifyContent: "center" }}>
+            <Surface style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: tone.tint2, alignItems: "center", justifyContent: "center" }}>
               <Txt v="headline" color={tone.text}>
                 {Array.from(contact.name)[0]?.toUpperCase() ?? ""}
               </Txt>
-            </View>
+            </Surface>
             <View style={{ flex: 1, gap: 2 }}>
               <Txt v="headline" selectable>
                 {contact.name}

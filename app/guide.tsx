@@ -9,6 +9,7 @@ import type { ToolId } from "../src/lib/tools.ts";
 import { useApp } from "../src/state/app.tsx";
 import { Scene, useHue } from "../src/ui/art.tsx";
 import { columnsIn, useColumn } from "../src/ui/column.tsx";
+import { Canvas, Surface } from "../src/ui/ground.tsx";
 import { Button, Sheet, Txt } from "../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../src/ui/nav-bar.tsx";
 import { openTool } from "../src/ui/navigate.ts";
@@ -40,7 +41,6 @@ const STEPS = [1, 2, 3] as const;
 
 export default function Guide() {
   const { t } = useApp();
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { width, side } = useColumn();
   const { under, onScroll } = useUnder();
@@ -60,7 +60,7 @@ export default function Guide() {
     else run();
   };
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("gd.title")} line={under} />
       <ScrollView keyboardShouldPersistTaps="handled" onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 8, paddingBottom: insets.bottom + 32, flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
         {TOPICS.map((x) => (
@@ -78,7 +78,7 @@ export default function Guide() {
       <Sheet visible={open !== null} onClose={() => setOpen(null)} title={t(`gd.${last.id}`)} closeLabel={t("common.close")} footer={<Button title={t("gd.try")} onPress={() => start(last)} />}>
         <Steps topic={last} width={width - pageInset * 2} />
       </Sheet>
-    </View>
+    </Canvas>
   );
 }
 
@@ -89,7 +89,7 @@ function TopicCard({ topic, width, onPress }: { topic: Topic; width: number; onP
   const { fontScale } = useWindowDimensions();
   const art = Math.min(width, 168);
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={t(`gd.${topic.id}`)}
       onPress={onPress}
@@ -110,17 +110,17 @@ function Steps({ topic, width }: { topic: Topic; width: number }) {
   const tone = useHue(topic.hue);
   return (
     <View style={{ gap: 20 }}>
-      <View style={{ height: 172, borderRadius: radius.card, overflow: "hidden", alignItems: "center", justifyContent: "flex-end", backgroundColor: tone.tint, backgroundImage: tone.css }}>
+      <Surface style={{ height: 172, borderRadius: radius.card, overflow: "hidden", alignItems: "center", justifyContent: "flex-end", backgroundColor: tone.tint, backgroundImage: tone.css }}>
         <Scene name={topic.scene} width={Math.min(width * 0.62, 220)} />
-      </View>
+      </Surface>
       <View style={{ gap: 14 }}>
         {STEPS.map((n) => (
           <View key={n} style={{ flexDirection: "row", gap: 13 }}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: tone.tint2, alignItems: "center", justifyContent: "center" }}>
+            <Surface style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: tone.tint2, alignItems: "center", justifyContent: "center" }}>
               <Txt v="label" weight="700" color={tone.text} tabular style={{ lineHeight: 17 }}>
                 {String(n)}
               </Txt>
-            </View>
+            </Surface>
             <Txt v="callout" color={c.text} style={{ flex: 1, paddingTop: 1 }}>
               {t(`gd.${topic.id}.${n}`)}
             </Txt>

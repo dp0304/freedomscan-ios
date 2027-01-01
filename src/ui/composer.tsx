@@ -1,9 +1,10 @@
 /** The line at the bottom of a conversation: write, send, stop. Grows with the text. */
 import { useState, type ReactNode } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useApp } from "../state/app.tsx";
 import { useColumn } from "./column.tsx";
+import { Surface, TextInput } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { useGrowing } from "./growing.ts";
 import { useKeyboardHeight } from "./kit.tsx";
@@ -25,10 +26,10 @@ export function Composer({ placeholder, busy, disabled, onSend, onStop, children
     setText("");
   };
   return (
-    <View style={{ backgroundColor: c.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingTop: 10, paddingBottom: keyboard > 0 ? keyboard + 10 : Math.max(insets.bottom, 10) + 6, paddingHorizontal: side, gap: 10 }}>
+    <View style={{ backgroundColor: c.bg, paddingTop: 10, paddingBottom: keyboard > 0 ? keyboard + 10 : Math.max(insets.bottom, 10) + 6, paddingHorizontal: side, gap: 10 }}>
       {children}
       <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8, paddingHorizontal: pageInset }}>
-        <View style={{ flex: 1, minHeight: 46, borderRadius: 23, backgroundColor: c.surface, borderWidth: 1, borderColor: c.borderControl, justifyContent: "center", paddingHorizontal: 18 }}>
+        <Surface style={{ flex: 1, minHeight: 46, borderRadius: 23, backgroundColor: c.surface, justifyContent: "center", paddingHorizontal: 18 }}>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -42,7 +43,7 @@ export function Composer({ placeholder, busy, disabled, onSend, onStop, children
             cursorColor={c.primary}
             style={[textStyle("body"), { color: c.text, lineHeight: undefined, ...lines.height, paddingTop: 10, paddingBottom: 10, paddingHorizontal: 0, textAlignVertical: "center" }]}
           />
-        </View>
+        </Surface>
         <Press
           accessibilityRole="button"
           accessibilityLabel={busy ? t("aix.stop") : (sendLabel ?? t("aix.ask.send"))}
@@ -51,9 +52,9 @@ export function Composer({ placeholder, busy, disabled, onSend, onStop, children
           onPress={busy ? onStop : send}
           ripple={false}
           scaleOnAndroid
-          style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: busy ? c.text : ready ? c.primary : c.bgSecondary }}
+          style={{ width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center", backgroundColor: busy ? c.onAccent : ready ? c.accent : c.bgSecondary }}
         >
-          <Icon name={busy ? "stop" : "send"} size={22} color={busy ? c.bg : ready ? onBrand : c.textTertiary} filled />
+          <Icon name={busy ? "stop" : "send"} size={22} color={busy ? c.accent : ready ? onBrand : c.textTertiary} filled />
         </Press>
       </View>
     </View>

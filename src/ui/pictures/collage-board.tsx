@@ -6,13 +6,14 @@ import { planCollage, type CollagePlan } from "@freedomscan/studio/compose/colla
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import { memo, useEffect, useRef, useState } from "react";
-import { FlatList, Pressable, View, type FlatList as FlatListType } from "react-native";
+import { FlatList, Pressable, type FlatList as FlatListType } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import type { PageState } from "../../native/docs.ts";
 import { useApp } from "../../state/app.tsx";
 import { usePageUri } from "../../state/docs.ts";
+import { Surface, View } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
@@ -311,11 +312,11 @@ export function PlanDrawing({ plan, height, on }: { plan: CollagePlan; height: n
   const box = fitBox(plan.widthMm / plan.heightMm, height, height);
   const k = box.w / plan.widthMm;
   return (
-    <View style={{ width: box.w, height: box.h, borderRadius: 3, backgroundColor: c.surface, borderWidth: 1, borderColor: on ? c.primary : c.borderStrong }}>
+    <Surface style={{ width: box.w, height: box.h, borderRadius: 3, backgroundColor: c.surface, borderWidth: 1, borderColor: on ? c.primary : c.borderStrong }}>
       {(plan.sheets[0] ?? []).map((cell) => (
-        <View key={cell.index} style={{ position: "absolute", left: cell.box.x * k - 1, top: cell.box.y * k - 1, width: Math.max(2, cell.box.w * k), height: Math.max(2, cell.box.h * k), borderRadius: 1.5, backgroundColor: on ? c.primary : c.textTertiary, opacity: on ? 0.78 : 0.5 }} />
+        <View key={cell.index} style={{ position: "absolute", left: cell.box.x * k - 1, top: cell.box.y * k - 1, width: Math.max(2, cell.box.w * k), height: Math.max(2, cell.box.h * k), borderRadius: 1.5, backgroundColor: on ? c.accent : c.textTertiary, opacity: on ? 0.78 : 0.5 }} />
       ))}
-    </View>
+    </Surface>
   );
 }
 

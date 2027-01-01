@@ -6,14 +6,14 @@ import { groupsOf, withDays, type Spot, type Values } from "../../lib/papers/for
 import { pageLang, type PageLang } from "../../lib/pictures/lang.ts";
 import { useApp } from "../../state/app.tsx";
 import { useColumn } from "../column.tsx";
+import { Canvas } from "../ground.tsx";
 import { BottomBar, Button, useKeyboardHeight } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
-import { pageInset, useTheme } from "../theme.ts";
+import { pageInset } from "../theme.ts";
 import { PaperField } from "./fields.tsx";
 
 export function PaperForm({ template, values, onChange, lang, at, focus, onAt, onClose }: { template: string; values: Values; onChange: (v: Values) => void; lang: PageLang; /** Section in view. */ at: number; /** The field that was tapped on the page. */ focus: Spot | null; onAt: (i: number) => void; onClose: () => void }) {
   const { t, locale } = useApp();
-  const { c } = useTheme();
   const { side } = useColumn();
   const keyboard = useKeyboardHeight();
   const app = pageLang(locale);
@@ -41,7 +41,7 @@ export function PaperForm({ template, values, onChange, lang, at, focus, onAt, o
 
   if (!group) return null;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingBottom: keyboard }}>
+    <Canvas style={{ paddingBottom: keyboard }}>
       <NavBar title={nameOf(at)} onBack={onClose} />
       <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 12, paddingBottom: 28, gap: 18 }} keyboardShouldPersistTaps="handled">
         {group.slots.map((s) => (
@@ -66,6 +66,6 @@ export function PaperForm({ template, values, onChange, lang, at, focus, onAt, o
           </View>
         </BottomBar>
       )}
-    </View>
+    </Canvas>
   );
 }

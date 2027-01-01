@@ -72,7 +72,7 @@ function StripPage({ docId, page, index, total, mode, on, onPress }: { docId: st
   const uri = usePageUri(docId, page, "thumb");
   const box = fitBox(page.width / page.height, W - 14, H - 32);
   return (
-    <Press
+    <Press ground={on ? "surface" : undefined}
       accessibilityRole={mode === "many" ? "checkbox" : "tab"}
       accessibilityLabel={t("common.pageOf", { page: index + 1, total })}
       accessibilityState={mode === "many" ? { checked: on } : { selected: on }}

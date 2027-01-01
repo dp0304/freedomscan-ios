@@ -168,7 +168,7 @@ internal class OutlineView(context: Context, private val finder: LiveFinder, pri
 
   companion object {
     /** The locked frame's colour in the design tokens (`camera.frameLocked`). */
-    val DEFAULT_ACCENT = Color.rgb(0x64, 0x84, 0xFF)
+    val DEFAULT_ACCENT = Color.rgb(0xB2, 0xEE, 0x57)
   }
 }
 

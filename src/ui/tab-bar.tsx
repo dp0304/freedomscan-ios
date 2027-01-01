@@ -1,7 +1,7 @@
 /**
  * Tab bar (spec › Mobile screens › Tab bar): four tabs and a centre scan button — a 64 circle with the
- * brand gradient, a white scan icon at 28, the `brand` shadow, raised 12 above the bar with a 4 px `bg`
- * ring. The bar is `surface` with a hairline top. iOS: caption labels; Android: label labels and the
+ * brand gradient, a black scan icon at 28, the `brand` shadow, raised 12 above the bar with a 4 px ring in
+ * the colour of the bar. The bar is the forest green in both modes. iOS: caption labels; Android: label labels and the
  * Material 3 active-indicator pill behind the selected icon.
  *
  * The scan button is drawn by the tabs layout on top of the navigator (`ScanButton`), not inside the
@@ -9,12 +9,14 @@
  */
 import type { BottomTabBarProps } from "expo-router/js-tabs";
 import { useSyncExternalStore } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColumn } from "./column.tsx";
+import { Surface, Text } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { BAR_LABEL } from "./kit.tsx";
 import { Press } from "./press.tsx";
+import { useDarkBottom } from "./system-buttons.tsx";
 import { gradient, isIOS, layout, onBrand, scanButtonRise, tabBarHeight, textStyle, useTheme } from "./theme.ts";
 
 const RING = 4;
@@ -53,16 +55,17 @@ export function AppTabBar({
 }) {
   const { c } = useTheme();
   const { side } = useColumn();
-  if (useHidden()) return null;
+  const hidden = useHidden();
+  useDarkBottom(!hidden);
+  if (hidden) return null;
   return (
-    <View
+    <Surface
+      on="forest"
       accessibilityRole="tablist"
       style={{
         height: tabBarHeight + insets.bottom,
         paddingBottom: insets.bottom,
-        backgroundColor: c.surface,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: c.border,
+        backgroundColor: c.bar,
         flexDirection: "row",
         paddingHorizontal: Math.max(insets.left, insets.right, 4, side),
       }}
@@ -99,11 +102,11 @@ export function AppTabBar({
                 borderRadius: 16,
                 alignItems: "center",
                 justifyContent: "center",
-                backgroundColor: !isIOS && focused ? c.primarySubtle : "transparent",
+                backgroundColor: !isIOS && focused ? c.bgSecondary : "transparent",
               }}
             >
               <Icon name={icons[route.name] ?? "home"} size={24} color={tint} filled={focused} />
-              {dot ? <View style={{ position: "absolute", top: isIOS ? 0 : 3, left: "50%", marginLeft: 5, width: 11, height: 11, borderRadius: 6, borderWidth: 2, borderColor: c.surface, backgroundColor: c.danger }} /> : null}
+              {dot ? <View style={{ position: "absolute", top: isIOS ? 0 : 3, left: "50%", marginLeft: 5, width: 11, height: 11, borderRadius: 6, borderWidth: 2, borderColor: c.bar, backgroundColor: c.badge }} /> : null}
             </View>
             <Text
               numberOfLines={1}
@@ -115,7 +118,7 @@ export function AppTabBar({
           </Press>
         );
       })}
-    </View>
+    </Surface>
   );
 }
 
@@ -133,7 +136,7 @@ export function ScanButton({ label, hint, onPress, onLongPress }: { label: strin
           width: ring,
           height: ring,
           borderRadius: ring / 2,
-          backgroundColor: c.bg,
+          backgroundColor: c.bar,
           alignItems: "center",
           justifyContent: "center",
         }}

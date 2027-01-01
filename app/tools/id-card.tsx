@@ -12,6 +12,7 @@ import { Panel, SectionTitle, useHue } from "../../src/ui/art.tsx";
 import { useColumn } from "../../src/ui/column.tsx";
 import { useThumbUri } from "../../src/ui/doc-row.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Button, Txt } from "../../src/ui/kit.tsx";
 import { openCamera } from "../../src/ui/navigate.ts";
@@ -121,9 +122,9 @@ function KindGrid({ mainland, onPick }: { mainland: boolean; onPick: (k: CardKin
     <Panel style={{ padding: 6, flexDirection: "row", flexWrap: "wrap" }}>
       {cardKinds(mainland).filter((k) => k.id !== "business").map((k) => (
         <Press key={k.id} accessibilityRole="button" accessibilityLabel={t(`pi.kind.${k.id}`)} onPress={() => onPick(k.id)} ripple={false} scaleOnAndroid style={{ width: cell, paddingVertical: 14, paddingHorizontal: 4, alignItems: "center", gap: 8 }}>
-          <View style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: hue.tint, backgroundImage: hue.css, alignItems: "center", justifyContent: "center" }}>
+          <Surface style={{ width: 52, height: 52, borderRadius: 16, backgroundColor: hue.tint, backgroundImage: hue.css, alignItems: "center", justifyContent: "center" }}>
             <Icon name={KIND_ICON[k.id]} size={26} color={hue.text} filled />
-          </View>
+          </Surface>
           <View style={{ alignItems: "center" }}>
             {/* Two lines: "Marriage certificate" ran into its neighbour. */}
             <Txt v="footnote" lines={2} style={{ fontWeight: "600", textAlign: "center" }}>

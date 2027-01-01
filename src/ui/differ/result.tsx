@@ -1,18 +1,19 @@
 /** What was found: one sentence, then a card for each place, what is probably only misread, and what moved. */
 import type { Change } from "@freedomscan/core/compare";
 import { memo, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
-import { FlatList, StyleSheet, View, type FlatListProps, type ListViewToken } from "react-native";
+import { FlatList, StyleSheet, type FlatListProps, type ListViewToken } from "react-native";
 import { countKinds, numberingOf, OTHER, type Differ, type Kind, type Side, type Told, type Verdict } from "../../lib/differ.ts";
 import { keepArrow } from "../../lib/even-lines.ts";
 import { useApp } from "../../state/app.tsx";
 import { HueTile, Panel } from "../art.tsx";
 import { useColumn } from "../column.tsx";
+import { Surface, View } from "../ground.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Button, Chip, ChipRow, TextLink, Txt } from "../kit.tsx";
 import { isReducedMotion } from "../motion.ts";
 import { Press } from "../press.tsx";
 import { pageInset, radius, useTheme } from "../theme.ts";
-import { Cover, Cut, KIND_LOOK, NUMBERING_LOOK, Sentence, SIDE_COLOR, useKinds, useSaid, useWhen, useWhere, type Papers } from "./parts.tsx";
+import { Cover, Cut, KIND_LOOK, NUMBERING_LOOK, Sentence, useKinds, useSaid, useWhen, useWhere, type Papers } from "./parts.tsx";
 
 /** What stands below the differences, closed: most people never need it. */
 const MORE = ["doubt", "moved", "numbering"] as const;
@@ -230,7 +231,7 @@ function VerdictCard({ papers, result, told, verdict, kinds, onOpen, onAnyway, o
         >
           <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: c.border, marginHorizontal: 18 }} />
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 52, paddingLeft: 18, paddingRight: 12, paddingVertical: 8 }}>
-            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: SIDE_COLOR[s] }} />
+            <View style={{ width: 9, height: 9, borderRadius: 5, backgroundColor: s === "a" ? c.danger : c.success }} />
             {/* As wide as the longer of the two, so that the names stand below each other. */}
             <Txt v="footnote" weight="600" color={c.textSecondary} style={{ minWidth: 42 * fontScale }}>
               {t(`df.${s}`)}
@@ -331,7 +332,7 @@ const ChangeCard = memo(function ChangeCard({ papers, change: x, what, read, wid
   const beside = room >= 520 && sides.length === 2;
   const cut = beside ? (room - 10) / 2 : room;
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: on ? `0 0 0 2px ${c.primary}` : shadow.sm }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: on ? `0 0 0 2px ${c.primary}` : shadow.sm }}>
       <Press
         accessibilityRole="button"
         accessibilityLabel={`${said(x)}. ${where(x)}`}
@@ -370,6 +371,6 @@ const ChangeCard = memo(function ChangeCard({ papers, change: x, what, read, wid
           <Button kind="ghost" size="sm" icon="check" title={t("df.doubt.same")} onPress={() => onAnswer(x.id, "same")} />
         </View>
       ) : null}
-    </View>
+    </Surface>
   );
 });

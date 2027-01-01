@@ -15,6 +15,7 @@ import { usePref } from "../../../src/state/prefs.ts";
 import { ArtIcon } from "../../../src/ui/art.tsx";
 import { useDelivery } from "../../../src/ui/deliver.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { Button, EmptyState, Sheet, Txt } from "../../../src/ui/kit.tsx";
 import { NavBar } from "../../../src/ui/nav-bar.tsx";
 import { PageChoice } from "../../../src/ui/page-choice.tsx";
@@ -22,7 +23,6 @@ import { OptionRows, OptionStrip, OptionTile, StagePill, Studio, WordChoice } fr
 import { useJob } from "../../../src/ui/pictures/use-render.ts";
 import { PerSheetDrawing, PrintSheet, type Tone } from "../../../src/ui/print-sheet.tsx";
 import { BusyOverlay } from "../../../src/ui/progress.tsx";
-import { useTheme } from "../../../src/ui/theme.ts";
 import { fitBox, ZoomPager } from "../../../src/ui/zoom.tsx";
 
 type TabId = "per" | "paper" | "color" | "sides";
@@ -38,7 +38,6 @@ export default function PrintScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const app = useApp();
   const { t } = app;
-  const { c } = useTheme();
   const open = useDocument(id);
   const delivery = useDelivery(open?.doc);
   const job = useJob();
@@ -106,10 +105,10 @@ export default function PrintScreen() {
 
   if (open === null)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("common.print")} />
         <EmptyState icon="doc" title={t("er.gone")} />
-      </View>
+      </Canvas>
     );
   return (
     <>

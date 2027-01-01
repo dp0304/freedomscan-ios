@@ -26,6 +26,7 @@ import { HueTile } from "../../src/ui/art.tsx";
 import { KINDS, kindName } from "../../src/ui/codes/kinds.ts";
 import { useColumn } from "../../src/ui/column.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Button, Chip, Sheet, TextField, ToggleRow, Txt, useKeyboardHeight } from "../../src/ui/kit.tsx";
 import { goBack } from "../../src/ui/nav-bar.tsx";
 import { AddPictures, type AddedPicture } from "../../src/ui/pictures/add-pictures.tsx";
@@ -95,7 +96,7 @@ function Kinds({ onPick }: { onPick: (kind: MakeKind) => void }) {
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
       {MAKE_KINDS.map((k) => (
-        <Press key={k} accessibilityRole="button" accessibilityLabel={`${nameOf(t, k)}, ${t(`cd.m.${k}.d`)}`} onPress={() => onPick(k)} scaleOnAndroid style={{ width: w, minHeight: 116, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 14, gap: 12, overflow: "hidden" }}>
+        <Press ground="surface" key={k} accessibilityRole="button" accessibilityLabel={`${nameOf(t, k)}, ${t(`cd.m.${k}.d`)}`} onPress={() => onPick(k)} scaleOnAndroid style={{ width: w, minHeight: 116, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 14, gap: 12, overflow: "hidden" }}>
           <HueTile icon={tileOf(k).icon} hue={tileOf(k).hue} size={40} />
           <View style={{ gap: 1 }}>
             <Txt v="headline" lines={1}>
@@ -113,7 +114,6 @@ function Kinds({ onPick }: { onPick: (kind: MakeKind) => void }) {
 
 function Form({ kind, values, onChange, onBack, onDone }: { kind: MakeKind; values: MakeValues; onChange: (v: MakeValues) => void; onBack: () => void; onDone: () => void }) {
   const { t } = useApp();
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
   // Complaints come after somebody left a field or wants to go on, not while they type.
@@ -137,7 +137,7 @@ function Form({ kind, values, onChange, onBack, onDone }: { kind: MakeKind; valu
   };
   return (
     // The button stays in reach while people type.
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingBottom: Math.max(0, keyboard - insets.bottom) }}>
+    <Canvas style={{ paddingBottom: Math.max(0, keyboard - insets.bottom) }}>
       <ToolScreen title={nameOf(t, kind)} onBack={onBack} bar={<Button kind="hero" icon={kind === "barcode" ? "barcode" : "qrCode"} title={t("cd.m.go")} onPress={go} />} gap={18}>
       {fields.map((f, i) => (
         <View key={f.key} style={{ gap: 8 }}>
@@ -169,7 +169,7 @@ function Form({ kind, values, onChange, onBack, onDone }: { kind: MakeKind; valu
         </View>
       ))}
       </ToolScreen>
-    </View>
+    </Canvas>
   );
 }
 
@@ -395,7 +395,7 @@ function Look({ kind, code, values, onEdit, onBack, onOut }: { kind: MakeKind; c
             <OptionStrip>
               {logo ? (
                 <>
-                  <Image source={{ uri: logo.uri }} contentFit="contain" style={{ width: 84, height: 84, borderRadius: radius.md, backgroundColor: c.bg }} />
+                  <Image source={{ uri: logo.uri }} contentFit="contain" style={{ width: 84, height: 84, borderRadius: radius.md, backgroundColor: c.bgSecondary }} />
                   <AddTile icon="photos" label={t("cd.logo.other")} onPress={() => setAdding(true)} />
                   <AddTile icon="close" label={t("cd.logo.none")} onPress={() => setLogo(null)} />
                 </>
@@ -428,12 +428,12 @@ const filled = (x: Texts): Texts => Object.fromEntries(Object.entries(x).filter(
 
 function LookTile({ look, size }: { look: LookId; size: number }) {
   const uri = useTile(`qr.${look}`, () => engine.call("compose.qr", { data: "FREE", style: { ...styleOf({ look, color: INKS[0], gradient: false, background: "#FFFFFF", logo: false }, "FREE"), size: 240, margin: 1 } }));
-  return <View style={{ width: size, height: size, borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF" }}>{uri ? <Image source={{ uri }} contentFit="fill" style={{ flex: 1 }} /> : null}</View>;
+  return <Surface style={{ width: size, height: size, borderRadius: 6, overflow: "hidden", backgroundColor: "#FFFFFF" }}>{uri ? <Image source={{ uri }} contentFit="fill" style={{ flex: 1 }} /> : null}</Surface>;
 }
 
 function PosterTile({ design }: { design: QrPosterId }) {
   const { locale } = useApp();
   const lang = pageLang(locale);
   const uri = useTile(`${design}.${lang}`, () => engine.call("compose.sample", { id: design, lang, width: 260 }));
-  return <View style={{ width: 46, height: 58, borderRadius: 4, overflow: "hidden", backgroundColor: "#FFFFFF" }}>{uri ? <Image source={{ uri }} contentFit="cover" style={{ flex: 1 }} /> : null}</View>;
+  return <Surface style={{ width: 46, height: 58, borderRadius: 4, overflow: "hidden", backgroundColor: "#FFFFFF" }}>{uri ? <Image source={{ uri }} contentFit="cover" style={{ flex: 1 }} /> : null}</Surface>;
 }

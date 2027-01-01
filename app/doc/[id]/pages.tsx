@@ -18,13 +18,14 @@ import { ColumnLimit, columnsIn, PAGE_COLUMN, useColumn } from "../../../src/ui/
 import { SelectDot } from "../../../src/ui/doc-row.tsx";
 import { Dock } from "../../../src/ui/dock.tsx";
 import { toastError, Told } from "../../../src/ui/errors.ts";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { BottomBar, Button, Chip, ChipRow, MenuList, Sheet, TextLink, Txt } from "../../../src/ui/kit.tsx";
 import { goBack, NavBar, useUnder } from "../../../src/ui/nav-bar.tsx";
 import { fitBox } from "../../../src/ui/zoom.tsx";
 import { PaperThumb } from "../../../src/ui/paper.tsx";
 import { Press } from "../../../src/ui/press.tsx";
 import { SortGrid } from "../../../src/ui/sort-grid.tsx";
-import { onBrand, pageInset, radius, useTheme } from "../../../src/ui/theme.ts";
+import { onHue, pageInset, radius, useTheme } from "../../../src/ui/theme.ts";
 import { toast } from "../../../src/ui/toast.tsx";
 
 const GAP = 12;
@@ -55,7 +56,7 @@ function PageGrid() {
   const [busy, setBusy] = useState(false);
   const { under, onScroll } = useUnder();
 
-  if (!open) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!open) return <Canvas />;
   const { doc } = open;
   const inner = width - pageInset * 2;
   const columns = splitting ? columnsIn(inner, 112, GAP, 3) : columnsIn(inner, 168, GAP);
@@ -177,7 +178,7 @@ function PageGrid() {
 
   const all = n === pages.length;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar
         line={under}
         icon={n > 0 ? "close" : "back"}
@@ -264,7 +265,7 @@ function PageGrid() {
         <MenuList items={moreItems} />
       </Sheet>
       <AddPagesSheet visible={sheet === "add"} onClose={() => setSheet(null)} docId={id} mode={captureModeOf(doc)} count={pages.length} current={null} />
-    </View>
+    </Canvas>
   );
 }
 
@@ -274,7 +275,7 @@ const PageCell = memo(function PageCell({ docId, page, index, total, width, heig
   const uri = usePageUri(docId, page, "thumb");
   const box = fitBox(page.width / page.height, width - 28, height - 58);
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="checkbox"
       accessibilityLabel={t("common.pageOf", { page: index + 1, total })}
       accessibilityState={{ checked: selected }}
@@ -304,7 +305,7 @@ const SplitCell = memo(function SplitCell({ docId, page, index, width, height, g
   const uri = usePageUri(docId, page, "thumb");
   const box = fitBox(page.width / page.height, width - 22, height - 48);
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={`${t("aix.page", { page: index + 1 })}, ${t("pm.split.doc", { number: group + 1 })}`}
       accessibilityState={{ selected: starts }}
@@ -319,8 +320,8 @@ const SplitCell = memo(function SplitCell({ docId, page, index, width, height, g
         {String(index + 1)}
       </Txt>
       {starts ? (
-        <View style={{ position: "absolute", left: 6, top: 6, borderRadius: radius.full, backgroundColor: tone.main, paddingHorizontal: 8, height: 20, justifyContent: "center" }}>
-          <Txt v="caption" color={onBrand} lines={1} style={{ letterSpacing: 0 }}>
+        <View style={{ position: "absolute", left: 6, top: 6, borderRadius: radius.full, backgroundColor: tone.deep, paddingHorizontal: 8, height: 20, justifyContent: "center" }}>
+          <Txt v="caption" color={onHue} lines={1} style={{ letterSpacing: 0 }}>
             {t("pm.split.doc", { number: group + 1 })}
           </Txt>
         </View>

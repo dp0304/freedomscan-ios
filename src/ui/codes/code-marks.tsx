@@ -9,7 +9,7 @@ import { Icon } from "../icons.tsx";
 import { Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { Press } from "../press.tsx";
-import { DARK_THEME, onCamera } from "../theme.ts";
+import { alpha, camera, DARK_THEME, onCamera } from "../theme.ts";
 import { kindName, KINDS } from "./kinds.ts";
 
 export interface SeenCode {
@@ -76,21 +76,21 @@ function Mark({ code, place, width, limit, tag, onPress }: { code: SeenCode; pla
     const x = Math.min(width - wide / 2 - 8, Math.max(wide / 2 + 8, middle));
     return { transform: [{ translateX: x - wide / 2 }, { translateY: Math.min(p.foot + 8, limit - TAG_H - 10) }] };
   });
-  // Codes stand on white paper: a white frame would be lost there.
-  const color = code.done ? c.success : c.primary;
+  // Codes stand on white paper: a light frame would be lost there without its dark edge.
+  const color = code.done ? c.success : c.accent;
   const said = `${kindName(t, code.content.kind)}, ${lineOf(code.content)}`;
   return (
     <>
       <Animated.View exiting={still ? undefined : FadeOut.duration(160)} style={[{ position: "absolute", left: 0, top: 0 }, frame]}>
         <Animated.View entering={still ? undefined : ZoomIn.duration(180)} style={{ flex: 1 }}>
-          <Press accessibilityRole="button" accessibilityLabel={said} onPress={onPress} ripple={false} style={{ flex: 1, borderRadius: 16, borderWidth: 4, borderColor: color, boxShadow: "0 0 0 2px rgba(255,255,255,0.92), 0 2px 16px rgba(0,0,0,0.4)" }}>
+          <Press accessibilityRole="button" accessibilityLabel={said} onPress={onPress} ripple={false} style={{ flex: 1, borderRadius: 16, borderWidth: 4, borderColor: color, boxShadow: "0 0 0 2px rgba(12,18,10,0.82), 0 2px 16px rgba(0,0,0,0.4)" }}>
             {null}
           </Press>
         </Animated.View>
       </Animated.View>
       {tag ? (
         <Animated.View pointerEvents="box-none" exiting={still ? undefined : FadeOut.duration(120)} style={[{ position: "absolute", left: 0, top: 0, width: wide, alignItems: "center" }, label]}>
-          <Press accessibilityRole="button" accessibilityLabel={said} onPress={onPress} hitSlop={6} style={{ maxWidth: wide, minWidth: TAG_H, height: TAG_H, borderRadius: TAG_H / 2, paddingLeft: words ? 11 : 0, paddingRight: words ? 14 : 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: "rgba(16,18,26,0.86)", overflow: "hidden" }}>
+          <Press accessibilityRole="button" accessibilityLabel={said} onPress={onPress} hitSlop={6} style={{ maxWidth: wide, minWidth: TAG_H, height: TAG_H, borderRadius: TAG_H / 2, paddingLeft: words ? 11 : 0, paddingRight: words ? 14 : 0, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 7, backgroundColor: alpha(camera.panel, 0.88), overflow: "hidden" }}>
             <Icon name={code.done ? "check" : KINDS[code.content.kind].icon} size={18} color={code.done ? c.success : onCamera} />
             {words ? (
               <Txt v="subhead" lines={1} color={onCamera} style={{ flexShrink: 1 }}>

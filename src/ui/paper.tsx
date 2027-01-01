@@ -5,9 +5,10 @@
  */
 import { semantic } from "@freedomscan/ui/tokens";
 import { useState, type ReactNode } from "react";
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image, StyleSheet, type StyleProp, type ViewStyle } from "react-native";
+import { Text, View } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
-import { camera, gradient, onBrand, onCamera, radius, textStyle, useTheme } from "./theme.ts";
+import { camera, gradient, LIGHT_THEME, onBrand, onCamera, radius, textStyle, useTheme } from "./theme.ts";
 
 /** A4 portrait (width / height). */
 export const A4 = 1 / Math.SQRT2;
@@ -130,13 +131,13 @@ export function PaperThumb({
   );
 }
 
-/** The well a paper sits in on grid cards: `bgSecondary`, `md` radius, paper centred. */
+/** The well a paper sits in on grid cards: `tray`, `md` radius, paper centred. */
 export function Well({ children, height, style, selected }: { children: ReactNode; height: number; style?: StyleProp<ViewStyle>; selected?: boolean }) {
   const { c } = useTheme();
   return (
     <View
       style={[
-        { height, borderRadius: radius.md, backgroundColor: c.bgSecondary, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+        { height, borderRadius: radius.md, backgroundColor: c.tray, alignItems: "center", justifyContent: "center", overflow: "hidden" },
         style,
       ]}
     >
@@ -166,8 +167,8 @@ export function PaperFan({ uris, seeds, width = 46, height = 64 }: { uris: (stri
 
 /** Four scan-frame corners in `primary` around a box. */
 export function ScanCorners({ width, height, color, arm = 14, thickness = 3, inset = -6 }: { width: number; height: number; color?: string; arm?: number; thickness?: number; inset?: number }) {
-  const { c } = useTheme();
-  const col = color ?? c.primary;
+  const { c } = LIGHT_THEME;
+  const col = color ?? c.primaryStrong;
   const s = { position: "absolute" as const, width: arm, height: arm, borderColor: col };
   const r = arm / 2.5;
   return (

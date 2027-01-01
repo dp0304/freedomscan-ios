@@ -9,6 +9,7 @@
 import { SymbolView, type SFSymbol } from "expo-symbols";
 import { Platform, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import { MATERIAL_GLYPHS } from "./material-glyphs.ts";
+import { inkOn, useTheme } from "./theme.ts";
 
 export const ICONS = {
   // Navigation
@@ -277,7 +278,8 @@ export const ICON_FONTS: Record<string, number> =
       }
     : {};
 
-export function Icon({ name, size = 24, color, filled, style }: { name: IconName; size?: number; color: string; filled?: boolean; style?: StyleProp<ViewStyle> }) {
+export function Icon({ name, size = 24, color: asked, filled, style }: { name: IconName; size?: number; color: string; filled?: boolean; style?: StyleProp<ViewStyle> }) {
+  const color = inkOn(useTheme(), asked);
   const sym = ICONS[name];
   if (Platform.OS === "android") {
     return (

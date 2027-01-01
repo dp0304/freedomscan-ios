@@ -8,9 +8,10 @@ import { View } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import Animated, { Easing, useAnimatedStyle, useDerivedValue, useSharedValue, withDelay, withTiming } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
+import { Surface } from "../ground.tsx";
 import { Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
-import { alpha } from "../theme.ts";
+import { alpha, camera, onBrand } from "../theme.ts";
 import type { PaperView } from "../zoom.tsx";
 
 const KNOB = 44;
@@ -96,11 +97,11 @@ export function Compare({ before, box, view, ready, free, words }: {
             hitSlop={12}
             style={[{ position: "absolute", left: 0, top: 0, width: KNOB, height: KNOB, alignItems: "center", justifyContent: "center" }, grip]}
           >
-            <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(16,24,40,0.32)" }}>
+            <Surface style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "#FFFFFF", alignItems: "center", justifyContent: "center", boxShadow: "0 2px 8px rgba(16,24,40,0.32)" }}>
               <Svg width={22} height={14} viewBox="0 0 22 14">
-                <Path d="M7 2 L2 7 L7 12 M15 2 L20 7 L15 12" stroke="#1F2A44" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+                <Path d="M7 2 L2 7 L7 12 M15 2 L20 7 L15 12" stroke={onBrand} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" fill="none" />
               </Svg>
-            </View>
+            </Surface>
           </Animated.View>
         </GestureDetector>
       </View>
@@ -110,7 +111,7 @@ export function Compare({ before, box, view, ready, free, words }: {
 
 function Name({ text }: { text: string }) {
   return (
-    <View style={{ height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: "center", backgroundColor: alpha("#101828", 0.62) }}>
+    <View style={{ height: 26, borderRadius: 13, paddingHorizontal: 10, justifyContent: "center", backgroundColor: alpha(camera.panel, 0.76) }}>
       <Txt v="caption" lines={1} color="#FFFFFF" style={{ letterSpacing: 0, fontWeight: "600" }}>
         {text}
       </Txt>

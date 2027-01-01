@@ -110,7 +110,7 @@ function SourceCard({ source, onPress }: { source: SourceKind; onPress: () => vo
   const { t } = useApp();
   const { c, shadow } = useTheme();
   return (
-    <Press
+    <Press ground="surface"
       accessibilityRole="button"
       accessibilityLabel={`${t(`src.${source}`)}, ${t(`src.${source}.d`)}`}
       onPress={onPress}
@@ -309,7 +309,7 @@ function ShareSheet({ id, visible }: { id: string; visible: boolean }) {
         </Panel>
         <View style={{ flexDirection: "row", gap: 10 }}>
           {SHARE_TO.map((x) => (
-            <Press key={x} accessibilityRole="button" accessibilityLabel={t(`tool2.${x}`)} onPress={() => run(x)} style={{ flex: 1, flexDirection: stacked ? "column" : "row", alignItems: "center", justifyContent: "center", gap: stacked ? 4 : 8, minHeight: 56, paddingHorizontal: 8, paddingVertical: stacked ? 10 : 8, borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
+            <Press ground="surface" key={x} accessibilityRole="button" accessibilityLabel={t(`tool2.${x}`)} onPress={() => run(x)} style={{ flex: 1, flexDirection: stacked ? "column" : "row", alignItems: "center", justifyContent: "center", gap: stacked ? 4 : 8, minHeight: 56, paddingHorizontal: 8, paddingVertical: stacked ? 10 : 8, borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
               <ArtIcon name={x} size={28} />
               <Txt v="label" center={stacked} lines={2} style={{ fontSize: 13, letterSpacing: 0, flexShrink: 1 }}>
                 {t(`tool2.${x}`)}

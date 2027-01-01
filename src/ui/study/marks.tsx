@@ -160,7 +160,7 @@ export function MarkList({ docId, visible, marks, pages, onPick, onClose }: { do
                 {t("aix.page", { page: p + 1 })}
               </Txt>
             ) : null}
-            <Press accessibilityRole="button" onPress={() => onPick(m)} feedback="highlight" style={{ minHeight: 56, borderRadius: radius.lg, backgroundColor: c.surface, flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingVertical: 12 }}>
+            <Press ground="surface" accessibilityRole="button" onPress={() => onPick(m)} feedback="highlight" style={{ minHeight: 56, borderRadius: radius.lg, backgroundColor: c.surface, flexDirection: "row", gap: 12, paddingHorizontal: 14, paddingVertical: 12 }}>
               <View style={{ width: 22, paddingTop: 2 }}>
                 <MarkSign verdict={v} size={19} color={color(v)} />
               </View>

@@ -5,18 +5,19 @@
 import { defaultLayer, defaultTool } from "@freedomscan/studio/create";
 import type { FontKey, MarginLayer, PageCorner, ShapeLayer, ShapeName, StageTool, TextLayer, WatermarkLayer } from "@freedomscan/studio/types";
 import { useEffect, useRef, useState, type ComponentProps } from "react";
-import { Keyboard, ScrollView, Text, TextInput, View, type TextInputInstance } from "react-native";
+import { Keyboard, ScrollView, View, type TextInputInstance } from "react-native";
 import { WATERMARK_PRESETS } from "../../lib/copies.ts";
 import { freeCorner, marginOf, watermarkOf, withMargin, withWatermark, type MarginKind } from "../../lib/editor.ts";
 import { useApp } from "../../state/app.tsx";
 import { usePref } from "../../state/prefs.ts";
 import { DarkChip, DarkSwitch, darkSurface, dimText, type DarkAction } from "../dark.tsx";
 import { TextSheet } from "../edit-sheets.tsx";
+import { Surface, Text, TextInput } from "../ground.tsx";
 import { useGrowing } from "../growing.ts";
 import { Icon, type IconName } from "../icons.tsx";
 import { BAR_LABEL, Sheet, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { alpha, DARK_THEME, isIOS, onCamera, textStyle } from "../theme.ts";
+import { alpha, camera, DARK_THEME, isIOS, onCamera, textStyle } from "../theme.ts";
 import { EditSlider, GlyphButton, GlyphChoice, INK_COLORS, MARK_COLORS, MARKER_COLORS, PanelHint, PanelRow, PEN_COLORS, Swatches } from "./controls.tsx";
 import { FindPrivate } from "./find-private.tsx";
 import type { Editor } from "./use-editor.ts";
@@ -79,9 +80,9 @@ export function ToolRail({ tools, value, onPick }: { tools: readonly (DarkAction
             scaleOnAndroid
             style={{ width, height: 56, alignItems: "center", justifyContent: "center", gap: 3 }}
           >
-            <View collapsable={false} style={{ width: 52, height: 28, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtleStrong : "transparent" }}>
+            <Surface on={on ? "surface" : undefined} collapsable={false} style={{ width: 52, height: 28, borderRadius: 14, overflow: "hidden", alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtleStrong : "transparent" }}>
               <Icon name={a.icon} size={22} color={on ? c.primaryText : onCamera} />
-            </View>
+            </Surface>
             <Text numberOfLines={1} maxFontSizeMultiplier={BAR_LABEL} adjustsFontSizeToFit minimumFontScale={0.75} style={[textStyle("label"), { fontSize: 11.5, lineHeight: 16, letterSpacing: 0, color: on ? c.primaryText : alpha(onCamera, 0.78), fontWeight: on ? "600" : "500" }]}>
               {a.label}
             </Text>
@@ -226,7 +227,7 @@ export function TypeBar({ ed, bottom, onHeight }: { ed: Editor; bottom: number; 
     patch({ size }, `size:${l.id}`);
   };
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom, backgroundColor: "#1A1C22", borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 6, paddingBottom: 8 }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom, backgroundColor: camera.panel, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 6, paddingBottom: 8 }}>
       <PanelRow scroll style={{ gap: 6 }}>
         <Swatches
           colors={TEXT_COLORS}
@@ -278,8 +279,8 @@ export function TypeBar({ ed, bottom, onHeight }: { ed: Editor; bottom: number; 
           keyboardAppearance="dark"
           style={[textStyle("body"), { flex: 1, ...lines.height, borderRadius: 14, backgroundColor: darkSurface, color: onCamera, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, lineHeight: undefined, textAlignVertical: "center" }]}
         />
-        <Press accessibilityRole="button" accessibilityLabel={t("common.done")} onPress={done} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.primary, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          <Icon name="check" size={24} color={c.onPrimary} />
+        <Press accessibilityRole="button" accessibilityLabel={t("common.done")} onPress={done} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+          <Icon name="check" size={24} color={c.onAccent} />
         </Press>
       </View>
     </View>
@@ -679,14 +680,14 @@ function PlaceSheet({ visible, title, value, taken, onPick, onClose }: { visible
           const off = taken.includes(at);
           return (
             <Press key={at} accessibilityRole="radio" accessibilityLabel={t(`ed.at.${at}`)} accessibilityState={{ checked: on, disabled: off }} disabled={off} onPress={() => onPick(at)} ripple={false} scaleOnAndroid style={{ width: "33.33%", alignItems: "center", gap: 7, opacity: off ? 0.35 : 1 }}>
-              <View style={{ width: 66, height: 88, borderRadius: 8, backgroundColor: "#FFFFFF", borderWidth: 3, borderColor: on ? c.primary : "transparent", padding: 6, justifyContent: at.startsWith("top") ? "flex-start" : "flex-end", alignItems: at.endsWith("left") ? "flex-start" : at.endsWith("right") ? "flex-end" : "center" }}>
-                <View style={{ width: 20, height: 5, borderRadius: 2.5, backgroundColor: "#2E5BFF" }} />
+              <Surface style={{ width: 66, height: 88, borderRadius: 8, backgroundColor: "#FFFFFF", borderWidth: 3, borderColor: on ? c.primary : "transparent", padding: 6, justifyContent: at.startsWith("top") ? "flex-start" : "flex-end", alignItems: at.endsWith("left") ? "flex-start" : at.endsWith("right") ? "flex-end" : "center" }}>
+                <View style={{ width: 20, height: 5, borderRadius: 2.5, backgroundColor: "#4E8A1E" }} />
                 <View pointerEvents="none" style={{ position: "absolute", left: 9, right: 9, top: 22, gap: 6 }}>
                   {[1, 1, 0.7, 1, 0.5].map((w, i) => (
-                    <View key={i} style={{ width: `${w * 100}%`, height: 3, borderRadius: 1.5, backgroundColor: "#D9DEE7" }} />
+                    <View key={i} style={{ width: `${w * 100}%`, height: 3, borderRadius: 1.5, backgroundColor: "#D9DFD5" }} />
                   ))}
                 </View>
-              </View>
+              </Surface>
               <Txt v="footnote" color={on ? c.primaryText : onCamera} weight={on ? "600" : undefined}>
                 {t(`ed.at.${at}`)}
               </Txt>

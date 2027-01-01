@@ -11,6 +11,7 @@ import Svg, { Path, Text as SvgText } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { areaFrom, KIND_COLORS, KIND_SHAPES, marksOf, shapePath, type Mark, type Place, type Tally } from "../../lib/pictures/tally.ts";
 import type { PaperView } from "../zoom.tsx";
+import { camera } from "../theme.ts";
 
 interface Part {
   /** Scale it is drawn for, and the part of the page that is drawn. */
@@ -114,7 +115,7 @@ const Drawing = memo(function Drawing({ tally, pending, area, open, part, width 
     <Svg width={w} height={h}>
       {outline ? (
         <>
-          {open ? null : <Path d={`M0 0H${w}V${h}H0z${outline}z`} fill="#101828" fillOpacity={0.45} fillRule="evenodd" />}
+          {open ? null : <Path d={`M0 0H${w}V${h}H0z${outline}z`} fill={camera.panel} fillOpacity={0.45} fillRule="evenodd" />}
           <Path d={open ? outline : `${outline}z`} stroke="#FFFFFF" strokeWidth={2} strokeDasharray={open ? undefined : "7 5"} strokeLinejoin="round" fill="none" />
         </>
       ) : null}
@@ -141,7 +142,7 @@ const Drawing = memo(function Drawing({ tally, pending, area, open, part, width 
           />
         );
       })}
-      {pending ? (({ x, y }) => <Path d={`${shapePath("circle", x, y, 5)}${shapePath("circle", x, y, 13)}`} fill="#FFFFFF" fillRule="evenodd" fillOpacity={0.9} stroke="#101828" strokeOpacity={0.4} strokeWidth={1} />)(at(pending)) : null}
+      {pending ? (({ x, y }) => <Path d={`${shapePath("circle", x, y, 5)}${shapePath("circle", x, y, 13)}`} fill="#FFFFFF" fillRule="evenodd" fillOpacity={0.9} stroke={camera.panel} strokeOpacity={0.4} strokeWidth={1} />)(at(pending)) : null}
     </Svg>
   );
 });

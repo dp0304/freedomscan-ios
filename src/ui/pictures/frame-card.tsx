@@ -5,13 +5,14 @@
  */
 import { Image } from "expo-image";
 import { useEffect } from "react";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from "react-native-gesture-handler";
 import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import type { Frame, Move, OfficialLines } from "../../lib/pictures/id-photo.ts";
 import { Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
+import { View } from "../ground.tsx";
 import { useTheme } from "../theme.ts";
 
 const MIN = 0.4;

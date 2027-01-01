@@ -1,10 +1,9 @@
 /**
- * Toasts (spec › Overlays › Toast): `inverse` pill with `onInverse` text, `md` radius, `lg` shadow,
+ * Toasts (spec › Overlays › Toast): `inverse` pill with `onInverse` text, 24 radius, `lg` shadow,
  * a leading status icon and an optional action (Undo) in the inverse scheme's link colour.
  * Shown above the tab bar / bottom bar of the current screen for as long as it takes to read
  * (`toastTime`), or until it is touched; slides in, or fades with reduced motion.
  */
-import { brand } from "@freedomscan/ui/tokens";
 import { useIsFocused, usePathname } from "expo-router";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Animated, Pressable, View } from "react-native";
@@ -13,7 +12,7 @@ import { toastTime } from "../lib/toast-time.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { Txt } from "./kit.tsx";
 import { duration, ease, easeExit, useReducedMotion } from "./motion.ts";
-import { colorsFor, pageInset, radius, scanButtonRise, tabBarHeight, useTheme } from "./theme.ts";
+import { LIGHT_THEME, pageInset, radius, scanButtonRise, tabBarHeight, ThemeContext, themeFor, useTheme } from "./theme.ts";
 
 export type ToastTone = "neutral" | "success" | "warning" | "error";
 type Action = { label: string; onPress: () => void };
@@ -134,13 +133,15 @@ export function ToastHost() {
   }, [t]);
 
   if (!shown) return null;
-  // The toast uses the other scheme's colours: dark pill in light mode, light pill in dark mode.
-  const inv = colorsFor(scheme === "dark" ? "light" : "dark");
-  const actionColor = scheme === "dark" ? inv.primary : brand[300];
+  // A black block with the light inks of the canvas; in dark mode a light one with the inks of paper.
+  const over = scheme === "dark" ? LIGHT_THEME : themeFor("light", "forest");
+  const inv = over.c;
+  const actionColor = inv.primary;
   const icon = ICON[shown.tone];
   const iconColor = shown.tone === "success" ? inv.success : shown.tone === "warning" ? inv.warning : inv.danger;
   const translateY = reduced ? 0 : progress.interpolate({ inputRange: [0, 1], outputRange: [16, 0] });
   return (
+    <ThemeContext.Provider value={over}>
     <Animated.View
       pointerEvents="box-none"
       style={{
@@ -163,7 +164,7 @@ export function ToastHost() {
           maxWidth: 560,
           minHeight: 48,
           backgroundColor: c.inverse,
-          borderRadius: radius.md,
+          borderRadius: 24,
           paddingLeft: icon ? 14 : 16,
           paddingRight: shown.action && !shown.other ? 6 : 16,
           paddingTop: shown.other ? 10 : 8,
@@ -187,6 +188,7 @@ export function ToastHost() {
         ) : null}
       </View>
     </Animated.View>
+    </ThemeContext.Provider>
   );
 }
 

@@ -1,8 +1,8 @@
 /** "Old words → new words" in one line, with only the letters that differ in colour. */
 import { diffText } from "@freedomscan/core";
 import { useMemo } from "react";
-import { Text } from "react-native";
 import { useApp } from "../../state/app.tsx";
+import { Text } from "../ground.tsx";
 import { Txt } from "../kit.tsx";
 import { useTheme, type TextVariant } from "../theme.ts";
 import { useMarks } from "./marks.ts";

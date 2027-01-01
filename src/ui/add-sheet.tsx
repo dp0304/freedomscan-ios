@@ -15,7 +15,7 @@ import { Icon } from "./icons.tsx";
 import { Button, Sheet, TextField, Txt } from "./kit.tsx";
 import { openCamera } from "./navigate.ts";
 import { Press } from "./press.tsx";
-import { alpha, onBrand, useTheme } from "./theme.ts";
+import { alpha, onHue, useTheme } from "./theme.ts";
 import { toast } from "./toast.tsx";
 
 export function AddSheet({ visible, folder, onClose }: { visible: boolean; folder?: FolderRecord | null; onClose: () => void }) {
@@ -79,8 +79,8 @@ export function FolderArt({ size = 44 }: { size?: number }) {
       <View style={{ width: w, height: h }}>
         <View style={{ position: "absolute", left: 0, top: 0, width: w * 0.46, height: h * 0.4, borderTopLeftRadius: r, borderTopRightRadius: r, backgroundColor: deep }} />
         <View style={{ position: "absolute", left: 0, right: 0, top: h * 0.14, bottom: 0, borderRadius: r, borderTopLeftRadius: 0, backgroundColor: deep }} />
-        <View style={{ position: "absolute", left: 0, right: 0, top: h * 0.3, bottom: 0, borderRadius: r, backgroundColor: main, backgroundImage: `linear-gradient(170deg, ${alpha(onBrand, 0.32)} 0%, ${alpha(onBrand, 0)} 100%)`, alignItems: "center", justifyContent: "center" }}>
-          <Icon name="plus" size={Math.round(size * 0.4)} color={onBrand} />
+        <View style={{ position: "absolute", left: 0, right: 0, top: h * 0.3, bottom: 0, borderRadius: r, backgroundColor: main, backgroundImage: `linear-gradient(170deg, ${alpha(onHue, 0.32)} 0%, ${alpha(onHue, 0)} 100%)`, alignItems: "center", justifyContent: "center" }}>
+          <Icon name="plus" size={Math.round(size * 0.4)} color={onHue} />
         </View>
       </View>
     </View>

@@ -2,6 +2,7 @@
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { useApp } from "../../state/app.tsx";
+import { Surface } from "../ground.tsx";
 import { BottomBar, IconButton, Txt } from "../kit.tsx";
 import { radius, useTheme } from "../theme.ts";
 
@@ -14,9 +15,9 @@ export const MAIN_WAY = { flexGrow: 1.5, flexShrink: 1 } as const;
 
 export function Panel({ title, text, children, footer, onClose }: { title: string; text: string; children: ReactNode; footer?: ReactNode; onClose?: () => void }) {
   const { t } = useApp();
-  const { c, scheme } = useTheme();
+  const { c, fx } = useTheme();
   return (
-    <View style={{ borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: c.surface, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.08)" : "0 -6px 22px -6px rgba(31,45,92,0.18)" }}>
+    <Surface style={{ borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, backgroundColor: c.surface, boxShadow: fx.rise }}>
       <BottomBar veil={false} style={{ paddingTop: 18, gap: 14 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start" }}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -30,6 +31,6 @@ export function Panel({ title, text, children, footer, onClose }: { title: strin
         <Ways>{children}</Ways>
         {footer ? <View style={{ alignItems: "center" }}>{footer}</View> : null}
       </BottomBar>
-    </View>
+    </Surface>
   );
 }

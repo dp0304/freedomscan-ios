@@ -8,6 +8,7 @@ import { updateMistake } from "../../native/mistakes.ts";
 import { useApp } from "../../state/app.tsx";
 import { TextSheet } from "../edit-sheets.tsx";
 import { toastError } from "../errors.ts";
+import { Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Button, Segmented, Sheet, Txt } from "../kit.tsx";
 import { MathText } from "../math-text.tsx";
@@ -75,11 +76,11 @@ function Opened({ m, visible, onReview, onRemove, onClose }: { m: Mistake; visib
             onChange={setSide}
           />
         ) : null}
-        <View style={{ borderRadius: radius.lg, backgroundColor: c.surface, overflow: "hidden" }}>
+        <Surface style={{ borderRadius: radius.lg, backgroundColor: c.surface, overflow: "hidden" }}>
           <Entry label={t("aix.solve.answer")} text={m.answer} add={t("aix.mis.answer.add")} onEdit={() => setTyping("answer")} />
           <View style={{ height: 1, backgroundColor: c.border, marginLeft: 16 }} />
           <Entry label={t("aix.mis.explain")} text={m.explanation} add={t("aix.mis.explain.add")} onEdit={() => setTyping("explanation")} />
-        </View>
+        </Surface>
         {m.answer && m.explanation ? null : <Button kind="tonal" icon="sparkle" title={t("aix.mis.ask")} onPress={() => (onClose(), void explainMistake(m).catch((e) => toastError(t, e)))} />}
         <AboutPills value={{ subject: m.subject, cause: m.cause, points: m.points }} onChange={(p) => void change(p)} />
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

@@ -5,6 +5,7 @@ import { useApp } from "../../state/app.tsx";
 import type { OpenDocument } from "../../state/docs.ts";
 import { useColumn } from "../column.tsx";
 import { copyWords } from "../copy.ts";
+import { Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { BottomBar, Button, Txt } from "../kit.tsx";
 import { PageCrop } from "../page-crop.tsx";
@@ -28,9 +29,9 @@ export function Applied({ open: { doc, state }, writing, text }: { open: OpenDoc
       <ScrollView contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 8, paddingBottom: 28, gap: 14 }}>
         {r.done.length > 0 ? (
           <View style={{ alignItems: "center", gap: 6, paddingVertical: 14 }}>
-            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.successBg, alignItems: "center", justifyContent: "center", marginBottom: 4 }}>
+            <Surface style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.successBg, alignItems: "center", justifyContent: "center", marginBottom: 4 }}>
               <Icon name="check" size={30} color={c.success} />
-            </View>
+            </Surface>
             <Txt v="title" center header>
               {t("aix.wd.done", { count: r.done.length })}
             </Txt>

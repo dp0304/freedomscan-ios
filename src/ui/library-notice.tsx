@@ -10,10 +10,10 @@ import { useTheme } from "./theme.ts";
 export function LibraryNotice() {
   const { t, reopen } = useApp();
   const mending = useMending();
-  const { c } = useTheme();
+  const { c, fx } = useTheme();
   if (!mending && !reopen) return null;
   return (
-    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 }}>
+    <View style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: c.bg, backgroundImage: fx.canvas, alignItems: "center", justifyContent: "center", gap: 12, padding: 32 }}>
       <BrandTile size={72} glow />
       <Txt v="title" center style={{ marginTop: 16 }}>
         {t(mending ? "m.library.mending" : "m.library.closed.title")}

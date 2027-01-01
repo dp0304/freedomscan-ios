@@ -26,7 +26,8 @@ import { Press } from "../../src/ui/press.tsx";
 import { TabScreen } from "../../src/ui/screen.tsx";
 import { NewsBell } from "../../src/ui/server/bell.tsx";
 import { placeIcon } from "../../src/ui/storage-place.ts";
-import { alpha, gradient, isCjkText, onBrand, pageInset, radius, useTheme } from "../../src/ui/theme.ts";
+import { Hatch } from "../../src/ui/hatch.tsx";
+import { alpha, gradient, isCjkText, onBrand, onHue, pageInset, radius, themeFor, useTheme } from "../../src/ui/theme.ts";
 
 export default function Me() {
   const { t, library } = useApp();
@@ -59,7 +60,7 @@ export default function Me() {
         <Corner art="wallet" label={t("tool2.wallet")} count={n(stats?.cards)} onPress={() => router.push("/wallet" as never)} />
         <Corner art="mistakes" label={t("tool2.mistakes")} count={n(stats?.mistakes)} onPress={() => router.push("/tools/mistakes" as never)} />
         {/* No second bell beside the one of the notifications. */}
-        <Corner icon="alarm" hue="coral" label={t("me2.reminders")} count={n(stats?.reminders)} onPress={() => router.push("/reminders" as never)} />
+        <Corner icon="alarm" hue="coral" due label={t("me2.reminders")} count={n(stats?.reminders)} onPress={() => router.push("/reminders" as never)} />
         <Corner icon="trash" hue="ink" label={t("nav.trash")} onPress={() => router.push("/trash")} />
       </View>
 
@@ -105,7 +106,7 @@ export default function Me() {
 function StorageHeader({ held }: { held: { count: number; bytes: number } | null }) {
   const { t, i18n, settings } = useApp();
   const sync = useSyncStatus();
-  const { shadow } = useTheme();
+  const { shadow, scheme } = useTheme();
   const { width } = useColumn();
   const bytes = held?.bytes ?? 0;
   const count = held ? t("common.documents", { count: held.count }) : "";
@@ -120,7 +121,12 @@ function StorageHeader({ held }: { held: { count: number; bytes: number } | null
   const [barW, setBarW] = useState(0);
   const used = disk && disk.total > 0 ? Math.min(1, (disk.total - disk.free) / disk.total) : 0;
   const mine = disk && disk.total > 0 ? Math.min(used, bytes / disk.total) : 0;
-  const soft = alpha(onBrand, 0.82);
+  // The block with the number that counts: the forest green on the pale ground, lime on the dark one.
+  const dark = scheme === "dark";
+  const forest = themeFor("light", "forest");
+  const ink = dark ? onBrand : forest.c.text;
+  const soft = dark ? alpha(onBrand, 0.82) : forest.c.textSecondary;
+  const mark = dark ? onBrand : forest.c.accent;
   const target = reachable(settings);
   const backup = target ? backupState(sync) : null;
   const trouble = needsLook(backup);
@@ -135,22 +141,23 @@ function StorageHeader({ held }: { held: { count: number; bytes: number } | null
       accessibilityRole="button"
       accessibilityLabel={[where, count, size].filter(Boolean).join(", ")}
       onPress={() => router.push("/me/storage")}
-      style={{ borderRadius: radius.xl, backgroundImage: gradient.brandCss, boxShadow: shadow.brand, padding: 18, gap: 16, overflow: "hidden" }}
+      ground={dark ? undefined : "forest"}
+      style={{ borderRadius: radius.xl, backgroundColor: forest.c.bar, backgroundImage: dark ? gradient.brandCss : undefined, boxShadow: shadow.brand, padding: 18, gap: 16, overflow: "hidden" }}
     >
-      <View style={{ position: "absolute", right: -46, top: -58, width: 190, height: 190, borderRadius: 95, backgroundColor: alpha(onBrand, 0.08) }} />
-      <View style={{ position: "absolute", right: 40, bottom: -90, width: 170, height: 170, borderRadius: 85, backgroundColor: alpha(onBrand, 0.06) }} />
+      <View style={{ position: "absolute", right: -46, top: -58, width: 190, height: 190, borderRadius: 95, backgroundColor: alpha(onHue, dark ? 0.22 : 0.05) }} />
+      <View style={{ position: "absolute", right: 40, bottom: -90, width: 170, height: 170, borderRadius: 85, backgroundColor: alpha(onHue, dark ? 0.16 : 0.04) }} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
-        <View style={{ width: 46, height: 46, borderRadius: 14, backgroundColor: alpha(onBrand, 0.18), alignItems: "center", justifyContent: "center" }}>
-          <Icon name={placeIcon(target?.kind ?? "device")} size={26} color={onBrand} />
+        <View style={{ width: 46, height: 46, borderRadius: 15, backgroundColor: alpha(onHue, dark ? 0.42 : 0.12), alignItems: "center", justifyContent: "center" }}>
+          <Icon name={placeIcon(target?.kind ?? "device")} size={26} color={ink} />
         </View>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-            {trouble ? <Icon name="warning" size={15} color={onBrand} /> : null}
-            <Txt v="footnote" color={trouble ? onBrand : soft} weight={trouble ? "600" : undefined} lines={1} style={{ flexShrink: 1 }}>
+            {trouble ? <Icon name="warning" size={15} color={ink} /> : null}
+            <Txt v="footnote" color={trouble ? ink : soft} weight={trouble ? "600" : undefined} lines={1} style={{ flexShrink: 1 }}>
               {where}
             </Txt>
           </View>
-          <Txt v="title" color={onBrand} tabular lines={1} style={{ fontSize: 24, lineHeight: isCjkText() ? 34 : 31, fontWeight: "700" }}>
+          <Txt v="title" color={ink} tabular lines={1} style={{ fontSize: 26, lineHeight: isCjkText() ? 36 : 33, fontWeight: "400" }}>
             {count}
           </Txt>
         </View>
@@ -158,12 +165,13 @@ function StorageHeader({ held }: { held: { count: number; bytes: number } | null
       </View>
       {disk ? (
         <View style={{ gap: 8 }}>
-          <View onLayout={(e) => setBarW(e.nativeEvent.layout.width)} style={{ height: 7, borderRadius: 4, backgroundColor: alpha(onBrand, 0.22), overflow: "hidden", maxWidth: width - pageInset * 2 }}>
-            <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: barW * used, backgroundColor: alpha(onBrand, 0.42) }} />
-            <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(held?.count ? 6 : 0, barW * mine), borderRadius: 4, backgroundColor: onBrand }} />
+          <View onLayout={(e) => setBarW(e.nativeEvent.layout.width)} style={{ height: 9, borderRadius: 5, backgroundColor: alpha(onHue, dark ? 0.34 : 0.12), overflow: "hidden", maxWidth: width - pageInset * 2 }}>
+            <Hatch color={dark ? alpha(onBrand, 0.4) : forest.fx.hatch} />
+            <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: barW * used, backgroundColor: alpha(mark, 0.42) }} />
+            <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: Math.max(held?.count ? 6 : 0, barW * mine), borderRadius: 5, backgroundColor: mark }} />
           </View>
-          <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-            <Txt v="footnote" color={onBrand} tabular weight="500">
+          <View style={{ flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", columnGap: 12 }}>
+            <Txt v="footnote" color={ink} tabular weight="500">
               {held ? t("me2.used", { size }) : ""}
             </Txt>
             <Txt v="footnote" color={soft} tabular>
@@ -176,18 +184,18 @@ function StorageHeader({ held }: { held: { count: number; bytes: number } | null
   );
 }
 
-function Corner({ art, icon, hue, label, count, onPress }: { art?: IconArt; icon?: IconName; hue?: HueName; label: string; count?: string; onPress: () => void }) {
+function Corner({ art, icon, hue, label, count, due, onPress }: { art?: IconArt; icon?: IconName; hue?: HueName; label: string; count?: string; /** They wait for somebody. */ due?: boolean; onPress: () => void }) {
   const { c, shadow } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={count ? `${label}, ${count}` : label} onPress={onPress} style={{ flex: 1, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, alignItems: "center", paddingTop: 14, paddingBottom: 11, paddingHorizontal: 5, gap: 7, overflow: "hidden" }}>
+    <Press ground="surface" accessibilityRole="button" accessibilityLabel={count ? `${label}, ${count}` : label} onPress={onPress} style={{ flex: 1, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, alignItems: "center", paddingTop: 14, paddingBottom: 11, paddingHorizontal: 5, gap: 7, overflow: "hidden" }}>
       {art ? <ArtIcon name={art} size={40} /> : icon && hue ? <View style={{ padding: 2 }}><HueTile icon={icon} hue={hue} size={36} /></View> : null}
       {/* "Mistake book" just fits at the usual size: four names of the same size beside each other. */}
       <Txt v="label" center lines={1} maxScale={isCjkText() ? BAR_LABEL : 1} fit style={{ fontSize: 12.5 }}>
         {label}
       </Txt>
       {count ? (
-        <View style={{ position: "absolute", right: 7, top: 7, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 5, backgroundColor: c.bgSecondary, alignItems: "center", justifyContent: "center" }}>
-          <Txt v="caption" tabular color={c.textSecondary} style={{ lineHeight: 14, letterSpacing: 0 }}>
+        <View style={{ position: "absolute", right: 7, top: 7, minWidth: 19, height: 19, borderRadius: 10, paddingHorizontal: 5, backgroundColor: due ? c.badge : c.bgSecondary, alignItems: "center", justifyContent: "center" }}>
+          <Txt v="caption" tabular color={due ? c.onBadge : c.textSecondary} style={{ lineHeight: 14, letterSpacing: 0 }}>
             {count}
           </Txt>
         </View>

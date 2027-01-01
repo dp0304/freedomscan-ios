@@ -1,11 +1,12 @@
 /** The fields of a template as a form: every kind of field gets the keyboard or the picker it needs. */
 import type { Slot } from "@freedomscan/studio/compose";
 import { useRef, useState, type ReactNode } from "react";
-import { View, type KeyboardTypeOptions } from "react-native";
+import { type KeyboardTypeOptions } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { fieldsOf, isFilled, monthOf, nameOf, READY, type Spot, type Values } from "../../lib/papers/form.ts";
 import type { PageLang } from "../../lib/pictures/lang.ts";
 import { useApp } from "../../state/app.tsx";
+import { Surface, View } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Button, Chip, IconButton, TextField, Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
@@ -162,7 +163,7 @@ function Entries({ template, slot, value, onChange, lang, sample, focus }: Field
         const on = open === i;
         const name = nameOf(slot, e);
         return (
-          <View key={i} style={{ borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.sm }}>
+          <Surface key={i} style={{ borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.sm }}>
             <Press accessibilityRole="button" accessibilityLabel={[name || t("aix.cv.new"), note(e)].filter(Boolean).join(", ")} accessibilityState={{ expanded: on }} onPress={() => show(on ? null : i)} style={{ minHeight: 60, paddingLeft: 16, paddingRight: 12, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10, borderRadius: radius.lg, overflow: "hidden" }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="headline" lines={2} color={name ? c.text : c.textTertiary}>
@@ -210,7 +211,7 @@ function Entries({ template, slot, value, onChange, lang, sample, focus }: Field
                 </View>
               </Animated.View>
             ) : null}
-          </View>
+          </Surface>
         );
       })}
       <Button
@@ -274,7 +275,7 @@ function Level({ label, value, onChange }: { label: string; value: number; onCha
       <View accessibilityRole="radiogroup" style={{ flexDirection: "row", marginLeft: -10 }}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Press key={n} accessibilityRole="radio" accessibilityLabel={t("aix.cv.level", { n })} accessibilityState={{ checked: n === value }} onPress={() => onChange(n === value ? 0 : n)} ripple="borderless" style={{ width: 48, height: 46, alignItems: "center", justifyContent: "center" }}>
-            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: n <= value ? c.primary : "transparent", borderWidth: n <= value ? 0 : 2, borderColor: c.borderControl }} />
+            <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: n <= value ? c.chosen : "transparent", borderWidth: n <= value ? 0 : 2, borderColor: c.borderControl }} />
           </Press>
         ))}
       </View>

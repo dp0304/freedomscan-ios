@@ -1,6 +1,6 @@
 /** Connecting a Freedomscan server of one's own: where it is and who you are, then the code that comes by mail. */
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Keyboard, ScrollView, View } from "react-native";
+import { Keyboard, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newId } from "../../lib/ids.ts";
 import { findServer, looksRight, sendCode, ServerError, serverAddresses, signIn, tidyTo, type FoundServer, type ServerLogin } from "../../lib/server/client.ts";
@@ -12,6 +12,7 @@ import { useApp } from "../../state/app.tsx";
 import { Panel, Scene, useHue } from "../art.tsx";
 import { ask } from "../ask.tsx";
 import { serverErrorText } from "../errors.ts";
+import { ActivityIndicator, Canvas, Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Banner, Button, TextField, TextLink, Txt, useKeyboardHeight } from "../kit.tsx";
 import { goBack, NavBar, useUnder } from "../nav-bar.tsx";
@@ -156,7 +157,7 @@ export function ServerSignIn({ again }: { /** Signed out by the server: the plac
 
   const plain = here ? here.url.startsWith("http:") : /^http:/i.test(typed);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t(again ? "sv.signInAgain" : "sv.title")} line={under} onBack={step === "code" ? back : undefined} />
       <ScrollView
         onScroll={onScroll}
@@ -164,12 +165,12 @@ export function ServerSignIn({ again }: { /** Signed out by the server: the plac
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: pageInset, paddingTop: 8, paddingBottom: Math.max(keyboard, insets.bottom) + 28, gap: 18, width: "100%", maxWidth: 560, alignSelf: "center" }}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css, minHeight: 112 }}>
+        <Surface style={{ flexDirection: "row", alignItems: "center", borderRadius: radius.card, overflow: "hidden", backgroundColor: tone.tint, backgroundImage: tone.css, minHeight: 112 }}>
           <Scene name={step === "code" ? "delivered" : "send_pc"} width={step === "code" ? 104 : 124} style={{ marginLeft: 16, marginRight: 14, marginVertical: 12 }} />
           <Txt v={step === "code" ? "callout" : "footnote"} color={c.text} style={{ flex: 1, paddingRight: 16, paddingVertical: 14 }}>
             {step === "code" ? t(here?.inLog ? "sv.inLog" : "sv.sent", { to: tidyTo(by, to) }) : t("sv.note")}
           </Txt>
-        </View>
+        </Surface>
 
         {step === "who" ? (
           <>
@@ -262,6 +263,6 @@ export function ServerSignIn({ again }: { /** Signed out by the server: the plac
           </>
         )}
       </ScrollView>
-    </View>
+    </Canvas>
   );
 }

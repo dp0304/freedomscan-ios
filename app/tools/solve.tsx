@@ -22,6 +22,7 @@ import { AiNote, AiOffer, AiProblemCard, AiWorking, problemOf } from "../../src/
 import { Panel, Scene } from "../../src/ui/art.tsx";
 import { TextSheet } from "../../src/ui/edit-sheets.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Surface } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Button, Chip, IconButton, Sheet, TextField, TextLink, Txt } from "../../src/ui/kit.tsx";
 import { goBack } from "../../src/ui/nav-bar.tsx";
@@ -176,7 +177,7 @@ function CardHeadRow() {
 function Way({ icon, label, onPress }: { icon: "photos" | "edit"; label: string; onPress: () => void }) {
   const { c, shadow } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, minHeight: 84, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, alignItems: "center", justifyContent: "center", gap: 8 }}>
+    <Press ground="surface" accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ flex: 1, minHeight: 84, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, alignItems: "center", justifyContent: "center", gap: 8 }}>
       <Icon name={icon} size={24} color={c.primary} />
       <Txt v="subhead" weight="600">
         {label}
@@ -396,16 +397,16 @@ function Cut({ crop, onPress }: { crop: Picture; onPress?: () => void }) {
   const { c, shadow } = useTheme();
   const picture = <Image source={{ uri: crop.uri }} style={{ width: "100%", aspectRatio: Math.max(1.35, crop.width / crop.height) }} contentFit="contain" transition={120} accessibilityLabel={t("aix.mis.side.question")} />;
   // A question out of the notebook is cut to its ink.
-  if (!onPress) return <View style={{ borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.sm, overflow: "hidden", padding: 14 }}>{picture}</View>;
+  if (!onPress) return <Surface style={{ borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.sm, overflow: "hidden", padding: 14 }}>{picture}</Surface>;
   return (
-    <Press accessibilityRole="imagebutton" accessibilityLabel={t("aix.solve.reframe")} onPress={onPress} scaleOnAndroid style={{ borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.sm, overflow: "hidden" }}>
+    <Press ground="surface" accessibilityRole="imagebutton" accessibilityLabel={t("aix.solve.reframe")} onPress={onPress} scaleOnAndroid style={{ borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.sm, overflow: "hidden" }}>
       {picture}
-      <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 42, backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
+      <Surface style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 42, backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border }}>
         <Icon name="crop" size={16} color={c.textSecondary} />
         <Txt v="footnote" color={c.textSecondary} weight="600">
           {t("aix.solve.reframe")}
         </Txt>
-      </View>
+      </Surface>
     </Press>
   );
 }

@@ -1,7 +1,8 @@
 /** The camera's dial: words that slide under a fixed mark; the one in the middle is chosen. */
 import * as Haptics from "expo-haptics";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
+import { Pressable, ScrollView, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
+import { Text } from "../ground.tsx";
 import { isReducedMotion } from "../motion.ts";
 import { alpha, camera, DARK_THEME, onCamera, textStyle } from "../theme.ts";
 
@@ -108,7 +109,7 @@ export function Dial<T extends string>({ stops, value, onChange, width, label }:
       </ScrollView>
       <View pointerEvents="none" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 44, backgroundImage: `linear-gradient(90deg, ${camera.background}, transparent)` }} />
       <View pointerEvents="none" style={{ position: "absolute", right: 0, top: 0, bottom: 0, width: 44, backgroundImage: `linear-gradient(270deg, ${camera.background}, transparent)` }} />
-      <View pointerEvents="none" style={{ position: "absolute", left: width / 2 - 9, bottom: 3, width: 18, height: 3, borderRadius: 2, backgroundColor: DARK_THEME.c.primary }} />
+      <View pointerEvents="none" style={{ position: "absolute", left: width / 2 - 9, bottom: 3, width: 18, height: 3, borderRadius: 2, backgroundColor: DARK_THEME.c.accent }} />
     </View>
   );
 }

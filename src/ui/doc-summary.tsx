@@ -13,6 +13,7 @@ import { labelsOf } from "../native/quick-save.ts";
 import { useApp } from "../state/app.tsx";
 import { HueTile } from "./art.tsx";
 import { docTypeHue, docTypeIcon } from "./glyphs.ts";
+import { Surface } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { Button, StatusPill, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
@@ -34,7 +35,7 @@ export function DocSummary({ doc, onDetails }: { doc: DocumentRecord; onDetails:
     refresh();
   };
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, overflow: "hidden" }}>
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <Press accessibilityRole="button" accessibilityLabel={`${t("dp.details")}: ${i18n.docType(doc.type)}, ${doc.folderPath}`} onPress={onDetails} feedback="highlight" style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 12, paddingLeft: 14, paddingRight: 12, paddingTop: 12, paddingBottom: facts.length > 0 ? 8 : 12 }}>
           <HueTile icon={docTypeIcon(doc.type)} hue={docTypeHue(doc.type)} size={36} />
@@ -70,6 +71,6 @@ export function DocSummary({ doc, onDetails }: { doc: DocumentRecord; onDetails:
       ) : null}
       {filed?.rule ? <RuleNote id={filed.rule} /> : null}
       <NextReminder doc={doc} />
-    </View>
+    </Surface>
   );
 }

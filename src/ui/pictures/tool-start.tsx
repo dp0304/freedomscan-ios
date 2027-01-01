@@ -33,7 +33,7 @@ export function ToolStart({ title, scene, headline, line, main, ways, children }
       {ways?.length ? (
         <View style={{ flexDirection: "row", gap: 12 }}>
           {ways.map((w) => (
-            <Press key={w.label} accessibilityRole="button" accessibilityLabel={w.label} accessibilityState={{ busy: Boolean(w.busy) }} disabled={w.busy} onPress={w.onPress} style={{ flex: 1, minHeight: 84, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, opacity: w.busy ? 0.5 : 1 }}>
+            <Press ground="surface" key={w.label} accessibilityRole="button" accessibilityLabel={w.label} accessibilityState={{ busy: Boolean(w.busy) }} disabled={w.busy} onPress={w.onPress} style={{ flex: 1, minHeight: 84, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 8, opacity: w.busy ? 0.5 : 1 }}>
               <Icon name={w.icon} size={24} color={c.primary} />
               <Txt v="subhead" weight="600" center>
                 {w.label}

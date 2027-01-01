@@ -16,7 +16,7 @@ export function SignSheet({ visible, signed, tint, onClose, onUse, onDraw, onPho
       {items.length > 0 ? (
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 10, paddingBottom: 12 }}>
           {items.slice(0, 6).map((i, n) => (
-            <Press key={i.id} accessibilityRole="button" accessibilityLabel={t("ed.sign.saved", { n: n + 1 })} onPress={() => onUse(i)} style={{ width: 142, height: 76, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: c.border, padding: 10, overflow: "hidden" }}>
+            <Press ground="surface" key={i.id} accessibilityRole="button" accessibilityLabel={t("ed.sign.saved", { n: n + 1 })} onPress={() => onUse(i)} style={{ width: 142, height: 76, borderRadius: 14, backgroundColor: "#FFFFFF", borderWidth: 1, borderColor: c.border, padding: 10, overflow: "hidden" }}>
               <Image cachePolicy="memory" source={{ uri: inkUri(i) }} style={{ flex: 1 }} contentFit="contain" tintColor={tint} />
             </Press>
           ))}

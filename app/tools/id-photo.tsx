@@ -22,6 +22,7 @@ import { usePref } from "../../src/state/prefs.ts";
 import { PortraitGuide } from "../../src/ui/camera/overlays.tsx";
 import { SHEET_COLUMN, useColumn } from "../../src/ui/column.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../src/ui/ground.tsx";
 import { Icon, type IconName } from "../../src/ui/icons.tsx";
 import { Button, IconButton, MenuList, Segmented, Sheet, Txt } from "../../src/ui/kit.tsx";
 import { goBack, NavBar } from "../../src/ui/nav-bar.tsx";
@@ -34,7 +35,7 @@ import { OptionRows, OptionStrip, OptionTile, StagePill, Studio, ValueSlider, Wo
 import { ToolCamera } from "../../src/ui/pictures/tool-camera.tsx";
 import { useJob, useRender } from "../../src/ui/pictures/use-render.ts";
 import { Press } from "../../src/ui/press.tsx";
-import { alpha, radius, useTheme } from "../../src/ui/theme.ts";
+import { alpha, LIGHT_THEME, radius, useTheme } from "../../src/ui/theme.ts";
 import { useBack } from "../../src/ui/use-back.ts";
 
 type Ground = IdPhotoSpec["backgrounds"][number];
@@ -46,7 +47,7 @@ const isGround = (v: unknown): v is Ground | "own" => v === "own" || (typeof v =
 export default function IdPhoto() {
   const { photo: given } = useLocalSearchParams<{ photo?: string }>();
   const { t } = useApp();
-  const { c } = useTheme();
+  const { c, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { window } = useColumn();
   const sizes = usePhotoSpec();
@@ -99,11 +100,11 @@ export default function IdPhoto() {
   if (photo) return <Editor key={photo.uri} photo={photo} sizes={sizes} onBack={back ?? goBack} onCamera={() => setCamera(true)} onAlbum={() => void album()} />;
   const barH = 50 + 8 + 8 + Math.max(insets.bottom, 10);
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <Stack.Screen options={{ headerShown: false }} />
       <NavBar title={t("tool2.id_photo")} subtitle={t("pi.idp.which")} />
       <PhotoSizes value={sizes.spec.id} all={sizes.all} own={sizes.own} onPick={sizes.setSpec} onOwn={sizes.setOwn} bottom={barH} />
-      <View style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: barH + 4, paddingTop: 10, paddingHorizontal: Math.max(16, (window - SHEET_COLUMN) / 2), flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: "0 -8px 24px -8px rgba(31,45,92,0.14)" }}>
+      <Surface style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: barH + 4, paddingTop: 10, paddingHorizontal: Math.max(16, (window - SHEET_COLUMN) / 2), flexDirection: "row", alignItems: "flex-start", gap: 8, backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: fx.rise }}>
         <Press accessibilityRole="button" accessibilityLabel={t("pi.add.photos")} disabled={busy} onPress={() => void album()} style={{ width: 64, height: 50, borderRadius: radius.md, alignItems: "center", justifyContent: "center", backgroundColor: c.bgSecondary, overflow: "hidden" }}>
           <Icon name="photos" size={22} color={c.text} />
           <Txt v="caption" lines={1} color={c.textSecondary} style={{ fontSize: 10, lineHeight: 13, letterSpacing: 0 }}>
@@ -111,8 +112,8 @@ export default function IdPhoto() {
           </Txt>
         </Press>
         <Button kind="hero" icon="camera" title={t("pi.idp.take")} loading={busy} onPress={() => setCamera(true)} style={{ flex: 1 }} />
-      </View>
-    </View>
+      </Surface>
+    </Canvas>
   );
 }
 
@@ -397,14 +398,13 @@ function Editor({ photo, sizes, onBack, onCamera, onAlbum }: { photo: AddedPictu
 /** Another size for the same photo: the picture stays, the frame starts anew. */
 function SizesModal({ visible, sizes, onClose }: { visible: boolean; sizes: ReturnType<typeof usePhotoSpec>; onClose: () => void }) {
   const { t } = useApp();
-  const { c } = useTheme();
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("pi.idp.which")} icon="close" onBack={onClose} />
         <PhotoSizes value={sizes.spec.id} all={sizes.all} own={sizes.own} onPick={(s) => (sizes.setSpec(s), onClose())} onOwn={(o) => (sizes.setOwn(o), onClose())} bottom={insets.bottom} />
-      </View>
+      </Canvas>
     </Modal>
   );
 }
@@ -429,7 +429,7 @@ function Checks({ list }: { list: readonly Check[] }) {
   return (
     <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 + side, alignItems: "center" }}>
       {list.map((k) => (
-        <View key={k.title} accessible accessibilityLabel={[k.title, k.detail, k.ok === false ? t("idPhoto.attention") : k.ok ? t("idPhoto.pass") : ""].filter(Boolean).join(", ")} style={{ width: k.detail ? 176 : 124, height: 84, borderRadius: radius.md, padding: 12, justifyContent: "space-between", backgroundColor: k.ok === false ? c.warningBg : c.bg }}>
+        <Surface on={k.ok === false ? "surface" : undefined} key={k.title} accessible accessibilityLabel={[k.title, k.detail, k.ok === false ? t("idPhoto.attention") : k.ok ? t("idPhoto.pass") : ""].filter(Boolean).join(", ")} style={{ width: k.detail ? 176 : 124, height: 84, borderRadius: radius.md, padding: 12, justifyContent: "space-between", backgroundColor: k.ok === false ? c.warningBg : c.bgSecondary }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
             <Icon name={k.ok === false ? "warning" : k.ok ? "checkCircle" : k.icon} size={18} color={k.ok === false ? c.warning : k.ok ? c.success : c.textSecondary} />
             <Txt v="subhead" lines={2} weight="600" style={{ flex: 1, fontSize: 13.5, lineHeight: 18 }}>
@@ -441,7 +441,7 @@ function Checks({ list }: { list: readonly Check[] }) {
               {k.detail}
             </Txt>
           ) : null}
-        </View>
+        </Surface>
       ))}
     </ScrollView>
   );
@@ -450,7 +450,7 @@ function Checks({ list }: { list: readonly Check[] }) {
 /** Head and shoulders on the colour. */
 function Bust({ ground, dark }: { ground: string; dark: boolean }) {
   const { c } = useTheme();
-  const ink = dark ? "rgba(255,255,255,0.92)" : alpha("#344054", 0.55);
+  const ink = dark ? "rgba(255,255,255,0.92)" : alpha(LIGHT_THEME.c.textSecondary, 0.6);
   return (
     <View style={{ width: 60, height: 62, backgroundColor: ground, borderWidth: dark ? 0 : 1, borderColor: c.border, borderRadius: radius.md - 2 }}>
       <Svg width={60} height={62}>

@@ -5,13 +5,15 @@
 import { useIsFocused } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SHEET_COLUMN } from "./column.tsx";
+import { Text } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { BAR_LABEL, IconButton, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
-import { alpha, camera, DARK_THEME, isCjkText, onCamera, radius, textStyle, ThemeContext, touchTarget } from "./theme.ts";
+import { useDarkBottom } from "./system-buttons.tsx";
+import { alpha, camera, DARK_THEME, isCjkText, onBrand, onCamera, radius, textStyle, ThemeContext, touchTarget } from "./theme.ts";
 
 /** Second line and inactive labels on the dark canvas. */
 export const dimText = alpha(onCamera, 0.68);
@@ -21,6 +23,7 @@ export const darkSurface = "rgba(255,255,255,0.11)";
 export function DarkScreen({ children }: { children?: ReactNode }) {
   // A light screen on top of this one has dark icons in the status bar again.
   const front = useIsFocused();
+  useDarkBottom();
   return (
     <ThemeContext.Provider value={DARK_THEME}>
       {front ? <StatusBar style="light" /> : null}
@@ -115,7 +118,7 @@ export function DarkTools({ tools, inset = 6 }: { tools: readonly DarkAction[]; 
 /** A small choice on the canvas. `menu`: a tap opens more. */
 export function DarkChip({ label, icon, selected, menu, disabled, onPress }: { label: string; icon?: IconName; selected?: boolean; menu?: boolean; disabled?: boolean; onPress: () => void }) {
   const c = DARK_THEME.c;
-  const fg = selected ? c.primaryText : onCamera;
+  const fg = selected ? c.onAccent : onCamera;
   return (
     <Press
       accessibilityRole="button"
@@ -132,7 +135,7 @@ export function DarkChip({ label, icon, selected, menu, disabled, onPress }: { l
         flexDirection: "row",
         alignItems: "center",
         gap: 6,
-        backgroundColor: selected ? c.primarySubtleStrong : darkSurface,
+        backgroundColor: selected ? c.accent : darkSurface,
         opacity: disabled ? 0.4 : 1,
         overflow: "hidden",
       }}
@@ -160,9 +163,9 @@ export function DarkSwitch<T extends string>({ options, value, onChange }: { opt
             accessibilityState={{ selected: on }}
             onPress={() => onChange(o.value)}
             hitSlop={{ top: 8, bottom: 8 }}
-            style={{ height: 28, borderRadius: 14, paddingHorizontal: 13, justifyContent: "center", backgroundColor: on ? "rgba(255,255,255,0.92)" : "transparent" }}
+            style={{ height: 28, borderRadius: 14, paddingHorizontal: 13, justifyContent: "center", backgroundColor: on ? camera.frameLocked : "transparent" }}
           >
-            <Text numberOfLines={1} style={[textStyle("subhead"), { fontSize: 13, lineHeight: 18, color: on ? "#11131A" : onCamera, fontWeight: on ? "600" : "500" }]}>
+            <Text numberOfLines={1} style={[textStyle("subhead"), { fontSize: 13, lineHeight: 18, color: on ? onBrand : onCamera, fontWeight: on ? "600" : "500" }]}>
               {o.label}
             </Text>
           </Pressable>
@@ -183,9 +186,9 @@ export function DarkBarAction({ label, onPress, disabled }: { label: string; onP
       disabled={disabled}
       onPress={onPress}
       hitSlop={6}
-      style={{ minHeight: 36, paddingHorizontal: 16, borderRadius: radius.full, backgroundColor: disabled ? camera.controlBg : c.primary, justifyContent: "center", overflow: "hidden" }}
+      style={{ minHeight: 36, paddingHorizontal: 16, borderRadius: radius.full, backgroundColor: disabled ? camera.controlBg : c.accent, justifyContent: "center", overflow: "hidden" }}
     >
-      <Text style={[textStyle("subhead"), { color: disabled ? alpha(onCamera, 0.5) : c.onPrimary, fontWeight: "600" }]}>{label}</Text>
+      <Text style={[textStyle("subhead"), { color: disabled ? alpha(onCamera, 0.5) : c.onAccent, fontWeight: "600" }]}>{label}</Text>
     </Press>
   );
 }
@@ -202,7 +205,7 @@ export function DarkPill({ text, icon, tone = "info", action, onPress }: { text:
       disabled={!onPress}
       onPress={onPress}
       hitSlop={6}
-      style={{ minHeight: 36, borderRadius: 18, paddingLeft: 12, paddingRight: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: "#23252C", overflow: "hidden", flexShrink: 1 }}
+      style={{ minHeight: 36, borderRadius: 18, paddingLeft: 12, paddingRight: 14, flexDirection: "row", alignItems: "center", gap: 7, backgroundColor: camera.chip, overflow: "hidden", flexShrink: 1 }}
     >
       {icon ? <Icon name={icon} size={17} color={fg} /> : null}
       <Text numberOfLines={2} style={[textStyle("footnote"), { color: onCamera, flexShrink: 1 }]}>

@@ -5,7 +5,7 @@
 import { File } from "expo-file-system";
 import { router, useLocalSearchParams } from "expo-router";
 import { useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+
 import { OFFICE_FORMATS, type OfficeFormat, type OfficeJob, type SheetMode, type WordMode } from "../../../src/lib/office/types.ts";
 import { fileName } from "../../../src/lib/pictures/names.ts";
 import { pageLang } from "../../../src/lib/pictures/lang.ts";
@@ -19,6 +19,7 @@ import { usePref } from "../../../src/state/prefs.ts";
 import { useColumn } from "../../../src/ui/column.tsx";
 import { useDelivery } from "../../../src/ui/deliver.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
+import { Canvas, Surface, View } from "../../../src/ui/ground.tsx";
 import { Icon, type IconName } from "../../../src/ui/icons.tsx";
 import { Button, Chip, ChipRow, EmptyState, IconButton, Segmented } from "../../../src/ui/kit.tsx";
 import { NavBar } from "../../../src/ui/nav-bar.tsx";
@@ -126,10 +127,10 @@ export default function Convert() {
 
   if (open === null)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("cv.conv.docx")} />
         <EmptyState icon="doc" title={t("er.gone")} />
-      </View>
+      </Canvas>
     );
 
   const page = pages[index];
@@ -314,7 +315,7 @@ function WordDrawing({ mode }: { mode: WordMode }) {
         {line(62, 1)}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2, height: 3 }}>
           {line(30, 2)}
-          <View style={{ width: 2, height: 13, borderRadius: 1, backgroundColor: c.primary }} />
+          <View style={{ width: 2, height: 13, borderRadius: 1, backgroundColor: c.accent }} />
           {line(22, 3)}
         </View>
         {line(48, 4)}
@@ -334,14 +335,14 @@ function WordDrawing({ mode }: { mode: WordMode }) {
 function SheetsDrawing({ mode }: { mode: SheetMode }) {
   const { c } = useTheme();
   const grid = (rows: number, key: number) => (
-    <View key={key} style={{ borderWidth: 1, borderColor: c.borderStrong, borderRadius: 2, overflow: "hidden", backgroundColor: c.paper }}>
+    <Surface key={key} style={{ borderWidth: 1, borderColor: c.borderStrong, borderRadius: 2, overflow: "hidden", backgroundColor: c.paper }}>
       {Array.from({ length: rows }, (_, i) => (
-        <View key={i} style={{ flexDirection: "row", height: 6, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: c.borderStrong, backgroundColor: i === 0 ? c.primarySubtleStrong : undefined }}>
+        <Surface on={i === 0 ? "surface" : undefined} key={i} style={{ flexDirection: "row", height: 6, borderTopWidth: i > 0 ? 1 : 0, borderTopColor: c.borderStrong, backgroundColor: i === 0 ? c.primarySubtleStrong : undefined }}>
           <View style={{ width: 13, borderRightWidth: 1, borderRightColor: c.borderStrong }} />
           <View style={{ width: 13 }} />
-        </View>
+        </Surface>
       ))}
-    </View>
+    </Surface>
   );
   const tabs = mode === "tables" ? 3 : mode === "pages" ? 2 : 1;
   return (
@@ -349,7 +350,7 @@ function SheetsDrawing({ mode }: { mode: SheetMode }) {
       <View style={{ height: 28, flexDirection: mode === "tables" ? "row" : mode === "pages" ? "row" : "column", alignItems: "center", justifyContent: "center", gap: mode === "single" ? 2 : 5 }}>{mode === "tables" ? grid(4, 0) : [grid(mode === "pages" ? 4 : 2, 0), grid(2, 1)]}</View>
       <View style={{ flexDirection: "row", gap: 3 }}>
         {Array.from({ length: tabs }, (_, i) => (
-          <View key={i} style={{ width: 16, height: 5, borderRadius: 2, backgroundColor: i === 0 ? c.primary : c.borderStrong }} />
+          <View key={i} style={{ width: 16, height: 5, borderRadius: 2, backgroundColor: i === 0 ? c.accent : c.borderStrong }} />
         ))}
       </View>
     </View>
@@ -360,11 +361,11 @@ function SheetsDrawing({ mode }: { mode: SheetMode }) {
 function SlideDrawing({ filled }: { filled: boolean }) {
   const { c } = useTheme();
   return (
-    <View style={{ width: 62, height: 38, borderRadius: 3, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.paper, overflow: "hidden", padding: 7, gap: 5 }}>
+    <Surface style={{ width: 62, height: 38, borderRadius: 3, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: c.paper, overflow: "hidden", padding: 7, gap: 5 }}>
       {filled ? <View style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0, backgroundImage: `linear-gradient(135deg, ${c.primarySubtle} 0%, ${c.primarySubtleStrong} 100%)` }} /> : null}
-      <View style={{ width: 30, height: 4, borderRadius: 2, backgroundColor: c.primary }} />
+      <View style={{ width: 30, height: 4, borderRadius: 2, backgroundColor: c.accent }} />
       <View style={{ width: 44, height: 3, borderRadius: 1.5, backgroundColor: c.textTertiary, opacity: 0.6 }} />
       <View style={{ width: 36, height: 3, borderRadius: 1.5, backgroundColor: c.textTertiary, opacity: 0.6 }} />
-    </View>
+    </Surface>
   );
 }

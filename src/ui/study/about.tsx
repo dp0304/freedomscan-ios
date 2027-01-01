@@ -30,8 +30,8 @@ function subjectsFirst(locale: string) {
 function Tile({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={{ flexGrow: 1, flexBasis: "29%", minHeight: 50, paddingHorizontal: 8, borderRadius: radius.control, backgroundColor: on ? c.primarySubtleStrong : c.bgSecondary, borderWidth: 1.5, borderColor: on ? c.primary : "transparent", alignItems: "center", justifyContent: "center" }}>
-      <Txt v="callout" weight={on ? "600" : "500"} color={on ? c.primaryText : c.text} lines={1}>
+    <Press ground={on ? "surface" : undefined} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={label} onPress={onPress} style={{ flexGrow: 1, flexBasis: "29%", minHeight: 50, paddingHorizontal: 8, borderRadius: radius.control, backgroundColor: on ? c.chosen : c.bgSecondary, borderWidth: 1.5, borderColor: on ? c.chosen : "transparent", alignItems: "center", justifyContent: "center" }}>
+      <Txt v="callout" weight={on ? "600" : "500"} color={on ? c.onChosen : c.text} lines={1}>
         {label}
       </Txt>
     </Press>

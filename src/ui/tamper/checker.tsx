@@ -15,6 +15,7 @@ import { usePageUri, type OpenDocument } from "../../state/docs.ts";
 import { HueTile } from "../art.tsx";
 import { useColumn } from "../column.tsx";
 import { toastError } from "../errors.ts";
+import { Canvas, Surface } from "../ground.tsx";
 import { Button, Txt } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
 import { openTool } from "../navigate.ts";
@@ -34,7 +35,7 @@ const PAD = { top: 14, bottom: 16, left: 16, right: 16 };
 export function Checker({ open, first }: { open: OpenDocument; first?: string }) {
   const app = useApp();
   const { t, i18n } = app;
-  const { c, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const insets = useSafeAreaInsets();
   const { side, width } = useColumn();
   const { doc, state } = open;
@@ -142,7 +143,7 @@ export function Checker({ open, first }: { open: OpenDocument; first?: string })
   const sub = [total > 1 ? t("common.pageOf", { page: index + 1, total }) : null, doc.title].filter(Boolean).join(" · ");
   const hot = reports.get(page.key)?.heat ?? null;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("tool2.tamper")} subtitle={sub} />
       <View style={{ flex: 1 }} onLayout={(e) => setRoom({ w: Math.round(e.nativeEvent.layout.width), h: Math.round(e.nativeEvent.layout.height) })}>
         {room.w > 0 ? (
@@ -183,7 +184,7 @@ export function Checker({ open, first }: { open: OpenDocument; first?: string })
         ) : null}
       </View>
 
-      <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.08)" : "0 -6px 22px -6px rgba(31,45,92,0.18)", paddingTop: 16, paddingBottom: Math.max(insets.bottom, 12) + 2, paddingHorizontal: side, gap: 14 }}>
+      <Surface style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, boxShadow: fx.rise, paddingTop: 16, paddingBottom: Math.max(insets.bottom, 12) + 2, paddingHorizontal: side, gap: 14 }}>
         <View accessibilityLiveRegion="polite" style={{ flexDirection: "row", alignItems: "center", gap: 14, paddingHorizontal: pageInset, minHeight: 44 }}>
           {waiting && spots.length === 0 ? <HueTile icon="search" hue="cobalt" size={44} /> : spots.length === 0 ? <HueTile icon="check" hue="emerald" size={44} /> : <HueTile icon={strong > 0 ? "warning" : "search"} hue={strong > 0 ? "coral" : "amber"} size={44} />}
           <View style={{ flex: 1, gap: 2 }}>
@@ -226,7 +227,7 @@ export function Checker({ open, first }: { open: OpenDocument; first?: string })
             </Ways>
           </View>
         )}
-      </View>
+      </Surface>
 
       <SpotSheet spot={opened} shown={shown} said={opened ? by.about(opened) : undefined} onClose={() => setDetail(null)} />
       <FileSheet visible={filing} notes={notes} source={known[0]?.source ?? "photo"} onClose={() => setFiling(false)} />
@@ -241,7 +242,7 @@ export function Checker({ open, first }: { open: OpenDocument; first?: string })
         onClose={() => setExplaining(false)}
       />
       <BusyOverlay visible={sharing !== null && pages.length > 1} art="tamper" title={t("m.common.working")} value={sharing} cancelLabel={t("common.cancel")} onCancel={() => stopper.current?.abort()} />
-    </View>
+    </Canvas>
   );
 }
 

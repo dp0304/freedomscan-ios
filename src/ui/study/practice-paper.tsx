@@ -1,7 +1,7 @@
 /** A practice paper from the notebook: the finished pages first, a few choices below, then print or keep it. */
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, useWindowDimensions, View } from "react-native";
+import { FlatList, useWindowDimensions, View } from "react-native";
 import { Image } from "expo-image";
 import type { Mistake } from "../../lib/study/mistakes.ts";
 import { columnsFor, paperHtml, type PaperOptions } from "../../lib/study/practice.ts";
@@ -17,6 +17,7 @@ import { questionPictures } from "../../state/mistakes.ts";
 import { usePref } from "../../state/prefs.ts";
 import { Panel } from "../art.tsx";
 import { toastError } from "../errors.ts";
+import { ActivityIndicator, Surface } from "../ground.tsx";
 import { Button, Chip, ChipRow, IconButton, Segmented, Txt } from "../kit.tsx";
 import { mathStyle, mathToHtml } from "../math-text.tsx";
 import { SettingToggle } from "../setting-row.tsx";
@@ -142,9 +143,9 @@ export function PracticePaper({ all, onClose }: { all: readonly Mistake[]; onClo
             contentContainerStyle={{ flexGrow: 1, justifyContent: made.pages.length === 1 ? "center" : "flex-start", paddingHorizontal: 32, gap: 16, paddingVertical: 8 }}
             style={{ opacity: working ? 0.45 : 1 }}
             renderItem={({ item, index }) => (
-              <View style={{ height: high, width: high * (item.width / item.height), borderRadius: radius.paper, backgroundColor: c.paper, boxShadow: shadow.paper, overflow: "hidden" }}>
+              <Surface style={{ height: high, width: high * (item.width / item.height), borderRadius: radius.paper, backgroundColor: c.paper, boxShadow: shadow.paper, overflow: "hidden" }}>
                 <Image source={{ uri: item.uri }} style={{ flex: 1 }} contentFit="contain" accessibilityLabel={t("aix.page", { page: index + 1 })} accessibilityIgnoresInvertColors />
-              </View>
+              </Surface>
             )}
           />
         ) : null}

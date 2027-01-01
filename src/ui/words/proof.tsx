@@ -6,7 +6,7 @@ import type { AiProblem } from "@freedomscan/ai";
 import { applyEditsToPages, mergeProof, proofread, type ProofEdit, type ProofKind } from "@freedomscan/core";
 import { useIsFocused } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from "react-native";
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { accepted, addKnown, excerpts, isWordFinding, kindsOf, nextOpen, openOnes, placeKey, plausible, readKnown, withoutKnown, type Decision, type Excerpt } from "../../lib/words/proof.ts";
 import { source, useAi } from "../../native/ai.ts";
@@ -19,6 +19,7 @@ import { useColumn } from "../column.tsx";
 import { copyWords } from "../copy.ts";
 import { TextSheet } from "../edit-sheets.tsx";
 import { NoText } from "../read/no-text.tsx";
+import { Surface, Text } from "../ground.tsx";
 import { Button, Chip, ChipRow, EmptyState, IconButton, StatusPill, TextLink, Txt } from "../kit.tsx";
 import { goBack, NavBar } from "../nav-bar.tsx";
 import { PageCrop } from "../page-crop.tsx";
@@ -173,7 +174,7 @@ export function Proof({ open }: { open: OpenDocument }) {
           </View>
         ) : null}
         {byPage.map(({ page, list }) => (
-          <View key={page} onLayout={(e) => tops.current.set(`p${page}`, e.nativeEvent.layout.y)} style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, paddingVertical: 6 }}>
+          <Surface key={page} onLayout={(e) => tops.current.set(`p${page}`, e.nativeEvent.layout.y)} style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, paddingVertical: 6 }}>
             {text.total > 1 ? (
               <Txt v="label" color={c.textTertiary} style={{ paddingHorizontal: 16, paddingTop: 8 }}>
                 {t("aix.page", { page })}
@@ -184,13 +185,13 @@ export function Proof({ open }: { open: OpenDocument }) {
                 <Marked excerpt={x} decisions={decisions} current={edit ? placeKey(edit) : null} onPick={(e) => setCur(placeKey(e))} />
               </View>
             ))}
-          </View>
+          </Surface>
         ))}
         {model.state === "waiting" ? (
-          <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 12 }}>
+          <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 12 }}>
             <Txt v="callout">{t("aix.pr.long", { count: i18n.number(chars) })}</Txt>
             <Button size="sm" kind="tonal" icon="sparkle" title={t("aix.pr.long.go")} onPress={() => void check()} />
-          </View>
+          </Surface>
         ) : null}
         {!ai.account && text.hasText && !text.reading ? <AiOffer title={t("aix.pr.offer")} text={t("aix.pr.offer.d")} onHandOff={() => ai.handOff("proofread", { pages: core, sources: [source(doc)] })} onAnswer={bring} /> : null}
         {model.state === "done" && all.some((e) => e.source === "ai") ? <AiNote text={model.notice} /> : null}
@@ -282,7 +283,7 @@ function Marked({ excerpt: x, decisions, current, onPick }: { excerpt: Excerpt; 
             </Text>
           );
         return (
-          <Text key={i} onPress={select} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ color: on ? onBrand : tone.fg, backgroundColor: on ? c.primary : tone.bg, fontWeight: "600", textDecorationLine: on ? "none" : "underline" }}>
+          <Text key={i} onPress={select} accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} style={{ color: on ? onBrand : tone.fg, backgroundColor: on ? c.accent : tone.bg, fontWeight: "600", textDecorationLine: on ? "none" : "underline" }}>
             {shown}
           </Text>
         );
@@ -294,15 +295,15 @@ function Marked({ excerpt: x, decisions, current, onPick }: { excerpt: Excerpt; 
 
 /** The white panel at the bottom of the screen. */
 export function Panel({ children }: { children: ReactNode }) {
-  const { c, scheme } = useTheme();
+  const { c, fx } = useTheme();
   const insets = useSafeAreaInsets();
   return (
-    <View
+    <Surface
       style={{
         backgroundColor: c.surface,
         borderTopLeftRadius: radius.xl,
         borderTopRightRadius: radius.xl,
-        boxShadow: scheme === "dark" ? "0 0 0 1px rgba(255,255,255,0.06)" : "0 -8px 24px -8px rgba(31,45,92,0.14)",
+        boxShadow: fx.rise,
         paddingHorizontal: pageInset,
         paddingTop: 14,
         paddingBottom: Math.max(insets.bottom, 10) + 6,
@@ -310,7 +311,7 @@ export function Panel({ children }: { children: ReactNode }) {
       }}
     >
       {children}
-    </View>
+    </Surface>
   );
 }
 

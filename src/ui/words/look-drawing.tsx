@@ -1,6 +1,7 @@
 /** Small drawings of the six looks: the top of a page as it will be printed, so its colours are fixed. */
 import { View, type DimensionValue } from "react-native";
 import type { SheetLook } from "../../lib/words/sheet-html.ts";
+import { Surface } from "../ground.tsx";
 import { useTheme } from "../theme.ts";
 
 interface Ink {
@@ -27,7 +28,7 @@ export function LookDrawing({ look }: { look: SheetLook }) {
   const ink = INKS[look];
   const lines = (n: number, first?: number) => Array.from({ length: n }, (_, i) => <Bar key={i} w={i === 0 && first ? 36 - first : i === n - 1 ? "62%" : "100%"} left={i === 0 ? first : undefined} color={ink.line} />);
   return (
-    <View style={{ width: 48, height: 58, marginTop: 10, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: "#FFFFFF", boxShadow: shadow.sm, paddingHorizontal: 6, paddingTop: 7, gap: 3 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <Surface style={{ width: 48, height: 58, marginTop: 10, borderTopLeftRadius: 3, borderTopRightRadius: 3, backgroundColor: "#FFFFFF", boxShadow: shadow.sm, paddingHorizontal: 6, paddingTop: 7, gap: 3 }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {look === "clean" ? (
         <>
           <Bar w={25} h={4} color={ink.title} />
@@ -102,6 +103,6 @@ export function LookDrawing({ look }: { look: SheetLook }) {
           </View>
         </>
       )}
-    </View>
+    </Surface>
   );
 }

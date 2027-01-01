@@ -23,6 +23,7 @@ import { saveScan } from "../src/native/quick-save.ts";
 import { useApp } from "../src/state/app.tsx";
 import { ask as say } from "../src/ui/ask.tsx";
 import { errorText, toastError } from "../src/ui/errors.ts";
+import { Canvas } from "../src/ui/ground.tsx";
 import { Button, IconButton, Sheet, TextField, Txt } from "../src/ui/kit.tsx";
 import { goBack } from "../src/ui/nav-bar.tsx";
 import { openToolOn } from "../src/ui/navigate.ts";
@@ -220,7 +221,7 @@ export default function Import() {
 
   const working = fetching || progress !== null || saving;
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <Canvas style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
       <View style={{ height: 56, paddingHorizontal: 8, flexDirection: "row", alignItems: "center" }}>
         <IconButton icon="close" label={t("common.cancel")} onPress={leave} />
       </View>
@@ -261,6 +262,6 @@ export default function Import() {
         </Txt>
         <TextField value={password} onChangeText={setPassword} secure revealLabel={t("m.sync.reveal")} autoFocus autoCapitalize="none" autoCorrect={false} error={ask?.retry ? t("im.password.wrong") : null} accessibilityLabel={t("im.password")} onSubmitEditing={() => password && reply(password)} />
       </Sheet>
-    </View>
+    </Canvas>
   );
 }

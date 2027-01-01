@@ -15,6 +15,7 @@ import { Compare } from "../../../src/ui/compare.tsx";
 import { useDelivery } from "../../../src/ui/deliver.tsx";
 import { ChoiceSheet } from "../../../src/ui/edit-sheets.tsx";
 import { errorText, toastError } from "../../../src/ui/errors.ts";
+import { Canvas, Surface } from "../../../src/ui/ground.tsx";
 import { Icon } from "../../../src/ui/icons.tsx";
 import { Button, EmptyState, IconButton, Segmented, Sheet, TextField, Txt } from "../../../src/ui/kit.tsx";
 import { goBack, NavBar } from "../../../src/ui/nav-bar.tsx";
@@ -105,10 +106,10 @@ export default function Compress() {
 
   if (open === null || problem)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("tool2.compress")} subtitle={title} />
         <EmptyState icon="doc" title={open === null ? t("er.gone") : (errorText(t, problem, title) ?? "")} />
-      </View>
+      </Canvas>
     );
   const pages = open?.state.pages.length ?? 0;
   const own = goal !== null && !GOALS.includes(goal as (typeof GOALS)[number]);
@@ -130,7 +131,7 @@ export default function Compress() {
                     {goal === null ? null : (
                       <>
                         <Icon name="right" size={22} color={c.textTertiary} />
-                        <Txt v="title" tabular color={out ? c.text : c.textTertiary} style={{ fontSize: 30, lineHeight: 38, fontWeight: "700" }}>
+                        <Txt v="title" tabular color={out ? c.text : c.textTertiary} style={{ fontSize: 32, lineHeight: 40, fontWeight: "300" }}>
                           {out ? i18n.bytes(out.bytes) : `≤ ${sizeName(goal, i18n)}`}
                         </Txt>
                       </>
@@ -223,7 +224,7 @@ function SizeText({ bytes, on }: { bytes: number; on: boolean }) {
   const color = on ? c.primaryText : c.text;
   return (
     <View style={{ alignItems: "center" }}>
-      <Txt v="headline" tabular lines={1} color={color} style={{ fontSize: 19, lineHeight: 23, fontWeight: "700" }}>
+      <Txt v="headline" tabular lines={1} color={color} style={{ fontSize: 20, lineHeight: 24, fontWeight: "500" }}>
         {n}
       </Txt>
       <Txt v="caption" color={color} style={{ fontSize: 11, lineHeight: 14, letterSpacing: 0 }}>
@@ -252,13 +253,13 @@ function PageSwitch({ at, total, onAt }: { at: number; total: number; onAt: (i: 
   const { t } = useApp();
   const { c, shadow } = useTheme();
   return (
-    <View style={{ flexDirection: "row", alignItems: "center", borderRadius: 20, backgroundColor: c.surface, boxShadow: shadow.sm }}>
+    <Surface style={{ flexDirection: "row", alignItems: "center", borderRadius: 20, backgroundColor: c.surface, boxShadow: shadow.sm }}>
       <IconButton icon="left" size={40} label={t("cv.page.before")} disabled={at === 0} onPress={() => onAt(at - 1)} />
       <Txt v="footnote" tabular color={c.textSecondary} style={{ minWidth: 62, textAlign: "center" }}>
         {t("cv.page", { page: at + 1 })}
       </Txt>
       <IconButton icon="right" size={40} label={t("cv.page.after")} disabled={at >= total - 1} onPress={() => onAt(at + 1)} />
-    </View>
+    </Surface>
   );
 }
 

@@ -3,7 +3,7 @@ import type { AiProblem, PolishResult, PolishTone } from "@freedomscan/ai";
 import { applyEdits, diffText, proofread, type DiffPart, type ProofKind } from "@freedomscan/core";
 import { router, useIsFocused } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { source, useAi } from "../../native/ai.ts";
 import { keepMarkdown } from "../../native/text-doc.ts";
 import { useApp } from "../../state/app.tsx";
@@ -15,6 +15,7 @@ import { useColumn } from "../column.tsx";
 import { copyWords } from "../copy.ts";
 import { TextSheet } from "../edit-sheets.tsx";
 import { toastError } from "../errors.ts";
+import { Surface, Text } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { NoText } from "../read/no-text.tsx";
 import { BottomBar, Button, Chip, ChipRow, Segmented, Txt } from "../kit.tsx";
@@ -144,13 +145,13 @@ export function Polish({ open }: { open: OpenDocument }) {
           <AiOffer title={t("aix.po.offer", { tone: t(`aix.po.tone.${tone}`) })} text={t("aix.po.offer.d")} onHandOff={() => ai.handOff("polish", input)} onAnswer={bring} />
         ) : null}
         {waits && ai.account && !text.reading ? (
-          <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 12 }}>
+          <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 12 }}>
             <Txt v="callout">{t("aix.po.long", { count: i18n.number(old.length) })}</Txt>
             <View style={{ flexDirection: "row", gap: 10 }}>
               <Button size="sm" kind="secondary" title={t("aix.po.long.pages")} onPress={() => setChoosing(true)} style={{ flex: 1 }} />
               <Button size="sm" kind="tonal" title={t("aix.po.long.all")} onPress={() => setChosen(written.map((p) => p.key))} style={{ flex: 1 }} />
             </View>
-          </View>
+          </Surface>
         ) : null}
         {working && !result?.text ? <AiWorking text={t("aix.po.working")} onStop={ai.stop} /> : null}
         {run?.state === "failed" ? <AiProblemCard problem={run.problem} onRetry={() => void start()} /> : null}
@@ -163,7 +164,7 @@ export function Polish({ open }: { open: OpenDocument }) {
           </Txt>
         ) : null}
         {shown !== null || result?.text ? (
-          <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 14 }}>
+          <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 14 }}>
             {shown !== null && changed ? (
               <Segmented<Look>
                 value={look}
@@ -197,7 +198,7 @@ export function Polish({ open }: { open: OpenDocument }) {
               </View>
             ) : null}
             {finished ? <AiNote text={run?.state === "done" ? run.notice : undefined} /> : null}
-          </View>
+          </Surface>
         ) : null}
       </ScrollView>
       {shown !== null ? (
@@ -250,17 +251,17 @@ export function Facts({ facts, plain }: { facts: { missing: readonly string[]; a
         </Txt>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {list.slice(0, 12).map((x) => (
-            <View key={x} style={{ borderRadius: radius.sm, backgroundColor: c.surface, paddingHorizontal: 9, paddingVertical: 4 }}>
+            <Surface key={x} style={{ borderRadius: radius.sm, backgroundColor: c.surface, paddingHorizontal: 9, paddingVertical: 4 }}>
               <Txt v="subhead" weight="600" tabular>
                 {x}
               </Txt>
-            </View>
+            </Surface>
           ))}
         </View>
       </View>
     ) : null;
   return (
-    <View accessibilityRole="alert" style={{ borderRadius: radius.card, backgroundColor: c.warningBg, padding: 16, gap: 12 }}>
+    <Surface accessibilityRole="alert" style={{ borderRadius: radius.card, backgroundColor: c.warningBg, padding: 16, gap: 12 }}>
       {plain ? null : (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
           <Icon name="warning" size={20} color={c.warning} />
@@ -271,6 +272,6 @@ export function Facts({ facts, plain }: { facts: { missing: readonly string[]; a
       )}
       {row(t("aix.po.facts.missing"), facts.missing)}
       {row(t("aix.po.facts.added"), facts.added)}
-    </View>
+    </Surface>
   );
 }

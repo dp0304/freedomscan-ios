@@ -1,11 +1,12 @@
 /** Where something stands in the document: the piece of the page with the words marked, and the way there. */
 import type { Box } from "@freedomscan/schema";
 import { router } from "expo-router";
-import { useWindowDimensions, View } from "react-native";
+import { useWindowDimensions } from "react-native";
 import type { DocState } from "../native/docs.ts";
 import { useApp } from "../state/app.tsx";
 import { Button, Sheet, Txt } from "./kit.tsx";
 import { PageCrop } from "./page-crop.tsx";
+import { View } from "./ground.tsx";
 import { useTheme } from "./theme.ts";
 
 export interface Place {

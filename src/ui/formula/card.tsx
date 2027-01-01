@@ -9,6 +9,7 @@ import type { Formula } from "../../native/formulas.ts";
 import { useApp } from "../../state/app.tsx";
 import { usePageUri } from "../../state/docs.ts";
 import { Thinking } from "../ai.tsx";
+import { Surface } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { IconButton, TextLink, Txt } from "../kit.tsx";
 import { MathText } from "../math-text.tsx";
@@ -58,11 +59,11 @@ export function FormulaCrop({ docId, page, box, width, maxHeight = 88, label }: 
   const most = Math.min(column / wide, maxHeight / high);
   const w = (SCALES.find((k) => k * column <= most && (k < 3 || high * k * column < SMALL)) ?? most / column) * column;
   return (
-    <View accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ alignSelf: "flex-start", borderRadius: 7, borderWidth: 1, borderColor: scheme === "dark" ? c.paper : c.border, backgroundColor: c.paper, paddingHorizontal: EDGE - 1, paddingVertical: 5 }}>
+    <Surface accessible={!!label} accessibilityRole={label ? "image" : undefined} accessibilityLabel={label} style={{ alignSelf: "flex-start", borderRadius: 7, borderWidth: 1, borderColor: scheme === "dark" ? c.paper : c.border, backgroundColor: c.paper, paddingHorizontal: EDGE - 1, paddingVertical: 5 }}>
       <View style={{ width: wide * w, height: high * w, overflow: "hidden" }}>
         {uri ? <Image cachePolicy="memory" source={{ uri }} style={{ position: "absolute", left: -box[0] * w, top: (-box[1] * w) / aspect, width: w, height: w / aspect }} contentFit="fill" transition={120} accessibilityIgnoresInvertColors /> : null}
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -76,7 +77,7 @@ export function FormulaCard({ docId, page, place, formula, waits, unread, n, wid
   const inner = width - 2 * PAD;
   const name = t("fm.frame", { n });
   return (
-    <View style={{ width, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: PAD, gap: 12 }}>
+    <Surface style={{ width, borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: PAD, gap: 12 }}>
       {page && place.box ? <FormulaCrop docId={docId} page={page} box={place.box} width={inner} label={name} /> : null}
       {formula ? (
         <>
@@ -133,6 +134,6 @@ export function FormulaCard({ docId, page, place, formula, waits, unread, n, wid
           )}
         </View>
       )}
-    </View>
+    </Surface>
   );
 }

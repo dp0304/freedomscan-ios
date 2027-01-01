@@ -6,14 +6,16 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Animated, Easing, Modal, StyleSheet, View } from "react-native";
 import type { ToolId } from "../lib/tools.ts";
 import { ArtIcon } from "./art.tsx";
+import { Surface } from "./ground.tsx";
+import { Hatch } from "./hatch.tsx";
 import { Button, Txt } from "./kit.tsx";
 import { duration, ease, useReducedMotion } from "./motion.ts";
 import { PaperThumb } from "./paper.tsx";
-import { alpha, gradient, radius, useTheme } from "./theme.ts";
+import { alpha, radius, useTheme } from "./theme.ts";
 
 /** `value` 0..1, or null when there is nothing to count: a light runs along the bar. */
 export function ProgressBar({ value, width, height = 6 }: { value: number | null; width: number; height?: number }) {
-  const { c } = useTheme();
+  const { c, fx } = useTheme();
   const reduced = useReducedMotion();
   const fill = useRef(new Animated.Value(value ?? 0)).current;
   const run = useRef(new Animated.Value(0)).current;
@@ -35,13 +37,14 @@ export function ProgressBar({ value, width, height = 6 }: { value: number | null
       accessibilityValue={value === null ? undefined : { min: 0, max: 100, now: Math.round(value * 100) }}
       style={{ width, height, borderRadius: height / 2, backgroundColor: c.bgSecondary, overflow: "hidden" }}
     >
+      <Hatch />
       {value === null ? (
         <Animated.View
-          style={{ width: seg, height, borderRadius: height / 2, backgroundImage: gradient.brandCss, transform: [{ translateX: reduced ? (width - seg) / 2 : run.interpolate({ inputRange: [0, 1], outputRange: [-seg, width] }) }] }}
+          style={{ width: seg, height, borderRadius: height / 2, backgroundImage: fx.done, transform: [{ translateX: reduced ? (width - seg) / 2 : run.interpolate({ inputRange: [0, 1], outputRange: [-seg, width] }) }] }}
         />
       ) : (
         <Animated.View
-          style={{ width, height, borderRadius: height / 2, backgroundImage: gradient.brandCss, transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }}
+          style={{ width, height, borderRadius: height / 2, backgroundImage: fx.done, transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }}
         />
       )}
     </View>
@@ -97,7 +100,7 @@ export function WorkStage({
   return (
     <View style={{ flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 32, gap: 28 }}>
       <View style={{ width: 280, height: 280, alignItems: "center", justifyContent: "center" }}>
-        <View style={{ position: "absolute", width: 280, height: 280, borderRadius: 140, backgroundImage: `radial-gradient(circle at center, ${alpha(c.primary, scheme === "dark" ? 0.2 : 0.13)} 0%, transparent 68%)` }} />
+        <View style={{ position: "absolute", width: 280, height: 280, borderRadius: 140, backgroundImage: `radial-gradient(circle at center, ${alpha(c.accent, scheme === "dark" ? 0.16 : 0.22)} 0%, transparent 68%)` }} />
         {papers.length === 0 ? <ArtIcon name={art} size={96} /> : papers.slice(from).map((uri, i) => <Landing key={from + i} uri={uri} index={from + i} />)}
       </View>
       <View style={{ alignItems: "center", gap: 14, alignSelf: "stretch" }}>
@@ -135,7 +138,7 @@ export function BusyOverlay({ visible, art, title, detail, value = null, cancelL
     <Modal visible transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={() => onCancel?.()}>
       <View style={[StyleSheet.absoluteFill, { alignItems: "center", justifyContent: "center", backgroundColor: shown ? c.overlay : "transparent" }]}>
         {shown ? (
-          <View accessibilityViewIsModal accessibilityLiveRegion="polite" style={{ width: 288, borderRadius: radius.xl, backgroundColor: c.elevated, boxShadow: shadow.lg, padding: 24, paddingBottom: onCancel ? 12 : 24, alignItems: "center", gap: 16 }}>
+          <Surface accessibilityViewIsModal accessibilityLiveRegion="polite" style={{ width: 288, borderRadius: radius.xl, backgroundColor: c.elevated, boxShadow: shadow.lg, padding: 24, paddingBottom: onCancel ? 12 : 24, alignItems: "center", gap: 16 }}>
             {art ? <ArtIcon name={art} size={60} /> : null}
             <View style={{ gap: 4, alignItems: "center" }}>
               <Txt v="headline" center>
@@ -149,7 +152,7 @@ export function BusyOverlay({ visible, art, title, detail, value = null, cancelL
             </View>
             <ProgressBar value={value} width={240} />
             {onCancel && cancelLabel ? <Button kind="text" size="sm" title={cancelLabel} onPress={onCancel} /> : null}
-          </View>
+          </Surface>
         ) : null}
       </View>
     </Modal>

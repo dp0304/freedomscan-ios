@@ -7,7 +7,7 @@ import { sampleContent, templateInfo } from "@freedomscan/studio/compose/registr
 import { Image } from "expo-image";
 import { Stack } from "expo-router";
 import { useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView } from "react-native";
 import { upcoming, type Upcoming } from "../../src/lib/pictures/holidays.ts";
 import { pageLang } from "../../src/lib/pictures/lang.ts";
 import { phrases } from "../../src/lib/pictures/phrases.ts";
@@ -28,6 +28,7 @@ import { SlotForm, type SlotValues } from "../../src/ui/pictures/slot-form.tsx";
 import { AddTile, FieldTile, OptionStrip, OptionTile, Studio } from "../../src/ui/pictures/studio.tsx";
 import { useJob, useRender } from "../../src/ui/pictures/use-render.ts";
 import { Press } from "../../src/ui/press.tsx";
+import { View } from "../../src/ui/ground.tsx";
 import { pageInset, radius, useTheme } from "../../src/ui/theme.ts";
 import { ToolScreen } from "../../src/ui/tool.tsx";
 import { useBack } from "../../src/ui/use-back.ts";
@@ -225,7 +226,7 @@ function CardEditor({ id, draft, onDraft, onBack }: { id: string; draft: Draft; 
               {ready.map((p) => {
                 const on = values.message === p;
                 return (
-                  <Press key={p} accessibilityRole="radio" accessibilityLabel={p} accessibilityState={{ checked: on }} onPress={() => set({ ...values, message: p })} ripple={false} scaleOnAndroid style={{ width: 216, height: 84, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.primary : "transparent", backgroundColor: on ? c.primarySubtle : c.bg, paddingHorizontal: 12, justifyContent: "center" }}>
+                  <Press ground={on ? "surface" : undefined} key={p} accessibilityRole="radio" accessibilityLabel={p} accessibilityState={{ checked: on }} onPress={() => set({ ...values, message: p })} ripple={false} scaleOnAndroid style={{ width: 216, height: 84, borderRadius: radius.md, borderWidth: 2, borderColor: on ? c.primary : "transparent", backgroundColor: on ? c.primarySubtle : c.bgSecondary, paddingHorizontal: 12, justifyContent: "center" }}>
                     <Txt v="footnote" lines={3} color={on ? c.primaryText : c.text}>
                       {p.replace(/\n/g, " ")}
                     </Txt>

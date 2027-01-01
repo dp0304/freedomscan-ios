@@ -14,9 +14,10 @@ import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
 import { dragged, DRAW, frameAt, grab, MOVE } from "../lib/study/frames.ts";
 import { useApp } from "../state/app.tsx";
+import { Surface } from "./ground.tsx";
 import { Icon } from "./icons.tsx";
 import { isReducedMotion } from "./motion.ts";
-import { alpha, camera, onBrand, onCamera, useTheme } from "./theme.ts";
+import { alpha, camera, onCamera, onHue, useTheme } from "./theme.ts";
 
 const REACH = 26;
 /** Smallest frame, in points; `fine`: around a word. */
@@ -259,9 +260,9 @@ export function FramePicker({ photo, frames, active, single = false, onPick, onF
         {k > 0 ? (
           <>
             <Animated.View style={[StyleSheet.absoluteFill, sheet]}>
-            <View style={{ position: "absolute", left: ox, top: oy, width: w, height: h, backgroundColor: c.paper, borderRadius: 3, boxShadow: single ? undefined : shadow.paper }}>
+            <Surface style={{ position: "absolute", left: ox, top: oy, width: w, height: h, backgroundColor: c.paper, borderRadius: 3, boxShadow: single ? undefined : shadow.paper }}>
               <Image source={{ uri: photo.uri }} style={{ flex: 1, borderRadius: 3 }} contentFit="fill" allowDownscaling={zoom < 1.4} accessibilityLabel={label} accessibilityIgnoresInvertColors />
-            </View>
+            </Surface>
             {single ? (
               <Svg width={room.w} height={room.h} style={StyleSheet.absoluteFill} pointerEvents="none">
                 <AnimatedPath animatedProps={shade} fill="#000" fillOpacity={0.55} fillRule="evenodd" />
@@ -316,7 +317,7 @@ function Badge({ color, low, scale }: { color: string; low: boolean; scale: numb
   const out = (low ? -11 : -9) * scale;
   return (
     <View style={{ position: "absolute", right: out, top: out, width: d, height: d, borderRadius: d / 2, backgroundColor: color, alignItems: "center", justifyContent: "center", boxShadow: low || scale < 1 ? undefined : "0 1px 4px rgba(0,0,0,0.3)" }}>
-      <Icon name="check" size={(low ? 11 : 15) * scale} color={onBrand} />
+      <Icon name="check" size={(low ? 11 : 15) * scale} color={onHue} />
     </View>
   );
 }
@@ -380,7 +381,7 @@ function Handles({ live, held, z, px, py, ox, oy, w, h, line, fill, on, low, lab
       {on ? (
         <View style={{ position: "absolute", right: low ? -14 : 10, top: low ? -16 : -11 }}>
           <View style={{ width: low ? 16 : 22, height: low ? 16 : 22, borderRadius: 11, backgroundColor: line, alignItems: "center", justifyContent: "center" }}>
-            <Icon name="check" size={low ? 11 : 15} color={onBrand} />
+            <Icon name="check" size={low ? 11 : 15} color={onHue} />
           </View>
         </View>
       ) : null}

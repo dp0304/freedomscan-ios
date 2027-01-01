@@ -12,11 +12,12 @@ import { useApp } from "../state/app.tsx";
 import { useHue } from "./art.tsx";
 import { leaveBasicMode, useBasicMode } from "./basic-mode.tsx";
 import { errorText } from "./errors.ts";
+import { Surface } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { Button, Txt } from "./kit.tsx";
 import { useReducedMotion } from "./motion.ts";
 import { Press } from "./press.tsx";
-import { onBrand, radius, useTheme } from "./theme.ts";
+import { onHue, radius, useTheme } from "./theme.ts";
 import { toast } from "./toast.tsx";
 
 type T = ReturnType<typeof useApp>["t"];
@@ -45,7 +46,7 @@ export function AiProblemCard({ problem, onRetry }: { problem: AiProblem; onRetr
           : { label: t("aix.fix.settings"), onPress: settings }
         : null;
   return (
-    <View accessibilityRole="alert" style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 12 }}>
+    <Surface accessibilityRole="alert" style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: 16, gap: 12 }}>
       <View style={{ flexDirection: "row", gap: 12 }}>
         <Icon name={problem.kind === "offline" ? "wifi" : "warning"} size={22} color={c.warning} />
         <View style={{ flex: 1, gap: 3 }}>
@@ -68,7 +69,7 @@ export function AiProblemCard({ problem, onRetry }: { problem: AiProblem; onRetr
           {onRetry && problem.action !== "shorten" && problem.action !== "none" ? <Button size="sm" kind={main ? "secondary" : "tonal"} icon="retake" title={t("common.retry")} onPress={onRetry} style={{ flex: 1 }} /> : null}
         </View>
       ) : null}
-    </View>
+    </Surface>
   );
 }
 
@@ -98,7 +99,7 @@ export function AiOffer({ title, text, onHandOff, handing, onAnswer }: { title: 
   const back = useAnswer(onHandOff, onAnswer);
   if (back.waiting)
     return (
-      <View style={{ borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, padding: 16, gap: 14 }}>
+      <Surface style={{ borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, padding: 16, gap: 14 }}>
         <View style={{ gap: 2 }}>
           <Txt v="subhead" weight="600">
             {t("aix.back.title")}
@@ -111,14 +112,14 @@ export function AiOffer({ title, text, onHandOff, handing, onAnswer }: { title: 
           <Button size="sm" kind="secondary" title={t("aix.back.again")} onPress={() => void back.hand()} style={{ flex: 1 }} />
           <Button size="sm" kind="primary" title={t("aix.back.paste")} onPress={() => void back.paste()} style={{ flex: 1 }} />
         </View>
-      </View>
+      </Surface>
     );
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, padding: 16, gap: 14 }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, padding: 16, gap: 14 }}>
       <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-        <View style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
+        <Surface style={{ width: 40, height: 40, borderRadius: 13, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
           <Icon name="sparkle" size={22} color={tone.text} />
-        </View>
+        </Surface>
         <View style={{ flex: 1, gap: 1 }}>
           <Txt v="subhead" weight="600">
             {title}
@@ -134,7 +135,7 @@ export function AiOffer({ title, text, onHandOff, handing, onAnswer }: { title: 
         {onHandOff ? <Button size="sm" kind="primary" title={t("aix.offer.app")} loading={handing} onPress={() => void back.hand()} style={{ flex: 1 }} /> : null}
         <Button size="sm" kind={onHandOff ? "secondary" : "primary"} title={t("aix.offer.account")} onPress={() => router.push("/me/ai" as never)} style={{ flex: 1 }} />
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -223,9 +224,9 @@ export function ServiceTile({ preset, size = 44 }: { preset: AiAccount["preset"]
       importantForAccessibility="no-hide-descendants"
     >
       {icon ? (
-        <Icon name={mark as IconName} size={Math.round(size * 0.55)} color={onBrand} filled />
+        <Icon name={mark as IconName} size={Math.round(size * 0.55)} color={onHue} filled />
       ) : (
-        <Txt v="headline" color={onBrand} style={{ fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.62), fontWeight: "700" }}>
+        <Txt v="headline" color={onHue} style={{ fontSize: Math.round(size * 0.5), lineHeight: Math.round(size * 0.62), fontWeight: "700" }}>
           {mark}
         </Txt>
       )}

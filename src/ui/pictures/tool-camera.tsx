@@ -24,7 +24,7 @@ import { Icon, type IconName } from "../icons.tsx";
 import { Button, IconButton, Txt } from "../kit.tsx";
 import { useReducedMotion } from "../motion.ts";
 import { Press } from "../press.tsx";
-import { DARK_THEME, onCamera } from "../theme.ts";
+import { camera as cameraColors, DARK_THEME, onBrand, onCamera } from "../theme.ts";
 
 export interface CameraSide {
   icon: IconName;
@@ -163,7 +163,7 @@ export function ToolCamera({ title, name, facing = "back", art, hint, overlay, s
       </View>
 
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center" }}>
-        <View style={{ width, height, overflow: "hidden", backgroundColor: "#0B0C10", borderRadius: width < W ? 14 : 0 }}>
+        <View style={{ width, height, overflow: "hidden", backgroundColor: cameraColors.well, borderRadius: width < W ? 14 : 0 }}>
           <ScanCamera
             ref={camera}
             style={{ position: "absolute", left: 0, top: 0, right: 0, bottom: 0 }}
@@ -240,8 +240,8 @@ function Side({ icon, label, onPress, busy, count, thumb }: CameraSide) {
       <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: darkSurface, alignItems: "center", justifyContent: "center" }}>
         {thumb ? <Image source={{ uri: thumb }} cachePolicy="memory" contentFit="cover" transition={120} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 2, borderColor: onCamera }} /> : <Icon name={icon} size={22} color={onCamera} />}
         {count ? (
-          <View style={{ position: "absolute", top: -3, right: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: DARK_THEME.c.primary, alignItems: "center", justifyContent: "center" }}>
-            <Txt v="caption" color="#FFFFFF" tabular weight="700" style={{ fontSize: 11, lineHeight: 14 }}>
+          <View style={{ position: "absolute", top: -3, right: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: DARK_THEME.c.accent, alignItems: "center", justifyContent: "center" }}>
+            <Txt v="caption" color={onBrand} tabular weight="700" style={{ fontSize: 11, lineHeight: 14 }}>
               {count}
             </Txt>
           </View>

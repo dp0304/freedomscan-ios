@@ -17,6 +17,7 @@ import { HueTile } from "../art.tsx";
 import { ask } from "../ask.tsx";
 import { useColumn } from "../column.tsx";
 import { toastError } from "../errors.ts";
+import { Canvas } from "../ground.tsx";
 import { Chip, ChipRow, EmptyState, IconButton, MenuList, SearchField, Sheet, Txt } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
 import { Press } from "../press.tsx";
@@ -101,7 +102,7 @@ export function CodeHistory({ onBack, onOpen }: { onBack: () => void; onOpen: (r
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("cd.history")} subtitle={shown.length > 0 ? t("cd.count", { count: shown.length }) : undefined} onBack={onBack} actions={<IconButton icon="share" size={44} label={t("cd.out")} disabled={shown.length === 0} onPress={() => setOut(true)} />} />
       <FlatList
         data={rows}
@@ -142,7 +143,7 @@ export function CodeHistory({ onBack, onOpen }: { onBack: () => void; onOpen: (r
           ]}
         />
       </Sheet>
-    </View>
+    </Canvas>
   );
 }
 

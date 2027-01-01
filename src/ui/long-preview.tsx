@@ -4,9 +4,10 @@
  */
 import { planLongImage } from "@freedomscan/studio/compose/long-image";
 import { useMemo, useState } from "react";
-import { Image, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView } from "react-native";
 import type { PageState } from "../native/docs.ts";
 import { usePageUri } from "../state/docs.ts";
+import { Surface, Text, View } from "./ground.tsx";
 import { PaperLines } from "./paper.tsx";
 import { useTheme } from "./theme.ts";
 
@@ -68,8 +69,8 @@ export function LongPreview({ docId, pages, look, width, height, top, cut }: { d
           <View key={p.y} style={{ position: "absolute", left: -16, right: -16, top: p.y * k - 0.75, flexDirection: "row", alignItems: "center" }}>
             <View style={{ flex: 1, borderTopWidth: 1.5, borderStyle: "dashed", borderColor: c.primary }} />
             <View style={{ position: "absolute", left: 0, right: 0, alignItems: "center" }}>
-              <View style={{ borderRadius: 10, paddingHorizontal: 8, backgroundColor: c.primary }}>
-                <Text style={{ fontSize: 11, lineHeight: 20, fontWeight: "600", color: c.onPrimary }}>{cut(i + 2)}</Text>
+              <View style={{ borderRadius: 10, paddingHorizontal: 8, backgroundColor: c.accent }}>
+                <Text style={{ fontSize: 11, lineHeight: 20, fontWeight: "600", color: c.onAccent }}>{cut(i + 2)}</Text>
               </View>
             </View>
           </View>
@@ -82,8 +83,8 @@ export function LongPreview({ docId, pages, look, width, height, top, cut }: { d
 function LongPage({ docId, page, box, shadowed }: { docId: string; page: PageState; box: { x: number; y: number; w: number; h: number }; shadowed: boolean }) {
   const uri = usePageUri(docId, page, "thumb");
   return (
-    <View style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: "#FFFFFF", ...(shadowed ? { boxShadow: "0 1px 5px rgba(30,40,66,0.22)" } : {}) }}>
+    <Surface style={{ position: "absolute", left: box.x, top: box.y, width: box.w, height: box.h, backgroundColor: "#FFFFFF", ...(shadowed ? { boxShadow: "0 1px 5px rgba(30,40,66,0.22)" } : {}) }}>
       {uri ? <Image source={{ uri }} style={{ width: "100%", height: "100%" }} resizeMode="stretch" accessibilityIgnoresInvertColors /> : <PaperLines width={box.w} height={box.h} seed={page.key} />}
-    </View>
+    </Surface>
   );
 }

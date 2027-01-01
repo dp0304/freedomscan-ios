@@ -2,10 +2,11 @@
 import type { AiConnection, AiModel, AiProblem } from "@freedomscan/ai";
 import { explainError, listModels } from "@freedomscan/ai";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
 import { aiFetch } from "../native/ai.ts";
 import { useApp } from "../state/app.tsx";
 import { AiProblemCard, CardRow } from "./ai.tsx";
+import { ActivityIndicator } from "./ground.tsx";
 import { SearchField, Sheet, StatusPill, Txt } from "./kit.tsx";
 import { SelectMark } from "./tool.tsx";
 import { useTheme } from "./theme.ts";

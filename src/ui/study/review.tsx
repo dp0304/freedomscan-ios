@@ -13,6 +13,7 @@ import { useQuestionPictures } from "../../state/mistakes.ts";
 import { Panel, Scene } from "../art.tsx";
 import { useColumn } from "../column.tsx";
 import { toastError } from "../errors.ts";
+import { Canvas } from "../ground.tsx";
 import { Icon } from "../icons.tsx";
 import { Button, Txt } from "../kit.tsx";
 import { MathText } from "../math-text.tsx";
@@ -54,7 +55,7 @@ export function Review({ items, onClose }: { items: readonly Mistake[]; onClose:
     const right = said.filter((x) => x.known).length;
     const open = said.filter((x) => !x.known).map((x) => x.m);
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={t("aix.mis.review")} icon="close" onBack={onClose} />
         <View style={{ flex: 1, paddingHorizontal: pageInset + side, justifyContent: "center", gap: 20 }}>
           <Panel style={{ alignItems: "center", paddingBottom: 24, gap: 8 }}>
@@ -83,7 +84,7 @@ export function Review({ items, onClose }: { items: readonly Mistake[]; onClose:
           ) : null}
           <Button kind="hero" title={t("common.done")} onPress={onClose} />
         </View>
-      </View>
+      </Canvas>
     );
   }
 
@@ -94,7 +95,7 @@ export function Review({ items, onClose }: { items: readonly Mistake[]; onClose:
     return days > 1 ? t("aix.mis.after", { count: days }) : i18n.relativeDays(s.nextReviewDate);
   };
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("aix.mis.review")} subtitle={`${i18n.number(at + 1)} / ${i18n.number(round.length)}`} icon="close" onBack={onClose} />
       <View style={{ paddingHorizontal: pageInset + side, paddingBottom: 6 }}>
         <ProgressBar value={at / round.length} width={width - pageInset * 2} height={5} />
@@ -112,7 +113,7 @@ export function Review({ items, onClose }: { items: readonly Mistake[]; onClose:
           <Button kind="hero" icon="eye" title={t("aix.solve.answer.show")} onPress={() => setShown(true)} style={{ flex: 1 }} />
         )}
       </View>
-    </View>
+    </Canvas>
   );
 }
 
@@ -132,7 +133,7 @@ function Verdict({ icon, label, note, main, onPress }: { icon: "refresh" | "chec
   const { c } = useTheme();
   const color = main ? c.success : c.warning;
   return (
-    <Press accessibilityRole="button" accessibilityLabel={`${label}, ${note}`} onPress={onPress} style={{ flex: 1, minHeight: 64, borderRadius: radius.control, backgroundColor: main ? c.successBg : c.warningBg, boxShadow: `inset 0 0 0 1px ${alpha(color, 0.22)}`, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
+    <Press ground="surface" accessibilityRole="button" accessibilityLabel={`${label}, ${note}`} onPress={onPress} style={{ flex: 1, minHeight: 64, borderRadius: radius.control, backgroundColor: main ? c.successBg : c.warningBg, boxShadow: `inset 0 0 0 1px ${alpha(color, 0.22)}`, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10 }}>
       <Icon name={icon} size={24} color={color} />
       <View>
         <Txt v="headline" color={c.text}>
@@ -154,7 +155,7 @@ function Card({ m, shown, onShow }: { m: Mistake; shown: boolean; onShow: () => 
   const pictures = useQuestionPictures(m);
   return (
     <ScrollView contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 10, paddingBottom: 16, gap: 14 }}>
-      <Press accessibilityRole="button" accessibilityLabel={m.question || t("aix.frame.one")} accessibilityHint={shown ? undefined : t("aix.solve.answer.show")} disabled={shown} onPress={onShow} ripple={false} style={{ borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.sm, overflow: "hidden", minHeight: 150, justifyContent: "center" }}>
+      <Press ground="surface" accessibilityRole="button" accessibilityLabel={m.question || t("aix.frame.one")} accessibilityHint={shown ? undefined : t("aix.solve.answer.show")} disabled={shown} onPress={onShow} ripple={false} style={{ borderRadius: radius.card, backgroundColor: c.paper, boxShadow: shadow.sm, overflow: "hidden", minHeight: 150, justifyContent: "center" }}>
         <QuestionPicture picture={pictures?.question ?? null} width={width} seed={m.id} />
       </Press>
       {shown ? (

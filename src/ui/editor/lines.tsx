@@ -4,18 +4,19 @@
  */
 import type { Hotspot, PageArea } from "@freedomscan/studio/types";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Keyboard, TextInput, View, type TextInputInstance } from "react-native";
+import { Keyboard, View, type TextInputInstance } from "react-native";
 import { lineEdit } from "../../lib/words/changes.ts";
 import { planWords, printedLines, rewritten } from "../../lib/words/plan.ts";
 import type { PageOcr } from "../../native/docs.ts";
 import { engine } from "../../native/engine/index.ts";
 import { useApp } from "../../state/app.tsx";
 import { DarkChip, darkSurface, dimText } from "../dark.tsx";
+import { TextInput } from "../ground.tsx";
 import { useGrowing } from "../growing.ts";
 import { Icon } from "../icons.tsx";
 import { IconButton, Txt } from "../kit.tsx";
 import { Press } from "../press.tsx";
-import { alpha, DARK_THEME, onCamera, textStyle } from "../theme.ts";
+import { alpha, camera, DARK_THEME, onCamera, textStyle } from "../theme.ts";
 import { toast } from "../toast.tsx";
 import { PanelNote } from "./erase.tsx";
 import { useFinger } from "./panels.tsx";
@@ -179,7 +180,7 @@ export function LineBar({ lines, bottom, onHeight }: { lines: Lines; bottom: num
     Keyboard.dismiss();
   };
   return (
-    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom, backgroundColor: "#1A1C22", borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 8, paddingBottom: 8, gap: 6 }}>
+    <View onLayout={(e) => onHeight(e.nativeEvent.layout.height)} style={{ position: "absolute", left: 0, right: 0, bottom, backgroundColor: camera.panel, borderTopLeftRadius: 18, borderTopRightRadius: 18, paddingTop: 8, paddingBottom: 8, gap: 6 }}>
       <View style={{ minHeight: 40, flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 16, paddingRight: 12 }}>
         <Txt v="footnote" color={dimText} lines={1} style={{ flex: 1 }}>
           {t("ed.l.was", { text: l.text })}
@@ -203,8 +204,8 @@ export function LineBar({ lines, bottom, onHeight }: { lines: Lines; bottom: num
           keyboardAppearance="dark"
           style={[textStyle("body"), { flex: 1, ...grown.height, borderRadius: 14, backgroundColor: darkSurface, color: onCamera, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, lineHeight: undefined, textAlignVertical: "center" }]}
         />
-        <Press accessibilityRole="button" accessibilityLabel={t("common.done")} onPress={end(lines.done)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.primary, alignItems: "center", justifyContent: "center", overflow: "hidden", marginLeft: 2 }}>
-          <Icon name="check" size={24} color={c.onPrimary} />
+        <Press accessibilityRole="button" accessibilityLabel={t("common.done")} onPress={end(lines.done)} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c.accent, alignItems: "center", justifyContent: "center", overflow: "hidden", marginLeft: 2 }}>
+          <Icon name="check" size={24} color={c.onAccent} />
         </Press>
       </View>
       {l.value.trim() === "" ? (

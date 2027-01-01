@@ -6,6 +6,7 @@ import { useApp } from "../state/app.tsx";
 import { usePageUri } from "../state/docs.ts";
 import { useColumn } from "./column.tsx";
 import { SelectDot } from "./doc-row.tsx";
+import { Canvas, Surface } from "./ground.tsx";
 import { BottomBar, Button, Txt } from "./kit.tsx";
 import { NavBar } from "./nav-bar.tsx";
 import { PaperThumb } from "./paper.tsx";
@@ -40,14 +41,14 @@ function PageTick({ docId, page, index, width, on, onPress }: { docId: string; p
   const box = fitBox(page.width / page.height, width - 14, h - 14);
   return (
     <Press accessibilityRole="checkbox" accessibilityLabel={t("cv.page", { page: index + 1 })} accessibilityState={{ checked: on }} onPress={onPress} ripple={false} scaleOnAndroid style={{ width, alignItems: "center", gap: 4 }}>
-      <View collapsable={false} style={{ width, height: h, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtle : "transparent" }}>
+      <Surface on={on ? "surface" : undefined} collapsable={false} style={{ width, height: h, borderRadius: 14, alignItems: "center", justifyContent: "center", backgroundColor: on ? c.primarySubtle : "transparent" }}>
         <View style={{ opacity: on ? 1 : 0.55 }}>
           <PaperThumb uri={uri} width={box.w} maxHeight={box.h} seed={page.key} />
         </View>
         <View style={{ position: "absolute", right: 8, top: 8 }}>
           <SelectDot on={on} />
         </View>
-      </View>
+      </Surface>
       <Txt v="caption" color={on ? c.primaryText : c.textTertiary} tabular>
         {index + 1}
       </Txt>
@@ -58,7 +59,6 @@ function PageTick({ docId, page, index, width, on, onPress }: { docId: string; p
 /** The same over the whole screen. The choice counts when it is confirmed. */
 export function PageChoice({ visible, docId, pages, value, onDone, onClose }: { visible: boolean; docId: string; pages: readonly PageState[]; value: readonly string[]; onDone: (keys: string[]) => void; onClose: () => void }) {
   const { t } = useApp();
-  const { c } = useTheme();
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(value));
   useEffect(() => {
     if (visible) setChosen(new Set(value));
@@ -66,7 +66,7 @@ export function PageChoice({ visible, docId, pages, value, onDone, onClose }: { 
   const all = chosen.size >= pages.length;
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar
           icon="close"
           title={t("cv.pages")}
@@ -85,7 +85,7 @@ export function PageChoice({ visible, docId, pages, value, onDone, onClose }: { 
             }}
           />
         </BottomBar>
-      </View>
+      </Canvas>
     </Modal>
   );
 }

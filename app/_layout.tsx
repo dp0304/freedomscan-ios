@@ -30,8 +30,9 @@ import { AskHost } from "../src/ui/ask.tsx";
 import { ICON_FONTS } from "../src/ui/icons.tsx";
 import { LibraryNotice } from "../src/ui/library-notice.tsx";
 import { BrandTile } from "../src/ui/paper.tsx";
-import { camera, colorsFor, useTheme } from "../src/ui/theme.ts";
+import { camera, themeFor, useTheme } from "../src/ui/theme.ts";
 import { SheetHost } from "../src/ui/sheet-host.tsx";
+import { SystemButtons } from "../src/ui/system-buttons.tsx";
 import { toast, ToastHost } from "../src/ui/toast.tsx";
 
 // Screenshots of the development app: no warning boxes over the screens (they are in the log).
@@ -42,9 +43,9 @@ void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 /** Same look as the native splash, for when that one is gone too early (a development build, a very slow start). */
 function BootSplash() {
-  const c = colorsFor(useColorScheme() === "dark" ? "dark" : "light");
+  const { c, fx } = themeFor(useColorScheme() === "dark" ? "dark" : "light");
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg, alignItems: "center", justifyContent: "center" }}>
+    <View style={{ flex: 1, backgroundColor: c.bg, backgroundImage: fx.canvas, alignItems: "center", justifyContent: "center" }}>
       <BrandTile size={96} />
     </View>
   );
@@ -67,8 +68,8 @@ export default function RootLayout() {
 const DARK_SCREENS = new Set(["camera", "tools/stamp-camera", "review", "crop", "doc/[id]/view", "doc/[id]/edit", "doc/[id]/enhance", "doc/[id]/crop"]);
 function Root() {
   const app = useApp();
-  const { t, scheme, locked } = app;
-  const { c } = useTheme();
+  const { t, locked } = app;
+  const { c, scheme } = useTheme();
   const arrived = useFirstScreen();
   // The window behind screens and transitions follows the canvas, so nothing flashes black or white.
   useEffect(() => {
@@ -116,7 +117,9 @@ function Root() {
   useEffect(() => (ready ? onNotificationOpened((url) => router.push(url as never)) : undefined), [ready]);
   return (
     <>
+      {/* A pale ground asks for dark signs; the screens that are always dark say so themselves (DarkGround). */}
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
+      <SystemButtons />
       <Stack
         // Every screen draws its own bar (`NavBar`); those for development have the system's.
         screenOptions={({ route }) => ({

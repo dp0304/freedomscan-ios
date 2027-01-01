@@ -26,7 +26,7 @@ const GROUP: Partial<Record<DocumentType, UsageGroup>> = {
   mistake: "study",
   notes: "study",
 };
-export const USAGE_HUE: Record<UsageGroup, HueName> = { ids: "teal", money: "emerald", work: "cobalt", study: "violet", other: "amber" };
+export const USAGE_HUE: Record<UsageGroup, HueName> = { ids: "teal", money: "coral", work: "cobalt", study: "violet", other: "amber" };
 
 /** Largest group first; groups without a file are left out. */
 export function usageByGroup(types: readonly TypeCount[]): { group: UsageGroup; bytes: number; count: number }[] {

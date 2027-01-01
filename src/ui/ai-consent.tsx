@@ -14,6 +14,7 @@ import { shareFiles } from "../native/share.ts";
 import { useApp } from "../state/app.tsx";
 import { useHue } from "./art.tsx";
 import { copyWords } from "./copy.ts";
+import { Surface } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { Banner, Button, Sheet, Txt } from "./kit.tsx";
 import { PaperLines } from "./paper.tsx";
@@ -77,23 +78,23 @@ function Way({ pictures, count, to, icon }: { pictures: readonly AiImage[]; coun
   const { c } = useTheme();
   const tone = useHue("violet");
   return (
-    <View style={{ borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, paddingVertical: 14, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18 }}>
+    <Surface style={{ borderRadius: radius.card, backgroundColor: tone.tint, backgroundImage: tone.css, paddingVertical: 14, paddingHorizontal: 20, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 18 }}>
       <Pile pictures={pictures} count={count} />
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }} importantForAccessibility="no-hide-descendants">
         {[0.25, 0.5, 0.8].map((o) => (
-          <View key={o} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: tone.main, opacity: o }} />
+          <View key={o} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: tone.glyph, opacity: o }} />
         ))}
-        <Icon name="right" size={22} color={tone.main} />
+        <Icon name="right" size={22} color={tone.glyph} />
       </View>
       <View style={{ alignItems: "center", gap: 6, maxWidth: 130 }}>
-        <View style={{ width: 48, height: 48, borderRadius: 15, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
+        <Surface style={{ width: 48, height: 48, borderRadius: 15, backgroundColor: c.surface, alignItems: "center", justifyContent: "center" }}>
           <Icon name={icon} size={27} color={tone.text} />
-        </View>
+        </Surface>
         <Txt v="label" center lines={2} color={c.text}>
           {to}
         </Txt>
       </View>
-    </View>
+    </Surface>
   );
 }
 
@@ -195,11 +196,11 @@ function HandOffSheet({ q, visible, onDone }: { q: Extract<Open, { kind: "hand-o
         <View style={{ gap: 10, paddingVertical: 4 }}>
           {steps.map((s, i) => (
             <View key={s} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-              <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
+              <Surface style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: c.primarySubtle, alignItems: "center", justifyContent: "center" }}>
                 <Txt v="label" color={c.primaryText} tabular>
                   {i + 1}
                 </Txt>
-              </View>
+              </Surface>
               <Txt v="callout" style={{ flex: 1 }}>
                 {s}
               </Txt>

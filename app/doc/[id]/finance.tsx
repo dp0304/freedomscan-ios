@@ -21,18 +21,17 @@ import { useDelivery } from "../../../src/ui/deliver.tsx";
 import { errorText, toastError } from "../../../src/ui/errors.ts";
 import { BlankPage, InvoiceFields, Invoices, NextDoubt, useCheckedInvoices } from "../../../src/ui/finance/invoices.tsx";
 import { StatementView, useCheckedStatement } from "../../../src/ui/finance/statement.tsx";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { BottomBar, Button, EmptyState, IconButton, MenuList, Sheet, Txt } from "../../../src/ui/kit.tsx";
 import { goBack, NavBar } from "../../../src/ui/nav-bar.tsx";
 import { useJob } from "../../../src/ui/pictures/use-render.ts";
 import { ProgressBar } from "../../../src/ui/progress.tsx";
-import { useTheme } from "../../../src/ui/theme.ts";
 import { ToolScreen } from "../../../src/ui/tool.tsx";
 import { useBack } from "../../../src/ui/use-back.ts";
 
 export default function Finance() {
   const { id, kind: asked, ids } = useLocalSearchParams<{ id: string; kind?: string; ids?: string }>();
   const { t, i18n, locale } = useApp();
-  const { c } = useTheme();
   const { width } = useColumn();
   const [own, setKind] = useState<FinanceKind | null>(null);
   const list = ids ? ids.split(",").filter(Boolean) : [id];
@@ -76,14 +75,14 @@ export default function Finance() {
 
   if (open === null)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={name} />
         <EmptyState icon="doc" title={t("er.gone")} />
-      </View>
+      </Canvas>
     );
   if (state.phase !== "ready" || nothing)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={name} subtitle={open?.doc.title} />
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", gap: 20, paddingHorizontal: 32, paddingBottom: 80 }}>
           <Scene name={kind} width={Math.min(260, width - 96)} />
@@ -106,7 +105,7 @@ export default function Finance() {
             </>
           )}
         </View>
-      </View>
+      </Canvas>
     );
 
   const bar = (
@@ -136,14 +135,14 @@ export default function Finance() {
   );
   if (kind === "statement" && checked)
     return (
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar title={name} subtitle={open?.doc.title} actions={actions} />
         <View style={{ flex: 1 }}>
           <StatementView checked={checked} bottom={24} width={width} />
         </View>
         <BottomBar>{bar}</BottomBar>
         {extras}
-      </View>
+      </Canvas>
     );
   return (
     <>

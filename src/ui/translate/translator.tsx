@@ -37,6 +37,7 @@ import { useColumn } from "../column.tsx";
 import { copyWords } from "../copy.ts";
 import { useDelivery } from "../deliver.tsx";
 import { toastError } from "../errors.ts";
+import { Surface } from "../ground.tsx";
 import { HoldPill } from "../hold-pill.tsx";
 import { Banner, BottomBar, Button, IconButton, MenuList, Segmented, Sheet, TextLink, Txt } from "../kit.tsx";
 import { NavBar } from "../nav-bar.tsx";
@@ -336,9 +337,9 @@ export function TranslatorView({ open: { doc, state }, first }: { open: OpenDocu
         ) : null}
         {view === "pairs" && sheet && done ? <Pairs pieces={sheet.pieces} texts={done.texts} note={!waiting} onSpeak={canSpeak ? speak : undefined} onCopy={(x) => void copy(x)} /> : null}
         {view === "text" && shown ? (
-          <View style={{ flex: 1, backgroundColor: c.surface }}>
+          <Surface style={{ flex: 1, backgroundColor: c.surface }}>
             <TextBody key={`${page.key}${to}`} ref={body} text={text} looks={looks} editing={false} onChoose={(start, end) => setPart(end > start ? { start, end } : null)} onType={() => undefined} label={t("tl.view.text")} footer={<AiNote />} />
-          </View>
+          </Surface>
         ) : null}
         {view === "page" && ready && !same && !piece ? <HoldPill title={t("tl.hold")} held={t("tl.original")} on={original} onHold={setOriginal} /> : null}
         {view === "page" && piece && done ? <PieceCard key={piece.id} text={done.texts[piece.id] ?? piece.text} source={piece.text} onSpeak={canSpeak ? () => speak(done.texts[piece.id] ?? piece.text) : undefined} onCopy={() => void copy(done.texts[piece.id] ?? piece.text)} onClose={() => setChosen(null)} /> : null}

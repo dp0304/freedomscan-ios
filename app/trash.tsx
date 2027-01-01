@@ -1,7 +1,7 @@
 /** Recycle bin: kept for 30 days, back with one tap, or gone for good. */
 import { TRASH_RETENTION_DAYS } from "@freedomscan/schema";
 import { useState } from "react";
-import { FlatList, View } from "react-native";
+import { FlatList } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { daysLeftInTrash, deleteFromTrash, restoreFromTrash } from "../src/lib/library/documents.ts";
 import type { ListedDocument } from "../src/lib/library/types.ts";
@@ -12,6 +12,7 @@ import { useColumn } from "../src/ui/column.tsx";
 import { ListCell } from "../src/ui/doc-list.tsx";
 import { DocLine } from "../src/ui/doc-row.tsx";
 import { toastError } from "../src/ui/errors.ts";
+import { Canvas } from "../src/ui/ground.tsx";
 import { Button, EmptyState, IconButton, Txt } from "../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../src/ui/nav-bar.tsx";
 import { pageInset, useTheme } from "../src/ui/theme.ts";
@@ -56,7 +57,7 @@ export default function Trash() {
   const size = list.reduce((n, d) => n + d.sizeBytes, 0);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar
         title={t("nav.trash")}
         line={under}
@@ -121,6 +122,6 @@ export default function Trash() {
           );
         }}
       />
-    </View>
+    </Canvas>
   );
 }

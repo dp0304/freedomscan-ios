@@ -5,7 +5,7 @@
 import { subjectName } from "@freedomscan/core";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { FlatList, Modal, useWindowDimensions, View } from "react-native";
+import { FlatList, Modal, useWindowDimensions } from "react-native";
 import { moveToTrash, restoreFromTrash } from "../../src/lib/library/documents.ts";
 import { byDay, comingUp, dueNow, subjectsOf, type Mistake } from "../../src/lib/study/mistakes.ts";
 import { isoDate } from "../../src/lib/time.ts";
@@ -17,8 +17,9 @@ import { useMistakes } from "../../src/state/mistakes.ts";
 import { Panel, Scene } from "../../src/ui/art.tsx";
 import { DocPicker } from "../../src/ui/doc-picker.tsx";
 import { toastError } from "../../src/ui/errors.ts";
+import { Canvas, View } from "../../src/ui/ground.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
-import { Button, Chip, ChipRow, IconButton, Sheet, Txt } from "../../src/ui/kit.tsx";
+import { BAR_LABEL, Button, Chip, ChipRow, IconButton, Sheet, Txt } from "../../src/ui/kit.tsx";
 import { goBack, NavBar } from "../../src/ui/nav-bar.tsx";
 import { openCamera } from "../../src/ui/navigate.ts";
 import { Press } from "../../src/ui/press.tsx";
@@ -28,7 +29,7 @@ import { MistakeCard } from "../../src/ui/study/mistake-card.tsx";
 import { MistakeSheet } from "../../src/ui/study/mistake-sheet.tsx";
 import { PracticePaper } from "../../src/ui/study/practice-paper.tsx";
 import { Review } from "../../src/ui/study/review.tsx";
-import { pageInset, radius, useTheme } from "../../src/ui/theme.ts";
+import { pageInset, radius, themeFor, useTheme } from "../../src/ui/theme.ts";
 import { toast } from "../../src/ui/toast.tsx";
 import { ToolScreen } from "../../src/ui/tool.tsx";
 import { useBack } from "../../src/ui/use-back.ts";
@@ -120,7 +121,7 @@ function Book({ all, first, onMode }: { all: Mistake[] | null; /** The question 
   );
   const picker = (
     <Modal visible={choosing} animationType="slide" onRequestClose={() => setChoosing(false)} statusBarTranslucent navigationBarTranslucent>
-      <View style={{ flex: 1, backgroundColor: c.bg }}>
+      <Canvas>
         <NavBar icon="close" title={t("aix.mis.add.paper")} onBack={() => setChoosing(false)} />
         <DocPicker
           exclude={list.map((m) => m.id)}
@@ -129,7 +130,7 @@ function Book({ all, first, onMode }: { all: Mistake[] | null; /** The question 
             router.push(`/doc/${d.id}/mistakes` as never);
           }}
         />
-      </View>
+      </Canvas>
     </Modal>
   );
 
@@ -215,7 +216,8 @@ const weekday = (day: string, locale: string) => new Date(`${day}T12:00:00`).toL
 /** What waits today and in the next days. */
 function Week({ all, today, due }: { all: readonly Mistake[]; today: string; due: number }) {
   const { t, i18n, locale } = useApp();
-  const { c } = useTheme();
+  const { c, scheme } = useTheme();
+  const own = themeFor(scheme, "surface").fx;
   const days = useMemo(() => comingUp(all, today, WEEK), [all, today]);
   const most = Math.max(1, ...days.map((d) => d.count));
   const mastered = all.filter((m) => m.schedule.status === "mastered").length;
@@ -237,8 +239,8 @@ function Week({ all, today, due }: { all: readonly Mistake[]; today: string; due
             <Txt v="label" color={i === 0 ? c.warning : c.textSecondary} tabular style={{ opacity: d.count ? 1 : 0 }}>
               {i18n.number(d.count)}
             </Txt>
-            <View style={{ width: 22, height: 6 + (d.count / most) * 34, borderRadius: 6, backgroundColor: d.count === 0 ? c.bgSecondary : i === 0 ? c.warning : c.primary }} />
-            <Txt v="label" color={i === 0 ? c.text : c.textTertiary} style={{ fontWeight: i === 0 ? "600" : "400" }}>
+            <View collapsable={false} style={{ width: 22, height: 6 + (d.count / most) * 34, borderRadius: 6, backgroundColor: d.count === 0 ? c.bgSecondary : undefined, backgroundImage: d.count === 0 ? undefined : i === 0 ? own.barNow : own.bar }} />
+            <Txt v="label" color={i === 0 ? c.text : c.textTertiary} lines={1} maxScale={BAR_LABEL} fit style={{ fontWeight: i === 0 ? "600" : "400" }}>
               {i === 0 ? t("aix.mis.today") : weekday(d.day, locale)}
             </Txt>
           </View>
@@ -260,7 +262,7 @@ function Remind() {
     else setGone(true);
   };
   return (
-    <Press accessibilityRole="button" accessibilityLabel={t("aix.mis.remind")} onPress={() => void on()} feedback="highlight" style={{ minHeight: 54, borderRadius: radius.card, backgroundColor: c.primarySubtle, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 }}>
+    <Press ground="surface" accessibilityRole="button" accessibilityLabel={t("aix.mis.remind")} onPress={() => void on()} feedback="highlight" style={{ minHeight: 54, borderRadius: radius.card, backgroundColor: c.primarySubtle, flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16 }}>
       <Icon name="alarm" size={20} color={c.primaryText} />
       <Txt v="subhead" weight="600" color={c.primaryText} style={{ flex: 1 }}>
         {t("aix.mis.remind")}

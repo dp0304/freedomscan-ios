@@ -107,14 +107,14 @@ export function DateField({ label, value, onChange }: { label: string; value: st
   return (
     <View style={{ gap: 6 }}>
       <Txt v="subhead">{label}</Txt>
-      <Press accessibilityRole="button" accessibilityLabel={`${label}, ${value ? i18n.date(value, "long") : t("pi.form.noDate")}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 50, borderRadius: radius.md, borderWidth: open ? 2 : 1, borderColor: open ? c.primary : c.borderControl, backgroundColor: c.surface, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10, overflow: "hidden" }}>
+      <Press ground="surface" accessibilityRole="button" accessibilityLabel={`${label}, ${value ? i18n.date(value, "long") : t("pi.form.noDate")}`} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={{ minHeight: 50, borderRadius: radius.md, borderWidth: open ? 2 : 1, borderColor: open ? c.primary : c.borderControl, backgroundColor: c.surface, paddingHorizontal: 14, flexDirection: "row", alignItems: "center", gap: 10, overflow: "hidden" }}>
         <Txt v="body" color={value ? c.text : c.textTertiary} style={{ flex: 1 }}>
           {value ? i18n.date(value, "long") : t("pi.form.noDate")}
         </Txt>
         <Icon name="calendar" size={20} color={c.textSecondary} />
       </Press>
       {open ? (
-        <View style={{ borderRadius: radius.md, backgroundColor: c.bg, padding: 8 }}>
+        <View style={{ borderRadius: radius.md, backgroundColor: c.bgSecondary, padding: 8 }}>
           <Calendar
             value={value}
             onChange={(d) => {

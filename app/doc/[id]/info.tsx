@@ -29,6 +29,7 @@ import { copyWords } from "../../../src/ui/copy.ts";
 import { ChoiceSheet, DateSheet, TagSheet, TextSheet, TypeSheet } from "../../../src/ui/edit-sheets.tsx";
 import { toastError } from "../../../src/ui/errors.ts";
 import { docTypeHue, docTypeIcon } from "../../../src/ui/glyphs.ts";
+import { Canvas } from "../../../src/ui/ground.tsx";
 import { Icon } from "../../../src/ui/icons.tsx";
 import { Banner, Button, IconButton, StatusPill, TextLink, Txt } from "../../../src/ui/kit.tsx";
 import { NavBar, useUnder } from "../../../src/ui/nav-bar.tsx";
@@ -69,7 +70,7 @@ export default function DocumentInfo() {
   const rev = open?.state.rev;
   const versions = useLibraryQuery(async () => (rev === undefined ? [] : docs.versions(id).catch(() => [])), [id, rev], [] as DocVersion[]);
 
-  if (!open || !library || !deps) return <View style={{ flex: 1, backgroundColor: c.bg }} />;
+  if (!open || !library || !deps) return <Canvas />;
   const { doc, state } = open;
   const labels = labelsOf(i18n, doc.type);
   const rows = fieldRows(doc.meta, labels, { reveal });
@@ -107,7 +108,7 @@ export default function DocumentInfo() {
     ]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: c.bg }}>
+    <Canvas>
       <NavBar title={t("di.title")} line={under} />
       <ScrollView onScroll={onScroll} scrollEventThrottle={32} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 4, paddingBottom: insets.bottom + 40, gap: 26 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 16, paddingVertical: 4 }}>
@@ -307,7 +308,7 @@ export default function DocumentInfo() {
       />
       <ReminderSheet doc={doc} at={typeof sheet === "object" && sheet && "reminder" in sheet ? sheet.reminder : null} onClose={close} />
       <ChoiceSheet visible={sheet === "field"} title={t("di.addField")} options={missing.map((f) => ({ value: f.key, label: i18n.field(f.key, doc.type) }))} onClose={close} onPick={(k) => setSheet({ field: k })} />
-    </View>
+    </Canvas>
   );
 }
 

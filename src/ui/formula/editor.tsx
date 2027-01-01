@@ -4,7 +4,7 @@
  * good version stays.
  */
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { insertSign, nextGap, SIGNS, tidyTex, type Typed } from "../../lib/formula/latex.ts";
 import type { PageState } from "../../native/docs.ts";
@@ -12,6 +12,7 @@ import { mathMl, type Formula } from "../../native/formulas.ts";
 import { useApp } from "../../state/app.tsx";
 import { ask } from "../ask.tsx";
 import { useColumn } from "../column.tsx";
+import { Surface, TextInput } from "../ground.tsx";
 import { useGrowing } from "../growing.ts";
 import { Icon } from "../icons.tsx";
 import { Button, Txt, useKeyboardHeight } from "../kit.tsx";
@@ -27,7 +28,7 @@ const EXAMPLE = "E=mc^2";
 
 export function FormulaEditor({ docId, page, formula, onDone, onClose }: { docId: string; page: PageState | undefined; formula: Pick<Formula, "box" | "tex">; onDone: (tex: string) => void; onClose: () => void }) {
   const { t } = useApp();
-  const { c, shadow } = useTheme();
+  const { c, fx, shadow } = useTheme();
   const { width, side } = useColumn();
   const insets = useSafeAreaInsets();
   const keyboard = useKeyboardHeight();
@@ -96,10 +97,10 @@ export function FormulaEditor({ docId, page, formula, onDone, onClose }: { docId
   const inner = width - 2 * pageInset - 2 * PAD;
 
   return (
-    <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg }]}>
+    <View style={[StyleSheet.absoluteFill, { backgroundColor: c.bg, backgroundImage: fx.canvas }]}>
       <NavBar title={t(formula.tex ? "fm.edit" : "fm.type")} icon="close" onBack={leave} actions={<Button size="sm" title={t("common.done")} disabled={!ready} onPress={() => (changed ? onDone(tidyTex(text)) : onClose())} style={{ marginRight: 6 }} />} />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: pageInset + side, paddingTop: 6, paddingBottom: 16 }} keyboardShouldPersistTaps="handled">
-        <View style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: PAD, gap: 12 }}>
+        <Surface style={{ borderRadius: radius.card, backgroundColor: c.surface, boxShadow: shadow.sm, padding: PAD, gap: 12 }}>
           {page && formula.box ? (
             <>
               <FormulaCrop docId={docId} page={page} box={formula.box} width={inner} maxHeight={keyboard > 0 ? 88 : 150} label={t("tl.original")} />
@@ -115,9 +116,9 @@ export function FormulaEditor({ docId, page, formula, onDone, onClose }: { docId
               <SetFormula tex={EXAMPLE} color={c.textDisabled} />
             </View>
           )}
-        </View>
+        </Surface>
       </ScrollView>
-      <View style={{ backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingBottom: keyboard > 0 ? keyboard : Math.max(insets.bottom, 8), paddingHorizontal: side }}>
+      <Surface style={{ backgroundColor: c.surface, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.border, paddingBottom: keyboard > 0 ? keyboard : Math.max(insets.bottom, 8), paddingHorizontal: side }}>
         <View style={{ paddingHorizontal: pageInset, paddingTop: 12 }}>
           <TextInput
             ref={input}
@@ -162,7 +163,7 @@ export function FormulaEditor({ docId, page, formula, onDone, onClose }: { docId
             </Key>
           ))}
         </ScrollView>
-      </View>
+      </Surface>
     </View>
   );
 }
@@ -170,7 +171,7 @@ export function FormulaEditor({ docId, page, formula, onDone, onClose }: { docId
 function Key({ children, label, onPress, strong }: { children: string; label: string; onPress: () => void; strong?: boolean }) {
   const { c } = useTheme();
   return (
-    <Press accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ minWidth: 46, height: 44, paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: strong ? c.primarySubtle : c.bgSecondary, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
+    <Press ground={strong ? "surface" : undefined} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={{ minWidth: 46, height: 44, paddingHorizontal: 10, borderRadius: radius.md, backgroundColor: strong ? c.primarySubtle : c.bgSecondary, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
       <Txt v={strong ? "footnote" : "body"} weight={strong ? "600" : "500"} color={strong ? c.primaryText : c.text}>
         {children}
       </Txt>

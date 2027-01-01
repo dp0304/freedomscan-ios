@@ -1,11 +1,12 @@
 /** Looking at a file before it is saved: a page of Word or PowerPoint, text, a web page. */
 import { useMemo } from "react";
-import { ActivityIndicator, Platform, ScrollView, Text, View } from "react-native";
+import { Platform, ScrollView, View } from "react-native";
 import WebView from "react-native-webview";
 import type { OfficePreview } from "../lib/office/types.ts";
 import { stays } from "../native/app-files.ts";
 import type { PageState } from "../native/docs.ts";
 import { usePageUri } from "../state/docs.ts";
+import { ActivityIndicator, Surface, Text } from "./ground.tsx";
 import { radius, useTheme } from "./theme.ts";
 import { ZoomPaper } from "./zoom.tsx";
 
@@ -21,9 +22,9 @@ export function PreviewPage({ docId, page, preview, original, active, onZoomed, 
       <ZoomPaper uri={made?.uri ?? own} placeholder={own} aspect={made ? made.width / made.height : page.width / page.height} width={width} height={height} pad={PAD} onZoomed={onZoomed} resetKey={`${active}${original}`} seed={page.key} />
       {preview || original ? null : (
         <View pointerEvents="none" style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: PAD.bottom - PAD.top, alignItems: "center", justifyContent: "center" }}>
-          <View style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, boxShadow: shadow.md }}>
+          <Surface style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: c.surface, boxShadow: shadow.md }}>
             <ActivityIndicator color={c.primary} />
-          </View>
+          </Surface>
         </View>
       )}
     </View>
@@ -39,14 +40,14 @@ export function TextPreview({ text, mono, width, height, more }: { text: string;
   // Text on Android gives a tab hardly any room: cells of a table would run into each other.
   const shown = useMemo(() => (cut ? text.slice(0, text.lastIndexOf("\n", SHOWN) + 1 || SHOWN) : text).replace(/\t/g, "    "), [text]);
   return (
-    <View style={{ width, height, borderRadius: radius.md, backgroundColor: c.paper, boxShadow: shadow.paper, overflow: "hidden" }}>
+    <Surface style={{ width, height, borderRadius: radius.md, backgroundColor: c.paper, boxShadow: shadow.paper, overflow: "hidden" }}>
       <ScrollView nestedScrollEnabled contentContainerStyle={{ padding: 18, paddingBottom: 56 }}>
         <Text selectable style={{ fontSize: mono ? 12.5 : 14.5, lineHeight: mono ? 20 : 24, color: "#1F2937", ...(mono ? { fontFamily: MONO } : {}) }}>
           {shown}
         </Text>
         {cut ? <Text style={{ marginTop: 12, fontSize: 12, textAlign: "center", color: "#6B7489" }}>{more}</Text> : null}
       </ScrollView>
-    </View>
+    </Surface>
   );
 }
 
@@ -54,10 +55,10 @@ export function TextPreview({ text, mono, width, height, more }: { text: string;
 export function WebPreview({ uri, width, height }: { uri: string; width: number; height: number }) {
   const { shadow, c } = useTheme();
   return (
-    <View style={{ width, height, borderRadius: radius.md, backgroundColor: c.paper, boxShadow: shadow.paper }}>
+    <Surface style={{ width, height, borderRadius: radius.md, backgroundColor: c.paper, boxShadow: shadow.paper }}>
       <View style={{ flex: 1, borderRadius: radius.md, overflow: "hidden" }}>
         <WebView {...stays} source={{ uri }} allowFileAccess javaScriptEnabled={false} domStorageEnabled={false} setSupportMultipleWindows={false} style={{ flex: 1, backgroundColor: "#FFFFFF" }} />
       </View>
-    </View>
+    </Surface>
   );
 }
