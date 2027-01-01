@@ -8,7 +8,6 @@ import type { HueName } from "@freedomscan/ui/tokens";
 import { UseCase, type StorageKind } from "@freedomscan/schema";
 import { useCameraPermissions } from "expo-camera";
 import { router } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ScrollView, useWindowDimensions } from "react-native";
 import Animated, { FadeIn, FadeInDown, FadeInLeft, FadeInRight, ReduceMotion } from "react-native-reanimated";
@@ -30,6 +29,7 @@ import { Press } from "../src/ui/press.tsx";
 import { MirrorRow } from "../src/ui/mirror-row.tsx";
 import { SettingRow, SettingsPanel } from "../src/ui/setting-row.tsx";
 import { PLACE } from "../src/ui/storage-place.ts";
+import { LightSigns } from "../src/ui/system-buttons.tsx";
 import { alpha, onBrand, pageInset, radius, useTheme } from "../src/ui/theme.ts";
 import { useBack } from "../src/ui/use-back.ts";
 
@@ -155,7 +155,7 @@ function Welcome() {
   return (
     <>
       {/* Over the picture of a dark desk, in both modes. */}
-      <StatusBar style="light" />
+      <LightSigns />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }} bounces={false} onLayout={(e) => setRoom(e.nativeEvent.layout.height)}>
         <ScanDemo width={width} height={art} top={insets.top} bottom={LAP} />
         <View style={{ flexGrow: 1, marginTop: -LAP, borderTopLeftRadius: 28, borderTopRightRadius: 28, backgroundColor: c.bg, boxShadow: shadow.lg, paddingHorizontal: pageInset + 4, paddingTop: 24, paddingBottom: 12 }}>

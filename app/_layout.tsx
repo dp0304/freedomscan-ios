@@ -32,7 +32,7 @@ import { LibraryNotice } from "../src/ui/library-notice.tsx";
 import { BrandTile } from "../src/ui/paper.tsx";
 import { camera, themeFor, useTheme } from "../src/ui/theme.ts";
 import { SheetHost } from "../src/ui/sheet-host.tsx";
-import { SystemButtons } from "../src/ui/system-buttons.tsx";
+import { statusSigns, SystemButtons } from "../src/ui/system-buttons.tsx";
 import { toast, ToastHost } from "../src/ui/toast.tsx";
 
 // Screenshots of the development app: no warning boxes over the screens (they are in the log).
@@ -117,7 +117,7 @@ function Root() {
   useEffect(() => (ready ? onNotificationOpened((url) => router.push(url as never)) : undefined), [ready]);
   return (
     <>
-      {/* A pale ground asks for dark signs; the screens that are always dark say so themselves (DarkGround). */}
+      {/* A pale ground asks for dark signs; the screens that are always dark say so themselves (LightSigns). */}
       <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <SystemButtons />
       <Stack
@@ -126,6 +126,7 @@ function Root() {
           headerShown: route.name.startsWith("dev/"),
           headerStyle: { backgroundColor: c.bg },
           headerTintColor: c.text,
+          ...statusSigns(scheme),
           contentStyle: { backgroundColor: DARK_SCREENS.has(route.name) ? camera.background : c.bg },
         })}
       >

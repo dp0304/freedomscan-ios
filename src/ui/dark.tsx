@@ -2,8 +2,6 @@
  * The always-dark capture screens (spec › Camera, review and crop): black canvas, white controls.
  * Wrap a screen in `DarkScreen`; kit components inside use the dark palette.
  */
-import { useIsFocused } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -12,7 +10,7 @@ import { Text } from "./ground.tsx";
 import { Icon, type IconName } from "./icons.tsx";
 import { BAR_LABEL, IconButton, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
-import { useDarkBottom } from "./system-buttons.tsx";
+import { LightSigns, useDarkBottom } from "./system-buttons.tsx";
 import { alpha, camera, DARK_THEME, isCjkText, onBrand, onCamera, radius, textStyle, ThemeContext, touchTarget } from "./theme.ts";
 
 /** Second line and inactive labels on the dark canvas. */
@@ -21,12 +19,10 @@ export const dimText = alpha(onCamera, 0.68);
 export const darkSurface = "rgba(255,255,255,0.11)";
 
 export function DarkScreen({ children }: { children?: ReactNode }) {
-  // A light screen on top of this one has dark icons in the status bar again.
-  const front = useIsFocused();
   useDarkBottom();
   return (
     <ThemeContext.Provider value={DARK_THEME}>
-      {front ? <StatusBar style="light" /> : null}
+      <LightSigns />
       <View style={{ flex: 1, backgroundColor: camera.background }}>{children}</View>
     </ThemeContext.Provider>
   );
