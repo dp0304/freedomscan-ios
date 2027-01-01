@@ -26,9 +26,9 @@ export const GOOGLE_CATALOG = {
   ],
   "gg.signIn": ["Sign in with Google", "使用 Google 登入", "使用 Google 登录"],
   "gg.keys": [
-    "The sign-in is kept in this phone’s secure storage. You can end it at any time under “Stop syncing”.",
-    "登入資訊加密存在這支手機，隨時可以用「停止同步」結束。",
-    "登录信息加密保存在这部手机，随时可以用“停止同步”结束。",
+    "The sign-in is kept in this phone’s secure storage. “Stop syncing” deletes it and signs out this phone only. Withdrawing the app’s Google access is a separate choice under “Storage and backup”.",
+    "登入資訊加密存在這支手機。「停止同步」會刪除它，只登出這支手機。要撤銷 Google 授權，連接後可以在「儲存與備份」另外選擇。",
+    "登录信息加密保存在这部手机。“停止同步”会删除它，只退出这部手机。要撤销 Google 授权，连接后可以在“存储与备份”另外选择。",
   ],
   "gg.notConfigured.title": ["Google sign-in isn’t set up in this build", "這個版本還沒設定 Google 登入", "这个版本还没有设置 Google 登录"],
   "gg.notConfigured": [
@@ -80,16 +80,25 @@ export const GOOGLE_CATALOG = {
   ],
   "gg.new.go": ["New folder", "改用新資料夾", "改用新文件夹"],
   "gg.stop.body": [
-    "Documents stay on this phone and in Google Drive. Nothing is deleted.\n\nThe app’s access to your Google account is withdrawn, on your other devices too: they have to sign in again. If you connect again later, the app begins in a new folder.",
-    "這支手機和 Google 雲端硬碟上的文件都會留著，不會刪除任何東西。\n\nApp 對你 Google 帳號的使用權會一併撤銷，你的其他裝置也要重新登入。以後再連接時，會改用新的資料夾。",
-    "这部手机和 Google 云端硬盘上的文档都会留着，不会删除任何东西。\n\n应用对你 Google 账号的使用权会一并撤销，你的其他设备也要重新登录。以后再连接时，会改用新的文件夹。",
+    "Only this phone is signed out. Documents stay here and in Google Drive, and your other devices go on syncing.\n\nIf you connect the same account again later, it goes on in the same folder.",
+    "只會登出這支手機。這裡和 Google 雲端硬碟上的文件都會留著，你的其他裝置照常同步。\n\n以後再連接同一個帳號，會接著用原本的資料夾。",
+    "只会退出这部手机。这里和 Google 云端硬盘上的文档都会留着，你的其他设备照常同步。\n\n以后再连接同一个账号，会接着用原来的文件夹。",
   ],
-  "gg.stop.left.title": ["Stopped on this phone", "這支手機已停止同步", "这部手机已停止同步"],
-  "gg.stop.left": [
-    "Google couldn’t be told, so the app is still listed in your Google account. You can remove it there.",
-    "沒能通知 Google，所以你的 Google 帳號裡還列著這個 App，可以到那裡移除。",
-    "没能通知 Google，所以你的 Google 账号里还列着这个应用，可以到那里移除。",
+  "gg.end": ["Withdraw Google access…", "撤銷 Google 授權…", "撤销 Google 授权…"],
+  "gg.end.title": ["Withdraw Google access?", "要撤銷 Google 授權嗎？", "要撤销 Google 授权吗？"],
+  "gg.end.body": [
+    "All your devices are signed out and have to sign in again.\n\nThe files stay in your Google Drive. But after you connect again, the app most likely can’t see these older files any more and begins in a new folder.\n\nTo sign out only this phone, use “Stop syncing”.",
+    "你的所有裝置都會登出，要重新登入。\n\n檔案仍會留在你的 Google 雲端硬碟。但重新連接後，App 很可能看不到這些舊檔案，會改用新的資料夾。\n\n只想登出這支手機，請用「停止同步」。",
+    "你的所有设备都会退出，要重新登录。\n\n文件仍会留在你的 Google 云端硬盘。但重新连接后，应用很可能看不到这些旧文件，会改用新的文件夹。\n\n只想退出这部手机，请用“停止同步”。",
   ],
-  "gg.stop.open": ["Open Google account", "開啟 Google 帳號", "打开 Google 账号"],
+  "gg.end.go": ["Withdraw", "撤銷授權", "撤销授权"],
+  "gg.end.done": ["Google access withdrawn", "已撤銷 Google 授權", "已撤销 Google 授权"],
+  "gg.end.failed.title": ["Access was not withdrawn", "沒有撤銷成功", "没有撤销成功"],
+  "gg.end.failed": [
+    "Google didn’t confirm it, so the app may still have access. Nothing was changed on this phone. Try again later, or remove the app in your Google account.",
+    "沒有收到 Google 的確認，App 可能還有使用權。這支手機上什麼都沒有變更。請稍後再試，或到你的 Google 帳號移除這個 App。",
+    "没有收到 Google 的确认，应用可能还有使用权。这部手机上什么都没有更改。请稍后再试，或到你的 Google 账号移除这个应用。",
+  ],
+  "gg.end.open": ["Open Google account", "開啟 Google 帳號", "打开 Google 账号"],
   "ob.st.own.2.google": ["With your Google account, a NAS, WebDAV or S3", "可用 Google 帳號、NAS、WebDAV 或 S3", "可用 Google 账号、NAS、WebDAV 或 S3"],
 } as const satisfies Record<string, Row>;

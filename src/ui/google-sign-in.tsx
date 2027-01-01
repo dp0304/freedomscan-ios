@@ -2,12 +2,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { folderIsThere, openFolder } from "../lib/google/drive.ts";
+import { folderIsThere, placeOf } from "../lib/google/drive.ts";
+import { leftPlace } from "../lib/google/left.ts";
 import { newId } from "../lib/ids.ts";
 import type { SyncSettings } from "../lib/settings.ts";
 import { accountLabel, syncRootPath } from "../lib/sync/targets.ts";
 import { finishGoogle, googleReady, onGoogleAnswer, openGoogle, takeGoogleAnswer, type GoogleLogin } from "../native/google.ts";
-import { saveCredentials, syncController } from "../native/sync.ts";
+import { forgetPlace, resumeGoogle, saveCredentials, syncController } from "../native/sync.ts";
 import { useApp } from "../state/app.tsx";
 import { Panel, Scene, useHue } from "./art.tsx";
 import { ask } from "./ask.tsx";
@@ -25,7 +26,7 @@ const FACTS: readonly { icon: IconName; text: string }[] = [
 ];
 
 export function GoogleSignIn({ now }: { /** The Google Drive that is connected already. */ now: SyncSettings | null }) {
-  const { t, update, library } = useApp();
+  const { t, settings, update, library } = useApp();
   const { c } = useTheme();
   const tone = useHue("sky");
   const insets = useSafeAreaInsets();
@@ -37,16 +38,24 @@ export function GoogleSignIn({ now }: { /** The Google Drive that is connected a
   const answered = useRef(false);
   const root = library?.rootName ?? "";
 
-  const connectNew = async (login: GoogleLogin, old: SyncSettings | null, sameAccount: boolean) => {
-    const folderId = await openFolder(login.session.fetch, root);
-    if (old) await syncController.disconnect(old, library, { withdraw: !sameAccount });
+  /** `old`: what is connected until now, another account or a folder that is gone (`gone`). */
+  const connectNew = async (login: GoogleLogin, old: SyncSettings | null, gone: boolean) => {
+    const left = gone ? undefined : settings.googleLeft.find((l) => l.accountId === login.accountId);
+    const { folderId, again } = await placeOf(login.session.fetch, left, root);
     const targetId = newId();
+    if (again) await resumeGoogle(library, again, targetId, login.session.fetch);
+    if (old) await syncController.disconnect(old, library, { again: !gone });
     await saveCredentials(targetId, { ...login.keys });
-    update((s) => ({
-      ...s,
-      onboarding: { ...s.onboarding, storage: "google_drive", storageChosenLater: false },
-      sync: { targetId, kind: "google_drive", rootPath: syncRootPath("google_drive", root), accountLabel: accountLabel("google_drive", { to: login.email, folder: root }), connectedAt: new Date().toISOString(), lastSyncAt: null, adopted: false, google: { accountId: login.accountId, folderId } },
-    }));
+    update((before) => {
+      const s = old ? leftPlace(before, { again: !gone }) : before;
+      return {
+        ...s,
+        onboarding: { ...s.onboarding, storage: "google_drive", storageChosenLater: false },
+        googleLeft: s.googleLeft.filter((l) => l.accountId !== login.accountId),
+        sync: { targetId, kind: "google_drive", rootPath: syncRootPath("google_drive", root), accountLabel: accountLabel("google_drive", { to: login.email, folder: root }), connectedAt: new Date().toISOString(), lastSyncAt: null, adopted: false, google: { accountId: login.accountId, folderId } },
+      };
+    });
+    if (left) void forgetPlace(library, left.targetId).catch(() => undefined);
     toast(t("m.sync.connected"), { tone: "success" });
     goBack();
   };

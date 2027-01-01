@@ -1,6 +1,7 @@
 /** Signing in on the phone, from the button to the key store: cancelled, answered late, without an ID, and ended again. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { base64url, GoogleError } from "../src/lib/google/oauth.ts";
+import { leftPlace } from "../src/lib/google/left.ts";
 import { allowNetwork } from "../src/lib/network.ts";
 import { defaultSettings, parseSettings } from "../src/lib/settings.ts";
 import { accountLabel, syncRootPath, wayBack } from "../src/lib/sync/targets.ts";
@@ -193,21 +194,30 @@ describe("stopping", () => {
     await a.saveCredentials("t1", { clientId: CLIENT, refreshToken: g.lastingToken() });
     return a;
   };
-  it("withdraws the access and forgets the token", async () => {
-    const a = await connected();
-    expect(await a.syncController.disconnect(target, null)).toBe(true);
-    expect([revoked(), [...phone.keys]]).toEqual([1, []]);
+  it("signs out this phone only: the token is deleted, and Google is not told", async () => {
+    for (const offline of [false, true]) {
+      const a = await connected();
+      g.offline = offline;
+      await a.syncController.disconnect(target, null);
+      expect([g.asked, [...phone.keys]]).toEqual([[], []]);
+    }
   });
-  it("without a network the token is forgotten all the same, and the user is told", async () => {
+  it("withdrawing is a step of its own, and true only when Google has confirmed it", async () => {
+    const a = await connected();
+    expect(await a.withdrawAccess(target)).toBe(true);
+    expect(revoked()).toBe(1);
+    // The token has ended: whether the app is still allowed on other devices nobody knows.
+    expect(await a.withdrawAccess(target)).toBe(false);
+  });
+  it("not withdrawn without a network or without the token: says so, and this phone stays signed in", async () => {
     const a = await connected();
     g.offline = true;
-    expect(await a.syncController.disconnect(target, null)).toBe(false);
-    expect([...phone.keys]).toEqual([]);
-  });
-  it("for a new folder in the same account the access stays: it is the new sign-in's as well", async () => {
-    const a = await connected();
-    expect(await a.syncController.disconnect(target, null, { withdraw: false })).toBe(true);
-    expect(revoked()).toBe(0);
+    expect(await a.withdrawAccess(target)).toBe(false);
+    expect([...phone.keys.keys()]).toEqual(["freedomscan.sync.t1"]);
+    g.offline = false;
+    phone.keys.clear();
+    expect(await a.withdrawAccess(target)).toBe(false);
+    expect(revoked()).toBe(1);
   });
 });
 
@@ -217,6 +227,18 @@ describe("what is written down", () => {
     const back = parseSettings({ ...defaultSettings(false), sync: { ...sync, refreshToken: "x", google: { ...sync.google, accessToken: "y" } } }, false);
     expect(back.sync).toEqual(sync);
     expect(parseSettings({ ...defaultSettings(false), sync: { ...sync, google: { accountId: "0815" } } }, false).sync).not.toHaveProperty("google");
+  });
+  it("after stopping, which folder it was: one for each account, and none that is gone", () => {
+    const on = { ...defaultSettings(false), sync: { ...sync, kind: "google_drive" as const } };
+    const left = { accountId: "0815", folderId: "f", targetId: "t1" };
+    const off = leftPlace(on);
+    expect([off.sync, off.onboarding.storage, off.googleLeft]).toEqual([null, "device", [left]]);
+    expect(parseSettings(JSON.parse(JSON.stringify(off)), false).googleLeft).toEqual([left]);
+    expect(leftPlace({ ...on, googleLeft: [{ ...left, targetId: "t0" }, { accountId: "2", folderId: "g", targetId: "t2" }] }).googleLeft.map((l) => l.targetId)).toEqual(["t2", "t1"]);
+    expect(leftPlace({ ...on, googleLeft: [left] }, { again: false }).googleLeft).toEqual([]);
+    expect(parseSettings({ ...off, googleLeft: [{ accountId: "1" }, 7, left] }, false).googleLeft).toEqual([left]);
+    // Another place that is left says nothing about Google.
+    expect(leftPlace({ ...off, sync: { ...on.sync, kind: "webdav", google: undefined } }).googleLeft).toEqual([left]);
   });
   it("its words", () => {
     expect(accountLabel("google_drive", { to: "anna@example.com", folder: "Freedomscan" })).toBe("anna@example.com · Freedomscan");

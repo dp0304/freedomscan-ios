@@ -5,15 +5,17 @@
  * Credentials live in the keychain / keystore (expo-secure-store), never in the settings file.
  */
 import type { DocumentMeta, Locale, RegionCode, SyncState } from "@freedomscan/schema";
-import { createProvider, defaultContentHash, isSyncError, SyncEngine, SyncError, type StorageProvider, type SyncProgress, type SyncReport } from "@freedomscan/sync";
+import { createProvider, defaultContentHash, isSyncError, SyncEngine, SyncError, type FetchLike, type StorageProvider, type SyncProgress, type SyncReport } from "@freedomscan/sync";
 import { File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { folderProvider } from "../lib/google/drive.ts";
+import type { GoogleLeft } from "../lib/google/left.ts";
 import { GoogleSession } from "../lib/google/session.ts";
 import { newId } from "../lib/ids.ts";
 import { signOut, type ServerFetch } from "../lib/server/client.ts";
 import type { SyncSettings } from "../lib/settings.ts";
 import { afterPass, libraryView, summarizeStates, syncPass, type PullDeps } from "../lib/sync/bridge.ts";
+import { comeBack } from "../lib/sync/come-back.ts";
 import { knownAgain } from "../lib/sync/known-again.ts";
 import { leavable, type Leavable } from "../lib/sync/leavable.ts";
 import { SqlSyncStore } from "../lib/sync/store.ts";
@@ -379,26 +381,41 @@ class SyncController {
     return copy ? { original: documentId, copy: copy.documentId } : null;
   }
 
-  /** Disconnect: forget records and cursor for this target; files stay on the device. */
   /**
-   * Also in basic mode, when nothing is configured here (the server isn't told then). False: Google could not be told
-   * that the app has no business in this account any more. `withdraw` false: the account is signed in to anew already,
-   * and withdrawing would end that, too.
+   * Disconnect: this device is signed out, files stay here and there. Also in basic mode, when nothing is configured here
+   * (the server isn't told then). Google isn't told at all: withdrawing access would sign out the other devices, too
+   * (`withdrawAccess`). `again`: a Google Drive can be taken up again where it was left.
    */
-  async disconnect(target: SyncSettings, lib: Library | null, { withdraw = true }: { withdraw?: boolean } = {}): Promise<boolean> {
+  async disconnect(target: SyncSettings, lib: Library | null, { again = true }: { again?: boolean } = {}): Promise<void> {
     this.going = target.targetId;
     this.leave();
     this.again = false;
     // What the pass still writes down would stay behind.
     await this.running?.catch(() => null);
-    if (lib?.sql) await new SqlSyncStore(lib.sql, lib.files, target.targetId, libraryView(lib.rawRepo, lib.files)).init().then((s) => s.clear());
-    const c = isServerKind(target.kind) || isGoogle(target.kind) ? await loadCredentials(target.targetId).catch(() => null) : null;
+    if (lib?.sql) {
+      const store = await storeOf(lib, target.targetId).init();
+      await (again && isGoogle(target.kind) ? store.rest() : store.clear());
+    }
+    const c = isServerKind(target.kind) ? await loadCredentials(target.targetId).catch(() => null) : null;
     if (c?.baseUrl && c.accessToken) void signOut(serverFetch, { baseUrl: c.baseUrl, accessToken: c.accessToken });
-    const told = !isGoogle(target.kind) || !withdraw || (await withdrawGoogle({ refreshToken: c?.refreshToken }));
     await deleteCredentials(target.targetId);
     this.configure(null);
-    return told;
   }
+}
+
+const storeOf = (lib: Library, targetId: string) => new SqlSyncStore(lib.sql as NonNullable<Library["sql"]>, lib.files, targetId, libraryView(lib.rawRepo, lib.files));
+
+/** Before a Google Drive that was left is connected again as `targetId`. */
+export async function resumeGoogle(lib: Library | null, left: GoogleLeft, targetId: string, fetch: FetchLike): Promise<void> {
+  if (lib?.sql) await comeBack(await storeOf(lib, left.targetId).init(), storeOf(lib, targetId), folderProvider(fetch, left.folderId), lib.rawRepo);
+}
+export async function forgetPlace(lib: Library | null, targetId: string): Promise<void> {
+  if (lib?.sql) await storeOf(lib, targetId).init().then((s) => s.clear());
+}
+
+/** Withdraws what the app may do in this Google account, on all devices. False: Google did not confirm it, and nothing was changed here. */
+export async function withdrawAccess(target: SyncSettings): Promise<boolean> {
+  return withdrawGoogle({ refreshToken: (await loadCredentials(target.targetId).catch(() => null))?.refreshToken });
 }
 
 export const syncController = new SyncController();

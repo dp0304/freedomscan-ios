@@ -1,15 +1,17 @@
 /** The library in a Google Drive, pass by pass. Nothing of it may be lost, whatever Google stops showing to the app. */
 import { LIBRARY_GONE, SyncEngine, type SyncReport } from "@freedomscan/sync";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { folderIsThere, folderProvider, openFolder } from "../src/lib/google/drive.ts";
+import { folderIsThere, folderProvider, openFolder, placeOf } from "../src/lib/google/drive.ts";
 import { GoogleSession } from "../src/lib/google/session.ts";
+import { moveDocument, moveToTrash, renameDocument } from "../src/lib/library/documents.ts";
 import { libraryView, syncPass } from "../src/lib/sync/bridge.ts";
+import { comeBack } from "../src/lib/sync/come-back.ts";
 import { SqlSyncStore } from "../src/lib/sync/store.ts";
 import { pdfOnly } from "../src/lib/sync/targets.ts";
 import { parsePdf } from "./helpers/docs.ts";
 import { phone as current } from "./helpers/expo-files.ts";
 import { CLIENT, FakeGoogle } from "./helpers/google.ts";
-import { scan } from "./helpers/histories.ts";
+import { folder, scan } from "./helpers/histories.ts";
 import { newPhone, shelves, type Phone } from "./helpers/phone.ts";
 
 vi.mock("expo-file-system", () => import("./helpers/expo-files.ts"));
@@ -38,16 +40,40 @@ class Device {
     await d.connect();
     return d;
   }
+  private at = (target: string) => new SqlSyncStore(this.p.sql, this.p.files, target, libraryView(this.p.rawRepo, this.p.files));
+  private left: { folderId: string; targetId: string } | null = null;
+  /** "Stop syncing". */
+  async stop(): Promise<void> {
+    current.disk = this.p.disk;
+    await this.store.rest();
+    this.left = { folderId: this.folderId, targetId: this.target };
+  }
+  noted = async () => (await this.store.all()).map((r) => r.documentId);
+  /** The app was ended between fetching a file and taking it over. */
+  async halfArrived(title: string, body: string): Promise<void> {
+    current.disk = this.p.disk;
+    const { id } = (await this.p.rawRepo.listDocuments()).find((d) => d.title === title)!;
+    await this.store.writeFile(id, new TextEncoder().encode(body));
+    await this.store.put({ ...(await this.store.get(id))!, contentHash: "newer", baseHash: "newer" });
+  }
+  /** Something the user does in the app with the document of this name. */
+  async change(title: string, how: (id: string, p: Phone) => Promise<unknown>): Promise<void> {
+    current.disk = this.p.disk;
+    await how((await this.p.rawRepo.listDocuments()).find((d) => d.title === title)!.id, this.p);
+    await this.p.quiet();
+  }
   /** As the sign-in screen does it: a new place, or (`again`) the same one with a new token. */
   async connect(again = false): Promise<void> {
     current.disk = this.p.disk;
     const session = new GoogleSession(this.g.fetch, { clientId: CLIENT, refreshToken: this.g.lastingToken() });
     if (!again) {
-      this.folderId = await openFolder(session.fetch, "Freedomscan");
-      this.target = `t${Math.random()}`;
-      this.adopted = false;
+      const target = `t${Math.random()}`;
+      const place = await placeOf(session.fetch, this.left ?? undefined, "Freedomscan");
+      if (place.again) await comeBack(this.at(place.again.targetId), this.at(target), folderProvider(session.fetch, place.folderId), this.p.rawRepo);
+      if (this.left) await this.at(this.left.targetId).clear();
+      [this.folderId, this.target, this.left, this.adopted] = [place.folderId, target, null, false];
     }
-    this.store = await new SqlSyncStore(this.p.sql, this.p.files, this.target, libraryView(this.p.rawRepo, this.p.files)).init();
+    this.store = await this.at(this.target).init();
     this.engine = new SyncEngine({ provider: folderProvider(session.fetch, this.folderId), local: this.store, root: "/", deviceName: this.name, readDocumentId: async (b) => metaIn(b)?.id ?? null, hash: sha, importFilter: pdfOnly });
   }
   async scan(title: string): Promise<void> {
@@ -202,6 +228,148 @@ describe("the library in Google Drive", () => {
     g.trash(a.folderId);
     expect((await a.pass()).errors).toEqual([LIBRARY_GONE]);
     expect([await a.titles(), await a.titles(true)]).toEqual([["One"], []]);
+  });
+
+  const rename = (to: string) => (id: string, p: Phone) => renameDocument(id, to, to, p.deps);
+  const trash = (id: string, p: Phone) => moveToTrash(id, p.deps);
+
+  it("stopped on one phone: the other goes on, and here nothing changes", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    await a.scan("One");
+    await a.pass();
+    const b = await Device.make("B", g);
+    await b.pass();
+    await a.stop();
+    await b.scan("Two");
+    g.endShortTokens();
+    expect((await b.pass()).state).toBe("synced");
+    expect([await a.titles(), await a.titles(true), g.pdfs(b.folderId).length]).toEqual([["One"], [], 2]);
+  });
+
+  it("connected again: the same folder under whatever name, and at rest not one file is written", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    for (const name of ["One", "Two", "Three"]) await a.scan(name);
+    await a.pass();
+    await a.change("One", rename("Uno"));
+    await a.change("Two", async (id, p) => moveDocument(id, await folder(p, "finance_receipts"), p.deps));
+    await a.pass();
+    await a.pass();
+    const [home, shelf] = [a.folderId, g.pdfs(a.folderId)];
+    await a.stop();
+    g.items.get(home)!.name = "Papers";
+    const before = g.asked.length;
+    await a.connect();
+    for (let i = 0; i < 2; i++) expect(await a.pass()).toMatchObject({ state: "synced", errors: [], conflicts: 0, uploaded: 0 });
+    expect([a.folderId, g.folders().length, g.pdfs(home)]).toEqual([home, 1, shelf]);
+    expect([await a.titles(), await a.titles(true)]).toEqual([["Three", "Two", "Uno"], []]);
+    expect(g.asked.slice(before).filter((x) => x.method !== "GET" && !x.form)).toEqual([]);
+  });
+
+  it("changed on one side while it was stopped: that comes along, without a second copy", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    for (const name of ["Here", "There", "Moved"]) await a.scan(name);
+    await a.pass();
+    const b = await Device.make("B", g);
+    await b.pass();
+    await a.stop();
+    await a.change("Here", rename("Here 2"));
+    await a.change("Moved", async (id, p) => moveDocument(id, await folder(p, "finance_receipts"), p.deps));
+    await a.scan("New here");
+    await b.change("There", rename("There 2"));
+    await b.scan("New there");
+    await b.pass();
+    await a.connect();
+    for (let i = 0; i < 2; i++) expect(await a.pass()).toMatchObject({ errors: [], conflicts: 0 });
+    await b.pass();
+    const all = ["Here 2", "Moved", "New here", "New there", "There 2"];
+    expect([await a.titles(), await b.titles(), g.pdfs(a.folderId).length]).toEqual([all, all, 5]);
+    expect([await a.titles(true), await b.titles(true)]).toEqual([[], []]);
+  });
+
+  it("changed on both sides while it was stopped: both are kept", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    await a.scan("One");
+    await a.pass();
+    const b = await Device.make("B", g);
+    await b.pass();
+    await a.stop();
+    await a.change("One", rename("Mine"));
+    await b.change("One", rename("Yours"));
+    await b.pass();
+    await a.connect();
+    await a.pass();
+    expect([(await a.titles()).length, await a.titles(true)]).toEqual([2, []]);
+  });
+
+  it("missing on one side while it was stopped is no order to delete the other: it comes back", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    for (const name of ["Binned here", "Gone here", "Binned in Drive", "Binned by B", "Stays"]) await a.scan(name);
+    await a.pass();
+    const b = await Device.make("B", g);
+    await b.pass();
+    await a.stop();
+    await a.change("Binned here", trash);
+    await a.change("Gone here", async (id, p) => (await trash(id, p), p.repo.deleteDocument(id)));
+    g.trash([...g.items.values()].find((i) => i.name === "Binned in Drive.pdf")!.id);
+    await b.change("Binned by B", trash);
+    await b.pass();
+    await a.connect();
+    for (let i = 0; i < 3; i++) expect(await a.pass()).toMatchObject({ errors: [], conflicts: 0 });
+    const all = ["Binned by B", "Binned here", "Binned in Drive", "Gone here", "Stays"];
+    expect([await a.titles(), await a.titles(true)]).toEqual([all, []]);
+    expect(g.pdfs(a.folderId).map((n) => n.replace(/^.*\/|\.pdf$/g, "")).sort()).toEqual(all);
+    // From now on a deletion is one again.
+    await a.change("Stays", trash);
+    await a.pass();
+    expect(g.pdfs(a.folderId)).toHaveLength(4);
+  });
+
+  it("connected again after the access was withdrawn, or the folder deleted: a new folder, with everything that is here", async () => {
+    for (const gone of [(g: FakeGoogle) => g.withdraw(), (g: FakeGoogle, id: string) => g.trash(id)]) {
+      const g = new FakeGoogle();
+      const a = await Device.make("A", g);
+      await a.scan("One");
+      await a.pass();
+      const old = a.folderId;
+      await a.stop();
+      gone(g, old);
+      await a.connect();
+      expect(a.folderId).not.toBe(old);
+      expect(await a.pass()).toMatchObject({ state: "synced", errors: [] });
+      expect([await a.titles(), await a.titles(true), g.pdfs(a.folderId)]).toEqual([["One"], [], ["Inbox/One.pdf"]]);
+    }
+  });
+
+  it("stopped while a file had come in and was not taken over yet: it is fetched again, and nothing older is sent over it", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    await a.scan("One");
+    await a.pass();
+    await a.halfArrived("One", "a newer one");
+    await a.stop();
+    expect(await a.noted()).toEqual([]);
+  });
+
+  it("no network while connecting again: nothing is forgotten, and the next try goes on there", async () => {
+    const g = new FakeGoogle();
+    const a = await Device.make("A", g);
+    await a.scan("One");
+    await a.pass();
+    await a.change("One", rename("Uno"));
+    await a.pass();
+    const home = a.folderId;
+    await a.stop();
+    g.offline = true;
+    await expect(a.connect()).rejects.toThrow();
+    g.offline = false;
+    await a.connect();
+    expect(await a.pass()).toMatchObject({ state: "synced", conflicts: 0 });
+    expect([a.folderId, await a.titles()]).toEqual([home, ["Uno"]]);
   });
 
   it("tells a folder that is gone from a question that got no answer", async () => {

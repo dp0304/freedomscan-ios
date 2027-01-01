@@ -152,7 +152,7 @@ export async function finishGoogle(address: string): Promise<GoogleLogin> {
   return { ...(await whoIsIt(session.fetch)), keys, session };
 }
 
-/** Withdraws the access; false when Google could not be told. Nobody waits for long. */
+/** Withdraws the access; false when Google did not confirm it. Nobody waits for long. */
 export const withdrawGoogle = (keys: Partial<GoogleKeys>): Promise<boolean> =>
   keys.refreshToken
     ? Promise.race([revoke(plainFetch, keys.refreshToken).catch(() => false), new Promise<boolean>((done) => setTimeout(() => done(false), 8000))])

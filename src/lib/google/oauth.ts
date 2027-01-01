@@ -192,8 +192,8 @@ export async function refreshTokens(fetch: FetchLike, clientId: string, refreshT
   throw new SyncError(r.status === 429 ? "rate_limited" : "server", `google_drive: HTTP ${r.status} ${error}`.trim(), { status: r.status, providerCode: error });
 }
 
-/** Withdraws what was allowed, for the whole project: on the user's other devices as well. True when Google has done it, or had before. */
+/** Withdraws what was allowed, for the whole project: on the user's other devices as well. True only when Google says so: a token that
+ *  has merely ended is refused here, too, and the app may still be allowed then. */
 export async function revoke(fetch: FetchLike, token: string): Promise<boolean> {
-  const r = await ask(fetch, REVOKE, { token });
-  return r.ok || r.json.error === "invalid_token";
+  return (await ask(fetch, REVOKE, { token })).ok;
 }

@@ -172,6 +172,15 @@ export class SqlSyncStore implements LocalStore {
     await this.db.runAsync("INSERT OR REPLACE INTO sync_unread (target, json) VALUES (?, ?)", [this.target, json]);
   }
 
+  /**
+   * Left, perhaps to come back (`come-back.ts`): only what had been the same on both sides stays. A file that came in and
+   * was not taken over is no part of that; its document would look as if it had been changed here.
+   */
+  async rest(): Promise<void> {
+    for (const id of await this.arrivals()) await this.delete(id);
+    for (const table of ["sync_cursors", "sync_unread"]) await this.db.runAsync(`DELETE FROM ${table} WHERE target = ?`, [this.target]);
+  }
+
   /** Forget everything synced with this target (the user disconnected it). The documents stay. */
   async clear(): Promise<void> {
     await this.files.remove(ARRIVALS);

@@ -153,6 +153,11 @@ export class FakeGoogle {
       const part = (p: string) => Buffer.from(p.slice(p.indexOf("\r\n\r\n") + 4, p.lastIndexOf("\r\n")), "latin1");
       return made(JSON.parse(part(first!).toString("utf8")), new Uint8Array(part(second!)));
     }
+    const copied = /^\/drive\/v3\/files\/([^/]+)\/copy$/.exec(path)?.[1];
+    if (copied) {
+      const from = this.items.get(decodeURIComponent(copied));
+      return this.shown(from) ? made({ mimeType: from.mimeType, ...JSON.parse(utf8(body)) }, from.body) : no(404, "notFound");
+    }
     const m = /^\/(upload\/)?drive\/v3\/files\/([^/]+)$/.exec(path);
     const i = m ? this.items.get(decodeURIComponent(m[2]!)) : undefined;
     if (!this.shown(i)) return no(404, "notFound");

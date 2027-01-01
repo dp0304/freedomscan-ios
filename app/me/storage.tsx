@@ -8,13 +8,14 @@ import { syncCause } from "../../src/lib/causes.ts";
 import { KEEP_VERSIONS } from "../../src/lib/library/page-store.ts";
 import type { TypeCount } from "../../src/lib/library/types.ts";
 import { backupOptions } from "../../src/lib/region.ts";
+import { leftPlace } from "../../src/lib/google/left.ts";
 import { isGoogle, wayBack } from "../../src/lib/sync/targets.ts";
 import { USAGE_HUE, usageByGroup } from "../../src/lib/usage.ts";
 import { exportLibrary } from "../../src/native/deliver.ts";
 import { canMirror } from "../../src/native/mirror.ts";
 import { GOOGLE_ACCESS_URL } from "../../src/native/google.ts";
 import { platform } from "../../src/native/platform.ts";
-import { syncController } from "../../src/native/sync.ts";
+import { syncController, withdrawAccess } from "../../src/native/sync.ts";
 import { useApp, useSyncStatus } from "../../src/state/app.tsx";
 import { useLibraryQuery } from "../../src/state/hooks.ts";
 import { Panel } from "../../src/ui/art.tsx";
@@ -29,6 +30,7 @@ import { SettingRow, SettingsPanel, SettingToggle } from "../../src/ui/setting-r
 import { PLACE } from "../../src/ui/storage-place.ts";
 import { SyncBadge } from "../../src/ui/sync-badge.tsx";
 import { useTheme } from "../../src/ui/theme.ts";
+import { toast } from "../../src/ui/toast.tsx";
 
 export default function StorageScreen() {
   const { t, i18n, settings, update, profile, library } = useApp();
@@ -42,8 +44,8 @@ export default function StorageScreen() {
   const [exporting, setExporting] = useState<number | null>(null);
   const sync = useSyncStatus();
   const [bar, setBar] = useState(0);
-  /** Google is being told. */
-  const [leaving, setLeaving] = useState(false);
+  /** What is being ended: the sync on this phone, or what the app may do in the Google account. */
+  const [ending, setEnding] = useState<"sync" | "access" | null>(null);
   const target = settings.sync;
   const basic = useBasicMode();
   const syncedAt = sync.lastSyncAt ?? target?.lastSyncAt ?? null;
@@ -54,15 +56,28 @@ export default function StorageScreen() {
   const conflict = Object.entries(sync.states).find(([, st]) => st === "conflict")?.[0];
 
   const leave = async (from: NonNullable<typeof target>) => {
-    setLeaving(true);
-    const told = await syncController.disconnect(from, library).finally(() => setLeaving(false));
-    update((s) => ({ ...s, sync: null, onboarding: { ...s.onboarding, storage: "device" } }));
-    if (!told) {
-      ask(t("gg.stop.left.title"), t("gg.stop.left"), [
+    setEnding("sync");
+    await syncController.disconnect(from, library).finally(() => setEnding(null));
+    update(leftPlace);
+  };
+  const withdraw = async (from: NonNullable<typeof target>) => {
+    setEnding("access");
+    const done = await withdrawAccess(from).finally(() => setEnding(null));
+    if (!done) {
+      return ask(t("gg.end.failed.title"), t("gg.end.failed"), [
         { text: t("common.close"), style: "cancel" },
-        { text: t("gg.stop.open"), onPress: () => void Linking.openURL(GOOGLE_ACCESS_URL).catch(() => undefined) },
+        { text: t("gg.end.open"), onPress: () => void Linking.openURL(GOOGLE_ACCESS_URL).catch(() => undefined) },
       ]);
     }
+    await leave(from);
+    toast(t("gg.end.done"), { tone: "success" });
+  };
+  const askWithdraw = () => {
+    if (!target) return;
+    ask(t("gg.end.title"), t("gg.end.body"), [
+      { text: t("common.cancel"), style: "cancel" },
+      { text: t("gg.end.go"), style: "destructive", onPress: () => void withdraw(target) },
+    ]);
   };
   const disconnect = () => {
     if (!target) return;
@@ -165,8 +180,9 @@ export default function StorageScreen() {
           {basic ? <BasicModeNote /> : null}
           <View style={{ flexDirection: "row", gap: 10 }}>
             {basic ? null : <Button title={t("m.sync.now")} kind="tonal" icon="sync" style={{ flex: 1 }} loading={sync.running} onPress={() => void syncController.syncNow()} />}
-            <Button title={t("m.sync.disconnect")} kind="dangerGhost" style={{ flex: 1 }} loading={leaving} onPress={disconnect} />
+            <Button title={t("m.sync.disconnect")} kind="dangerGhost" style={{ flex: 1 }} loading={ending === "sync"} disabled={ending !== null} onPress={disconnect} />
           </View>
+          {isGoogle(target.kind) && !basic ? <Button title={t("gg.end")} kind="ghost" size="sm" style={{ alignSelf: "center" }} loading={ending === "access"} disabled={ending !== null} onPress={askWithdraw} /> : null}
         </View>
       ) : basic ? (
         <View style={{ gap: 12 }}>

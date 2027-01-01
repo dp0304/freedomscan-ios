@@ -51,6 +51,12 @@ export async function folderIsThere(fetch: FetchLike, id: string): Promise<boole
   }
 }
 
+/** Where an account goes on: in the folder it was left in, whatever that is called now, or else in the one of this name. */
+export async function placeOf<L extends { folderId: string }>(fetch: FetchLike, left: L | undefined, name: string): Promise<{ folderId: string; again: L | null }> {
+  if (left && (await folderIsThere(fetch, left.folderId))) return { folderId: left.folderId, again: left };
+  return { folderId: await openFolder(fetch, name), again: null };
+}
+
 /** The folder as a place of its own: what the library calls "/" is this folder. */
 export function folderProvider(fetch: FetchLike, folderId: string): StorageProvider {
   // (The session puts the real token in.)

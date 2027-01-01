@@ -136,11 +136,11 @@ describe("tokens", () => {
     expect(isSyncError(e, "auth_expired")).toBe(true);
     expect((e as Error).message).not.toContain(key);
   });
-  it("withdrawing: by its token; one that has ended is as good", async () => {
+  it("withdrawing: by its token; one that has merely ended proves nothing", async () => {
     const g = new FakeGoogle();
     const key = g.lastingToken();
     expect(await revoke(g.fetch, key)).toBe(true);
-    expect(await revoke(g.fetch, key)).toBe(true);
+    expect(await revoke(g.fetch, key)).toBe(false);
     expect(g.asked[0]).toMatchObject({ method: "POST", url: "https://oauth2.googleapis.com/revoke", form: { token: key } });
   });
 });

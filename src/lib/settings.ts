@@ -3,6 +3,7 @@
  * tolerant: unknown or broken values fall back to defaults so an old file never blocks start-up.
  */
 import { LOCALES, StorageKind, UseCase, type Locale } from "@freedomscan/schema";
+import type { GoogleLeft } from "./google/left.ts";
 import { initialOnboarding, type OnboardingState, type OnboardingStep } from "./onboarding.ts";
 
 export type ThemePref = "system" | "light" | "dark";
@@ -55,6 +56,8 @@ export interface AppSettings {
   libraryRootName: string | null;
   /** Cloud sync target (null = this device only, the default). Credentials live in the keychain. */
   sync: SyncSettings | null;
+  /** Google Drives that were left with "Stop syncing": the same account goes on in the same folder. */
+  googleLeft: GoogleLeft[];
   camera: CameraPrefs;
   saveFolder: SaveFolder | null;
   mirror: MirrorSettings | null;
@@ -100,6 +103,7 @@ export function defaultSettings(requiresConsent: boolean): AppSettings {
     firstDocumentSavedAt: null,
     libraryRootName: null,
     sync: null,
+    googleLeft: [],
     camera: { ...DEFAULT_CAMERA_PREFS },
     saveFolder: null,
     mirror: null,
@@ -172,6 +176,7 @@ export function parseSettings(raw: unknown, requiresConsent: boolean): AppSettin
     firstDocumentSavedAt: str(raw.firstDocumentSavedAt),
     libraryRootName: str(raw.libraryRootName),
     sync: parseSync(raw.sync),
+    googleLeft: Array.isArray(raw.googleLeft) ? raw.googleLeft.flatMap(parseLeft) : [],
     camera: parseCamera(raw.camera),
     saveFolder: parseFolder(raw.saveFolder),
     mirror: isObj(raw.mirror) && parseFolder(raw.mirror) ? { ...parseFolder(raw.mirror)!, sensitive: bool(raw.mirror.sensitive, false) } : null,
@@ -220,6 +225,12 @@ function parseSync(raw: unknown): SyncSettings | null {
     adopted: bool(raw.adopted, false),
     ...(google?.accountId && google.folderId ? { google: { accountId: google.accountId, folderId: google.folderId } } : {}),
   };
+}
+
+function parseLeft(raw: unknown): GoogleLeft[] {
+  if (!isObj(raw)) return [];
+  const [accountId, folderId, targetId] = [str(raw.accountId), str(raw.folderId), str(raw.targetId)];
+  return accountId && folderId && targetId ? [{ accountId, folderId, targetId }] : [];
 }
 
 /** App lock (§9): lock again when the app was in the background longer than the timeout. */
