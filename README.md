@@ -2,7 +2,8 @@
 
 A document scanner in which every feature is free and nearly everything runs on the phone: it finds and
 flattens the page, cleans it, reads its text, turns it into PDF, Word, Excel or PowerPoint, and keeps plain
-files where you choose. No account, no ads, no analytics. License: AGPL-3.0-only.
+files where you choose. It works without signing in to anything; signing in with Google is optional and backs up to
+your own Google Drive. No ads, no analytics. License: AGPL-3.0-only.
 
 Built with Expo SDK 58, React Native 0.88, TypeScript and expo-router. The shared libraries come from
 [dp0304/freedomscan](https://github.com/dp0304/freedomscan), included here as the git submodule
@@ -82,6 +83,37 @@ builds what has been pushed, with the commit of `freedomscan` that is pinned her
 pin. (In a private copy of the two, the secret `CHECKOUT_TOKEN` has to hold a token that can read both.) Nobody has run
 it yet.
 
+### Google sign-in
+
+Signing in with Google is the only account the app itself offers, it is optional, and it does one thing: back up to the
+user's own Google Drive. It needs a **client ID**, and there is none in this repository. Whoever builds the app makes one
+in a Google Cloud project of their own (free, no billing account). Without it the app works as always and says on the
+Google page that this build isn't set up.
+
+In the [Google Cloud console](https://console.cloud.google.com/):
+
+1. Create a project. Use **one project for Android and iOS**: with the permission the app asks for, Google shows it only files
+   that were made by an app of the same project.
+2. *APIs & Services > Library*: enable the **Google Drive API**.
+3. *Google Auth Platform > Branding*: name of the app, support address, home page, link to a privacy policy.
+4. *Audience*: **External**. While it is in *Testing*, only the (up to 100) test users listed there can sign in, and every
+   sign-in **ends after 7 days**. *Publish app* ends both.
+5. *Data access*: add `https://www.googleapis.com/auth/drive.file` and nothing else. Google counts it as non-sensitive: no
+   security assessment, only the check of name and logo.
+6. *Clients > Create client > iOS*: the bundle ID, `app.freedomscan` (a fork enters its own).
+7. Copy `.env.example` to `.env.local`, enter the ID as `EXPO_PUBLIC_GOOGLE_CLIENT_ID_IOS` and build again.
+
+Google sends the sign-in window back to the client ID written backwards, `com.googleusercontent.apps.<ID>:/oauth2redirect`.
+The app works that address out of the ID; there is nothing to enter in the console or in `app.json`.
+
+No client secret is made or needed: the app uses the system's browser with PKCE (`src/lib/google/`, `src/native/google.ts`).
+The refresh token lies in the keychain and nowhere else. The library's folder is held by its id, and checked with every pass:
+after access was withdrawn and given again, Google doesn't show the app its older files any more, and a second folder of
+the same name must not be taken for the first (`src/lib/google/drive.ts`). "Stop syncing" withdraws the access, which signs
+out the same user's other devices, too.
+
+**Nobody has tried this against the real Google yet.** The tests use a pretended one (`test/helpers/google.ts`).
+
 ## How it is built
 
 React Native draws the screens, keeps the library and gives orders. Heavy work is done elsewhere:
@@ -117,7 +149,8 @@ rebuilt from the files. The library shows in the Files app (`UIFileSharingEnable
 
 ### Sync
 
-WebDAV (NAS, Nextcloud, 堅果雲), S3-compatible storage and self-hosted servers. The device stays the default;
+Google Drive, by signing in with Google; and storage or a server people have themselves: WebDAV (NAS, Nextcloud, 堅果雲),
+S3-compatible storage and self-hosted servers. The device stays the default;
 nothing is sent before a place was connected. `src/lib/sync/bridge.ts` queues every change of a document, hands
 it to `SyncEngine` of `@freedomscan/sync` and brings in what changed elsewhere, file by file while a pass runs.
 When both sides changed, both are kept. Credentials live in the keychain.
@@ -137,7 +170,8 @@ either, the offline part of a tool still works. Sensitive documents are never se
   and how iCloud Drive, sticks and the share sheet answer. The READMEs of the modules list what to look at.
 - iCloud Drive as a storage place for sync (a folder there can be chosen for a second copy of every PDF), widgets, the
   Lock Screen control, sync while the app is closed.
-- Google Drive, OneDrive, Dropbox, Baidu and Aliyun need client IDs of their own; they are hidden until then.
+- Google Drive needs a client ID (see [Google sign-in](#google-sign-in)) and has never been tried against the real Google.
+- OneDrive, Dropbox, Baidu and Aliyun need a sign-in of their own; they are hidden until then.
 - Sync has run against a small WebDAV server and simulated ones, not against every product.
 - The AI tools have run against a pretend service only.
 
