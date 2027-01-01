@@ -5,6 +5,7 @@ import type { IconName } from "./icons.tsx";
 
 export const PLACE: Partial<Record<StorageKind, { icon: IconName; hue: HueName }>> = {
   device: { icon: "device", hue: "cobalt" },
+  google_drive: { icon: "cloud", hue: "sky" },
   webdav: { icon: "storage", hue: "cobalt" },
   jianguoyun: { icon: "cloud", hue: "amber" },
   s3: { icon: "layers", hue: "coral" },

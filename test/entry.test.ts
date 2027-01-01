@@ -5,6 +5,8 @@ const went: string[] = [];
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
 vi.mock("expo-router", () => ({ router: Object.fromEntries(["push", "replace", "dismissTo"].map((how) => [how, (to: string) => went.push(`${how} ${to}`)])) }));
 vi.mock("../src/native/incoming.ts", () => ({ tellIncoming: () => went.push("files") }));
+const google = vi.hoisted(() => ({ heard: [] as string[] }));
+vi.mock("../src/native/google.ts", () => ({ googleAnswered: (a: string) => void google.heard.push(a) }));
 const { enter, now } = await import("../src/native/entry.ts");
 const { redirectSystemPath } = await import("../app/+native-intent.ts");
 
@@ -49,6 +51,15 @@ describe("addresses from outside", () => {
       expect(go("freedomscan://search?q=photo%3Dhttp")).toBe("/search?q=photo%3Dhttp");
     }
     expect([first("freedomscan://expo-sharing"), later("freedomscan://expo-sharing")]).toEqual(["/", "files"]);
+  });
+
+  it("gives Google's answer to the screen that asked, and never writes it into an address", () => {
+    const back = "app.freedomscan.dev:/oauth2redirect?state=s&code=4%2F0Abc";
+    expect(redirectSystemPath({ path: back, initial: false })).toBeNull();
+    // Android had ended the app behind the browser: it starts as always, and opens the screen once the library is there.
+    expect(redirectSystemPath({ path: back, initial: true })).toBe("/");
+    expect(went).toEqual([]);
+    expect(google.heard).toEqual([back, back]);
   });
 
   it("leads nobody around the first steps", () => {

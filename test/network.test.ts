@@ -15,8 +15,11 @@ vi.mock("expo-file-system", async () => {
 });
 vi.mock("expo", () => ({ requireOptionalNativeModule: () => null }));
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => JSON.stringify({ baseUrl: "https://home.example.org", accessToken: "t" }), setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
+vi.mock("expo-crypto", () => ({ CryptoDigestAlgorithm: {}, digest: async () => new ArrayBuffer(32), getRandomBytes: (n: number) => new Uint8Array(n) }));
+vi.mock("expo-web-browser", () => ({ openBrowserAsync: out.go }));
 vi.mock("react-native", () => ({ AppState: { addEventListener: () => ({ remove: () => undefined }) }, Platform: { OS: "android" } }));
-vi.mock("../src/native/platform.ts", () => ({ deviceName: "test" }));
+vi.mock("../src/native/platform.ts", () => ({ deviceName: "test", platform: "android" }));
+vi.stubEnv("EXPO_PUBLIC_GOOGLE_CLIENT_ID_ANDROID", "1-a.apps.googleusercontent.com");
 vi.mock("../src/native/digest.ts", () => ({ fileHash: async () => "" }));
 vi.mock("../src/native/engine/client.ts", () => ({ engine: { call: async () => ({ pages: [] }) } }));
 vi.mock("../src/native/engine/index.ts", () => ({ engine: { call: async () => ({ pages: [] }) } }));
@@ -27,6 +30,7 @@ const { netFetch } = await import("../src/native/net.ts");
 const { filePack, offlineModels } = await import("../src/native/models.ts");
 const { requests } = await import("../src/native/requests.ts");
 const { keepInTouch } = await import("../src/native/server-desk.ts");
+const { openGoogle, withdrawGoogle } = await import("../src/native/google.ts");
 const { buildProvider, serverFetch } = await import("../src/native/sync.ts");
 const { requestTimeStamp } = await import("../src/native/tsa.ts");
 const { findServer, serverCall } = await import("../src/lib/server/client.ts");
@@ -43,6 +47,9 @@ const WAYS: Record<string, () => Promise<unknown>> = {
   "finding a server": () => findServer(serverFetch, "home.example.org"),
   "a backup by WebDAV": () => buildProvider({ kind: "webdav", rootPath: "/Freedomscan" }, { url: "https://dav.example.org", username: "u", password: "p" }).list("/"),
   "a backup by S3": () => buildProvider({ kind: "s3", rootPath: "/Freedomscan" }, { endpoint: "https://s3.example.org", bucket: "b", accessKeyId: "k", secretAccessKey: "s" }).list("/"),
+  "a backup in Google Drive": () => buildProvider({ targetId: "g", kind: "google_drive", rootPath: "/", google: { accountId: "1", folderId: "f" } }, { clientId: "c", refreshToken: "r" }).changes!(null),
+  "Google's sign-in page": () => openGoogle(),
+  "withdrawing Google's access": () => withdrawGoogle({ refreshToken: "r" }).then((told) => (told ? undefined : Promise.reject(new Error("not told")))),
   "a server's files": () => buildProvider(home, { baseUrl: "https://home.example.org", accessToken: "t" }).list("/"),
   "a time stamp": () => requestTimeStamp("https://tsa.example.org", "00".repeat(32)),
   "a model": () => offlineModels.fetch("m"),
@@ -105,6 +112,8 @@ describe("one door", () => {
     const KNOWN: Record<string, string> = {
       "src/native/net.ts": "the door",
       "src/lib/server/client.ts": "gets its fetch from whoever calls",
+      "src/lib/google/oauth.ts": "gets its fetch from whoever calls",
+      "src/lib/google/drive.ts": "gets its fetch from whoever calls",
       "src/ui/math-text.tsx": "a file of the app itself, by way of Metro while it is developed",
     };
     // (Not a method that is called so, and not the type.)

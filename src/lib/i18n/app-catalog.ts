@@ -12,6 +12,7 @@ import { EDIT_CATALOG } from "./edit-catalog.ts";
 import { DOCS_CATALOG } from "./docs-catalog.ts";
 import { FINANCE_CATALOG } from "./finance-catalog.ts";
 import { FORMS_CATALOG } from "./forms-catalog.ts";
+import { GOOGLE_CATALOG } from "./google-catalog.ts";
 import { ONBOARDING_CATALOG } from "./onboarding-catalog.ts";
 import { PICTURE_CATALOG } from "./picture-catalog.ts";
 import { READ_CATALOG } from "./read-catalog.ts";
@@ -30,6 +31,7 @@ export const APP_CATALOG = {
   ...EDIT_CATALOG,
   ...FINANCE_CATALOG,
   ...FORMS_CATALOG,
+  ...GOOGLE_CATALOG,
   ...ONBOARDING_CATALOG,
   ...AI_CATALOG,
   ...CODE_CATALOG,

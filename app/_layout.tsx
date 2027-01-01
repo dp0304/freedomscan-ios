@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { reachable } from "../src/lib/network.ts";
 import { EngineHost } from "../src/native/engine/index.ts";
 import { keepOutOfBackup, nameEntries, now, onMenu } from "../src/native/entry.ts";
+import { whenGoogleWaits } from "../src/native/google.ts";
 import { onIncoming, takeIncoming } from "../src/native/incoming.ts";
 import { mirror } from "../src/native/mirror.ts";
 import { organizer } from "../src/native/organize.ts";
@@ -108,6 +109,9 @@ function Root() {
     };
   }, [ready]);
   useEffect(() => (ready ? onMenu() : undefined), [ready]);
+  // Google's answer, when the screen that asked is gone. Also during the first steps: a backup can be connected there.
+  const open = app.library !== null && !locked;
+  useEffect(() => (open ? whenGoogleWaits(() => router.push("/me/connect?kind=google_drive" as never)) : undefined), [open]);
   // A tapped reminder opens what it is about.
   useEffect(() => (ready ? onNotificationOpened((url) => router.push(url as never)) : undefined), [ready]);
   return (

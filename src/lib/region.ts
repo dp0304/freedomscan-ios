@@ -5,7 +5,7 @@
  */
 import { RegionCode, type Locale } from "@freedomscan/schema";
 import { getRegionProfile, type RegionProfile, type StorageProviderInfo } from "@freedomscan/regions";
-import { isCredentialKind } from "./sync/targets.ts";
+import { isCredentialKind, isGoogle } from "./sync/targets.ts";
 
 export type { RegionProfile, StorageProviderInfo };
 
@@ -38,9 +38,14 @@ export function storageOptions(profile: RegionProfile, platform: DevicePlatform)
   return { main: visible.filter((s) => !s.advanced), advanced: visible.filter((s) => s.advanced) };
 }
 
-/** Places of the user's own that the app can back up to. */
+/**
+ * Places of the user's own that the app can back up to, in the order they are shown. Google Drive is first: signing in
+ * with Google is the only account the app itself offers. The others are storage or a server people run or rent
+ * themselves. (An edition without Google has none in its profile.)
+ */
 export function backupOptions(profile: RegionProfile): StorageProviderInfo[] {
-  return profile.storage.filter((s) => isCredentialKind(s.kind) || s.kind === "self_hosted");
+  const places = profile.storage.filter((s) => isGoogle(s.kind) || isCredentialKind(s.kind) || s.kind === "self_hosted");
+  return [...places.filter((s) => isGoogle(s.kind)), ...places.filter((s) => !isGoogle(s.kind))];
 }
 
 /** Locales offered in the language picker for this edition (cn: zh-Hans + en, §4.1). */

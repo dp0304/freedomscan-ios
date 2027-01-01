@@ -8,6 +8,8 @@ import type { DocumentMeta, Locale, RegionCode, SyncState } from "@freedomscan/s
 import { createProvider, defaultContentHash, isSyncError, SyncEngine, SyncError, type StorageProvider, type SyncProgress, type SyncReport } from "@freedomscan/sync";
 import { File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
+import { folderProvider } from "../lib/google/drive.ts";
+import { GoogleSession } from "../lib/google/session.ts";
 import { newId } from "../lib/ids.ts";
 import { signOut, type ServerFetch } from "../lib/server/client.ts";
 import type { SyncSettings } from "../lib/settings.ts";
@@ -15,10 +17,11 @@ import { afterPass, libraryView, summarizeStates, syncPass, type PullDeps } from
 import { knownAgain } from "../lib/sync/known-again.ts";
 import { leavable, type Leavable } from "../lib/sync/leavable.ts";
 import { SqlSyncStore } from "../lib/sync/store.ts";
-import { isServerKind, pdfOnly, type Credentials } from "../lib/sync/targets.ts";
+import { isGoogle, isServerKind, pdfOnly, type Credentials } from "../lib/sync/targets.ts";
 import { fileHash } from "./digest.ts";
 import { engine } from "./engine/client.ts";
 import { writeCacheFile } from "./files.ts";
+import { withdrawGoogle } from "./google.ts";
 import type { Library } from "./library.ts";
 import { netFetch, plainFetch } from "./net.ts";
 import { deviceName } from "./platform.ts";
@@ -26,6 +29,7 @@ import { deviceName } from "./platform.ts";
 const credKey = (targetId: string) => `freedomscan.sync.${targetId}`;
 
 export async function saveCredentials(targetId: string, c: Credentials): Promise<void> {
+  sessions.delete(targetId);
   await SecureStore.setItemAsync(credKey(targetId), JSON.stringify(c));
 }
 export async function loadCredentials(targetId: string): Promise<Credentials | null> {
@@ -33,13 +37,35 @@ export async function loadCredentials(targetId: string): Promise<Credentials | n
   return raw ? (JSON.parse(raw) as Credentials) : null;
 }
 export async function deleteCredentials(targetId: string): Promise<void> {
+  sessions.delete(targetId);
   await SecureStore.deleteItemAsync(credKey(targetId)).catch(() => undefined);
+}
+
+/** One for each Google Drive that is connected: a sync pass and the filing rules share its token. */
+const sessions = new Map<string, GoogleSession>();
+function googleSession(targetId: string, c: Credentials): GoogleSession {
+  if (!c.clientId || !c.refreshToken) throw new Error("missing credentials");
+  const known = sessions.get(targetId);
+  if (known) return known;
+  const session: GoogleSession = new GoogleSession(plainFetch, { clientId: c.clientId, refreshToken: c.refreshToken }, {
+    onRenewed: async (refreshToken) => {
+      // Disconnected, or signed in again, meanwhile: these keys are nobody's any more.
+      if (sessions.get(targetId) !== session) return;
+      await SecureStore.setItemAsync(credKey(targetId), JSON.stringify({ ...c, refreshToken }));
+    },
+  });
+  sessions.set(targetId, session);
+  return session;
 }
 
 /** For what the app asks a Freedomscan server besides files. */
 export const serverFetch = netFetch as unknown as ServerFetch;
 
-export function buildProvider(target: Pick<SyncSettings, "kind" | "rootPath">, credentials: Credentials): StorageProvider {
+export function buildProvider(target: Pick<SyncSettings, "kind" | "rootPath"> & Partial<Pick<SyncSettings, "targetId" | "google">>, credentials: Credentials): StorageProvider {
+  if (isGoogle(target.kind)) {
+    if (!target.targetId || !target.google) throw new Error("missing credentials");
+    return folderProvider(googleSession(target.targetId, credentials).fetch, target.google.folderId);
+  }
   return createProvider({ kind: target.kind, rootPath: target.rootPath }, credentials, { fetch: plainFetch });
 }
 
@@ -354,18 +380,24 @@ class SyncController {
   }
 
   /** Disconnect: forget records and cursor for this target; files stay on the device. */
-  /** Also in basic mode, when nothing is configured here (the server isn't told then). */
-  async disconnect(target: SyncSettings, lib: Library | null): Promise<void> {
+  /**
+   * Also in basic mode, when nothing is configured here (the server isn't told then). False: Google could not be told
+   * that the app has no business in this account any more. `withdraw` false: the account is signed in to anew already,
+   * and withdrawing would end that, too.
+   */
+  async disconnect(target: SyncSettings, lib: Library | null, { withdraw = true }: { withdraw?: boolean } = {}): Promise<boolean> {
     this.going = target.targetId;
     this.leave();
     this.again = false;
     // What the pass still writes down would stay behind.
     await this.running?.catch(() => null);
     if (lib?.sql) await new SqlSyncStore(lib.sql, lib.files, target.targetId, libraryView(lib.rawRepo, lib.files)).init().then((s) => s.clear());
-    const c = isServerKind(target.kind) ? await loadCredentials(target.targetId).catch(() => null) : null;
+    const c = isServerKind(target.kind) || isGoogle(target.kind) ? await loadCredentials(target.targetId).catch(() => null) : null;
     if (c?.baseUrl && c.accessToken) void signOut(serverFetch, { baseUrl: c.baseUrl, accessToken: c.accessToken });
+    const told = !isGoogle(target.kind) || !withdraw || (await withdrawGoogle({ refreshToken: c?.refreshToken }));
     await deleteCredentials(target.targetId);
     this.configure(null);
+    return told;
   }
 }
 

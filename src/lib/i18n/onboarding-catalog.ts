@@ -55,9 +55,9 @@ export const ONBOARDING_CATALOG = {
   ],
   "lg.p.1": ["What we collect", "我們收集什麼", "我们收集什么"],
   "lg.p.1.b": [
-    "Nothing. There is no account, no advertising, no usage statistics and no tracking code in the app.",
-    "什麼都不收集。App 沒有帳號、沒有廣告、沒有使用統計，也沒有追蹤程式。",
-    "什么都不收集。应用没有账号、没有广告、没有使用统计，也没有跟踪代码。",
+    "Nothing. You need no account with us, and there is no advertising, no usage statistics and no tracking code in the app.",
+    "什麼都不收集。你不必向我們註冊帳號，App 沒有廣告、沒有使用統計，也沒有追蹤程式。",
+    "什么都不收集。你不必向我们注册账号，应用没有广告、没有使用统计，也没有跟踪代码。",
   ],
   "lg.p.2": ["What is stored on the phone", "手機上存了什麼", "手机上存了什么"],
   "lg.p.2.b": [
@@ -70,6 +70,12 @@ export const ONBOARDING_CATALOG = {
     "Only when you do it: when you share or print a document; when you connect a backup place of your own, which then receives your files directly; and when you use an AI feature with your own key, which sends the pages or text you chose directly to that AI service. Their own privacy policies apply there.\n\nThree more things connect to the internet, each after a tap of yours. Language packs and offline models are downloaded from Mozilla and Hugging Face (or its mirror hf-mirror.com), which see your phone’s internet address and nothing of your documents. A time stamp for a photo record sends its fingerprint, never the photo, to freeTSA or Sectigo, and you are asked first. An address, a parcel number or a web search opens the service you look it up with.",
     "只有你自己動手時才會：分享或列印文件時；你連接了自己的備份空間，檔案會直接送到那裡；你用自己的金鑰使用 AI 功能時，你選的頁面或文字會直接送到那家 AI 服務。送到那裡之後，適用對方的隱私政策。\n\n還有三種情況會連上網路，都要你點了才會：下載語言包和離線模型時，檔案來自 Mozilla 和 Hugging Face（或它的鏡像站 hf-mirror.com），對方會看到手機的網路位址，看不到你的文件；幫照片紀錄加上時間戳時，會先問你，再把紀錄的指紋送到 freeTSA 或 Sectigo，照片不會送出去；點地址、包裹單號或網路搜尋時，會打開你用來查詢的服務。",
     "只有你自己操作时才会：分享或打印文档时；你连接了自己的备份空间，文件会直接发到那里；你用自己的密钥使用 AI 功能时，你选的页面或文字会直接发到那家 AI 服务。发到那里之后，适用对方的隐私政策。\n\n还有三种情况会联网，都要你点了才会：下载语言包和离线模型时，文件来自 Mozilla 和 Hugging Face（或它的镜像站 hf-mirror.com），对方会看到手机的网络地址，看不到你的文档；给照片记录加上时间戳时，会先问你，再把记录的指纹发到 freeTSA 或 Sectigo，照片不会发出去；点地址、快递单号或网络搜索时，会打开你用来查询的服务。",
+  ],
+  "lg.p.google": ["If you sign in with Google", "如果你用 Google 登入", "如果你用 Google 登录"],
+  "lg.p.google.b": [
+    "Signing in is optional and serves one purpose: to keep a copy of your documents in your own Google Drive.\n\nGoogle tells the app your e-mail address and the number of your account, so that it can show whose Drive is connected and notice another one. In the Drive, the app can only see and change files it made itself. Your documents, their earlier versions and your filing rules go straight from the phone to Google and back. Nothing of it reaches us or anybody else, and nothing is used for advertising or to train AI.\n\nThe sign-in is kept in this phone’s secure storage. “Stop syncing” deletes it and withdraws the app’s access; the files in your Drive stay until you delete them there. You can also withdraw access in your Google account at any time. What the app receives from Google is used as the Google API Services User Data Policy demands, including its Limited Use requirements.",
+    "登入是可選的，只有一個用途：在你自己的 Google 雲端硬碟保留一份文件。\n\nGoogle 會把你的 Email 和帳號編號告訴 App，用來顯示連接的是誰的雲端硬碟，並分辨是不是換了帳號。App 在雲端硬碟裡只能看到和修改自己建立的檔案。你的文件、舊版本和歸檔規則，直接在手機和 Google 之間傳送，不會經過我們或任何其他人，也不會用來投放廣告或訓練 AI。\n\n登入資訊加密存在這支手機。按「停止同步」會刪除登入資訊並撤銷 App 的使用權；雲端硬碟裡的檔案會留著，要自己刪除。你也可以隨時到 Google 帳號裡撤銷。App 從 Google 取得的資訊，都依照《Google API 服務使用者資料政策》使用，包括其中的「有限使用」要求。",
+    "登录是可选的，只有一个用途：在你自己的 Google 云端硬盘保留一份文档。\n\nGoogle 会把你的邮箱地址和账号编号告诉应用，用来显示连接的是谁的云端硬盘，并分辨是不是换了账号。应用在云端硬盘里只能看到和修改自己建立的文件。你的文档、旧版本和归档规则，直接在手机和 Google 之间传送，不会经过我们或任何其他人，也不会用来投放广告或训练 AI。\n\n登录信息加密保存在这部手机。点“停止同步”会删除登录信息并撤销应用的使用权；云端硬盘里的文件会留着，要自己删除。你也可以随时到 Google 账号里撤销。应用从 Google 取得的信息，都依照《Google API 服务用户数据政策》使用，包括其中的“有限使用”要求。",
   ],
   "lg.p.4": ["Permissions", "權限", "权限"],
   "lg.p.4.b": [

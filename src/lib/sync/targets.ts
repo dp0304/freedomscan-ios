@@ -1,7 +1,7 @@
 /**
  * Which storage targets the app can sync with today, and what each one needs (§7, §8.9): a form with address and
- * password, or signing in to a Freedomscan server with a code (`lib/server/client.ts`). OAuth drives need
- * expo-auth-session + client ids. iCloud / device are the native file layer, not a sync target.
+ * password, signing in to a Freedomscan server with a code (`lib/server/client.ts`), or with Google (`lib/google/`).
+ * iCloud / device are the native file layer, not a sync target.
  */
 import type { StorageKind } from "@freedomscan/schema";
 
@@ -46,6 +46,9 @@ export function credentialFields(kind: CredentialKind): CredentialField[] {
   }
 }
 
+/** Signed in to with Google. */
+export const isGoogle = (kind: StorageKind | null | undefined): boolean => kind === "google_drive";
+
 export type Credentials = Record<string, string | undefined>;
 
 /** Trimmed values; empty optional fields dropped. Returns the keys that are missing. */
@@ -75,6 +78,8 @@ export function accountLabel(kind: StorageKind, c: Credentials): string {
       return c.username ?? "";
     case "s3":
       return [c.bucket, host(c.endpoint) || c.region].filter(Boolean).join(" · ");
+    case "google_drive":
+      return [c.to, c.folder].filter(Boolean).join(" · ");
     default:
       return [c.to, host(c.baseUrl)].filter(Boolean).join(" · ");
   }
@@ -104,13 +109,15 @@ export function samePlace(kind: CredentialKind, a: Credentials, b: Credentials):
 
 /** The way back in after the place has shut its door, by what a pass stopped at (`syncCause`): the words of a button (i18n key), or null. */
 export function wayBack(kind: StorageKind, cause: string): string | null {
+  // Also when the folder is gone: signing in looks for it, and offers a new one.
+  if (isGoogle(kind)) return cause === "er.sync.auth" || cause === "er.sync.forbidden" || cause === "er.sync.gone" ? "sv.signInAgain" : null;
   if (cause === "er.sync.auth") return isServerKind(kind) ? "sv.signInAgain" : kind === "s3" ? "m.sync.again.key" : "m.sync.again.password";
   if (cause === "er.sync.forbidden") return kind === "s3" ? "m.sync.again.key" : null;
   return cause === "er.sync.address" && (kind === "webdav" || kind === "s3") ? "m.sync.again.address" : null;
 }
 
-/** The library folder inside a drive: "/Freedomscan", "/自由掃描", … (same name as on device). A Freedomscan server holds nothing but the library. */
-export const syncRootPath = (kind: StorageKind, rootName: string) => (isServerKind(kind) ? "/" : `/${rootName}`);
+/** The library folder inside a drive: "/Freedomscan", "/自由掃描", … (same name as on device). A Freedomscan server holds nothing but the library, and in Google Drive its folder is held by its id (`lib/google/drive.ts`). */
+export const syncRootPath = (kind: StorageKind, rootName: string) => (isServerKind(kind) || isGoogle(kind) ? "/" : `/${rootName}`);
 
 /** Sync only PDFs dropped into the drive folder (the mobile library has no image documents). */
 export const pdfOnly = (entry: { name?: string; path?: string }) => /\.pdf$/i.test(entry.name ?? entry.path ?? "");

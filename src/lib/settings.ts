@@ -80,6 +80,8 @@ export interface SyncSettings {
   lastSyncAt: string | null;
   /** Existing documents were queued for the first upload. */
   adopted: boolean;
+  /** Google Drive: whose it is and which folder. Not with the keys, so that both are known when those are lost. */
+  google?: { accountId: string; folderId: string };
 }
 
 export const APP_LOCK_TIMEOUTS = [0, 60, 300] as const;
@@ -207,6 +209,7 @@ function parseSync(raw: unknown): SyncSettings | null {
   const targetId = str(raw.targetId);
   const rootPath = str(raw.rootPath);
   if (!kind.success || kind.data === "device" || !targetId || !rootPath) return null;
+  const google = isObj(raw.google) ? { accountId: str(raw.google.accountId), folderId: str(raw.google.folderId) } : null;
   return {
     targetId,
     kind: kind.data,
@@ -215,6 +218,7 @@ function parseSync(raw: unknown): SyncSettings | null {
     connectedAt: str(raw.connectedAt) ?? new Date(0).toISOString(),
     lastSyncAt: str(raw.lastSyncAt),
     adopted: bool(raw.adopted, false),
+    ...(google?.accountId && google.folderId ? { google: { accountId: google.accountId, folderId: google.folderId } } : {}),
   };
 }
 

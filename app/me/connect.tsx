@@ -1,6 +1,6 @@
 /**
- * Connecting a backup place of one's own: NAS or WebDAV, Nutstore, S3 with address and password; an own server with a
- * code. With `again`, the place that is connected already: its password, its key or its address has changed.
+ * Connecting a backup place of one's own: Google Drive by signing in with Google; NAS or WebDAV, Nutstore, S3 with address
+ * and password; an own server with a code. With `again`, the place that is connected already: its password, its key or its address has changed.
  */
 import type { StorageKind } from "@freedomscan/schema";
 import { useLocalSearchParams } from "expo-router";
@@ -9,13 +9,15 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newId } from "../../src/lib/ids.ts";
 import type { SyncSettings } from "../../src/lib/settings.ts";
-import { accountLabel, credentialFields, isCredentialKind, isServerKind, normalizeCredentials, samePlace, syncRootPath, type CredentialKind, type Credentials } from "../../src/lib/sync/targets.ts";
+import { accountLabel, credentialFields, isCredentialKind, isGoogle, isServerKind, normalizeCredentials, samePlace, syncRootPath, type CredentialKind, type Credentials } from "../../src/lib/sync/targets.ts";
 import { buildProvider, loadCredentials, saveCredentials, syncController, testAgain, testConnection } from "../../src/native/sync.ts";
+import { backupOptions } from "../../src/lib/region.ts";
 import { useApp } from "../../src/state/app.tsx";
 import { Panel, Scene, useHue } from "../../src/ui/art.tsx";
 import { ask } from "../../src/ui/ask.tsx";
 import { BasicModeNote, useBasicMode } from "../../src/ui/basic-mode.tsx";
 import { syncErrorText } from "../../src/ui/errors.ts";
+import { GoogleSignIn } from "../../src/ui/google-sign-in.tsx";
 import { Icon } from "../../src/ui/icons.tsx";
 import { Banner, Button, EmptyState, TextField, Txt, useKeyboardHeight } from "../../src/ui/kit.tsx";
 import { BarScreen, goBack, NavBar, useUnder } from "../../src/ui/nav-bar.tsx";
@@ -25,7 +27,7 @@ import { toast } from "../../src/ui/toast.tsx";
 
 export default function Connect() {
   const { kind: raw, again } = useLocalSearchParams<{ kind?: string; again?: string }>();
-  const { t, settings, library } = useApp();
+  const { t, settings, library, profile } = useApp();
   const { c } = useTheme();
   const kind = (raw ?? "") as StorageKind;
   if (useBasicMode())
@@ -34,6 +36,8 @@ export default function Connect() {
         <BasicModeNote />
       </BarScreen>
     );
+  // (Any address can name a place. This one opens only where it is offered, and not on top of another that is connected.)
+  if (library && isGoogle(kind) && (settings.sync ? settings.sync.kind === kind : backupOptions(profile).some((s) => s.kind === kind))) return <GoogleSignIn now={settings.sync} />;
   if (library && isServerKind(kind)) return <ServerSignIn again={again && isServerKind(settings.sync?.kind) ? settings.sync : null} />;
   if (library && isCredentialKind(kind)) return <ByPassword kind={kind} again={again && settings.sync?.kind === kind ? settings.sync : null} />;
   return (

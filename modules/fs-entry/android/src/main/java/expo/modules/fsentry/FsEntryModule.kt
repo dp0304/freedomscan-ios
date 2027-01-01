@@ -50,6 +50,9 @@ class FsEntryModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("FsEntry")
 
+    // As installed: the development app has another name than app.json says.
+    Constant("packageName") { context.packageName }
+
     // The menu on the app's icon, in the language of the app (which need not be that of the phone).
     AsyncFunction("setShortcuts") { items: List<EntryItem> ->
       val list = items.take(ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)).mapIndexed { i, item ->

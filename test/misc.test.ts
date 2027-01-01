@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { flawOf, mayFire, modeSpec, stillTip, wayTo } from "../src/lib/camera.ts";
 import { docStatusOf } from "../src/lib/doc-status.ts";
-import { loadRegionProfile, resolveRegionCode, storageOptions } from "../src/lib/region.ts";
+import { backupOptions, loadRegionProfile, resolveRegionCode, storageOptions } from "../src/lib/region.ts";
 import { defaultSettings, lockAsker, parseSettings, shouldLock } from "../src/lib/settings.ts";
 import { SessionStore, type SessionPage } from "../src/lib/session.ts";
 import { APP_CATALOG } from "../src/lib/i18n/app-catalog.ts";
@@ -19,6 +19,16 @@ describe("region", () => {
     const android = storageOptions(loadRegionProfile("intl-us"), "android");
     expect(android.main.map((s) => s.kind)).not.toContain("icloud_drive");
     expect(storageOptions(loadRegionProfile("intl-us"), "ios").main.map((s) => s.kind)).toContain("icloud_drive");
+  });
+});
+
+describe("places to connect", () => {
+  const kinds = (region: "intl-us" | "intl-eu" | "cn") => backupOptions(loadRegionProfile(region)).map((s) => s.kind);
+  it("Google Drive comes first, and every other place is still there", () => {
+    for (const region of ["intl-us", "intl-eu"] as const) expect(kinds(region)).toEqual(["google_drive", "webdav", "s3", "self_hosted"]);
+  });
+  it("the China edition is as it was", () => {
+    expect(kinds("cn")).toEqual(["jianguoyun", "webdav", "self_hosted"]);
   });
 });
 

@@ -298,7 +298,7 @@ function Storage() {
           title={t("ob.st.own")}
           facts={[
             { icon: "check", text: t("ob.st.own.1") },
-            { icon: "info", text: t(places.some((p) => p.kind === "jianguoyun") ? "ob.st.own.2.cn" : "ob.st.own.2") },
+            { icon: "info", text: t(places.some((p) => p.kind === "google_drive") ? "ob.st.own.2.google" : places.some((p) => p.kind === "jianguoyun") ? "ob.st.own.2.cn" : "ob.st.own.2") },
           ]}
           on={choice === "own"}
           onPress={() => setChoice("own")}

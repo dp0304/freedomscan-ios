@@ -2,16 +2,17 @@
 import { hue } from "@freedomscan/ui/tokens";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Linking, View } from "react-native";
 import { allThere, backupState, notThere, stoppedBy } from "../../src/lib/backup-words.ts";
 import { syncCause } from "../../src/lib/causes.ts";
 import { KEEP_VERSIONS } from "../../src/lib/library/page-store.ts";
 import type { TypeCount } from "../../src/lib/library/types.ts";
 import { backupOptions } from "../../src/lib/region.ts";
-import { wayBack } from "../../src/lib/sync/targets.ts";
+import { isGoogle, wayBack } from "../../src/lib/sync/targets.ts";
 import { USAGE_HUE, usageByGroup } from "../../src/lib/usage.ts";
 import { exportLibrary } from "../../src/native/deliver.ts";
 import { canMirror } from "../../src/native/mirror.ts";
+import { GOOGLE_ACCESS_URL } from "../../src/native/google.ts";
 import { platform } from "../../src/native/platform.ts";
 import { syncController } from "../../src/native/sync.ts";
 import { useApp, useSyncStatus } from "../../src/state/app.tsx";
@@ -41,6 +42,8 @@ export default function StorageScreen() {
   const [exporting, setExporting] = useState<number | null>(null);
   const sync = useSyncStatus();
   const [bar, setBar] = useState(0);
+  /** Google is being told. */
+  const [leaving, setLeaving] = useState(false);
   const target = settings.sync;
   const basic = useBasicMode();
   const syncedAt = sync.lastSyncAt ?? target?.lastSyncAt ?? null;
@@ -50,14 +53,25 @@ export default function StorageScreen() {
   const waiting = notThere(sync);
   const conflict = Object.entries(sync.states).find(([, st]) => st === "conflict")?.[0];
 
+  const leave = async (from: NonNullable<typeof target>) => {
+    setLeaving(true);
+    const told = await syncController.disconnect(from, library).finally(() => setLeaving(false));
+    update((s) => ({ ...s, sync: null, onboarding: { ...s.onboarding, storage: "device" } }));
+    if (!told) {
+      ask(t("gg.stop.left.title"), t("gg.stop.left"), [
+        { text: t("common.close"), style: "cancel" },
+        { text: t("gg.stop.open"), onPress: () => void Linking.openURL(GOOGLE_ACCESS_URL).catch(() => undefined) },
+      ]);
+    }
+  };
   const disconnect = () => {
     if (!target) return;
-    ask(t("m.sync.disconnect"), t("m.sync.disconnectConfirm", { name: i18n.storage(target.kind) }), [
+    ask(t("m.sync.disconnect"), isGoogle(target.kind) ? t("gg.stop.body") : t("m.sync.disconnectConfirm", { name: i18n.storage(target.kind) }), [
       { text: t("common.cancel"), style: "cancel" },
       {
         text: t("m.sync.disconnect"),
         style: "destructive",
-        onPress: () => void syncController.disconnect(target, library).then(() => update((s) => ({ ...s, sync: null, onboarding: { ...s.onboarding, storage: "device" } }))),
+        onPress: () => void leave(target),
       },
     ]);
   };
@@ -74,6 +88,9 @@ export default function StorageScreen() {
       setExporting(null);
     }
   };
+
+  const places = backupOptions(profile);
+  const placeRow = (s: (typeof places)[number]) => <SettingRow key={s.kind} icon={PLACE[s.kind]?.icon ?? "cloud"} hue={PLACE[s.kind]?.hue ?? "sky"} label={t(`storage.${s.kind}`)} desc={t(`st.place.${s.kind}`)} onPress={() => router.push({ pathname: "/me/connect", params: { kind: s.kind } })} />;
 
   return (
     <BarScreen bar={{ title: t("me2.storage") }}>
@@ -148,7 +165,7 @@ export default function StorageScreen() {
           {basic ? <BasicModeNote /> : null}
           <View style={{ flexDirection: "row", gap: 10 }}>
             {basic ? null : <Button title={t("m.sync.now")} kind="tonal" icon="sync" style={{ flex: 1 }} loading={sync.running} onPress={() => void syncController.syncNow()} />}
-            <Button title={t("m.sync.disconnect")} kind="dangerGhost" style={{ flex: 1 }} onPress={disconnect} />
+            <Button title={t("m.sync.disconnect")} kind="dangerGhost" style={{ flex: 1 }} loading={leaving} onPress={disconnect} />
           </View>
         </View>
       ) : basic ? (
@@ -158,10 +175,10 @@ export default function StorageScreen() {
         </View>
       ) : (
         <SettingsPanel title={t("st.backup")} footer={t("st.backup.note")}>
+          {/* Google Drive comes first, where there is one. */}
+          {places.filter((s) => isGoogle(s.kind)).map(placeRow)}
           {canMirror ? <MirrorRow /> : null}
-          {backupOptions(profile).map((s) => (
-            <SettingRow key={s.kind} icon={PLACE[s.kind]?.icon ?? "cloud"} hue={PLACE[s.kind]?.hue ?? "sky"} label={t(`storage.${s.kind}`)} desc={t(`st.place.${s.kind}`)} onPress={() => router.push({ pathname: "/me/connect", params: { kind: s.kind } })} />
-          ))}
+          {places.filter((s) => !isGoogle(s.kind)).map(placeRow)}
         </SettingsPanel>
       )}
 
