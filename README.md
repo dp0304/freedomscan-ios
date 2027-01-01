@@ -109,8 +109,13 @@ The app works that address out of the ID; there is nothing to enter in the conso
 No client secret is made or needed: the app uses the system's browser with PKCE (`src/lib/google/`, `src/native/google.ts`).
 The refresh token lies in the keychain and nowhere else. The library's folder is held by its id, and checked with every pass:
 after access was withdrawn and given again, Google doesn't show the app its older files any more, and a second folder of
-the same name must not be taken for the first (`src/lib/google/drive.ts`). "Stop syncing" withdraws the access, which signs
-out the same user's other devices, too.
+the same name must not be taken for the first (`src/lib/google/drive.ts`).
+
+"Stop syncing" deletes the token and signs out this device only; Google isn't told, and other devices go on. What stays is
+the folder's id and what had been the same on both sides (`src/lib/google/left.ts`), so the same account goes on in the same
+folder later, without second copies. Whatever is missing on one side by then is not taken for deleted: it comes back from the
+other (`src/lib/sync/come-back.ts`). "Withdraw Google access" is a choice of its own. It ends the access of every device, and
+counts as done only when Google has confirmed it.
 
 **Nobody has tried this against the real Google yet.** The tests use a pretended one (`test/helpers/google.ts`).
 
