@@ -150,7 +150,7 @@ export const rotatePage = (img: RgbaImage, rotation: Rotation): RgbaImage => (ro
 const VISIBLE_BOW = 0.004;
 
 /** What `sheetStage` found on a sheet of paper or a card. */
-export type SheetFindings = Pick<ModeFindings, "fingers" | "edges" | "bow" | "corners">;
+export type SheetFindings = Pick<ModeFindings, "fingers" | "edges" | "bow" | "bend" | "corners">;
 
 export interface SheetWish {
   /** Take off fingers, and the table that shows at the edges. */
@@ -198,9 +198,10 @@ export function sheetStage(sheet: RgbaImage, wish: SheetWish, replay?: SheetFind
   if (wish.flatten !== "never" && !(replay && !replay.bow)) {
     const long = Math.max(image.width, image.height);
     const minBow = replay?.bow ? (replay.bow * long) / 2 : wish.flatten === "auto" ? VISIBLE_BOW * long : undefined;
-    const r = timed(trace, "flatten", () => withFallback("imaging.flattenPage", () => flattenPage(image, { pixels, ...(minBow === undefined ? {} : { minBow }) }), () => null));
+    const r = timed(trace, "flatten", () => withFallback("imaging.flattenPage", () => flattenPage(image, { pixels, ...(replay?.bend ? { bend: replay.bend } : minBow === undefined ? {} : { minBow }) }), () => null));
     if (r && !r.flat) {
       found.bow = Math.max(r.bow, r.sideBow) / long;
+      if (r.bend) found.bend = r.bend;
       pixels = r.image;
     }
   }

@@ -12,7 +12,7 @@ import {
 } from "../src/lib/copies.ts";
 import { APP_CATALOG } from "../src/lib/i18n/app-catalog.ts";
 import { lookLabel, LOOKS } from "../src/lib/looks.ts";
-import { blackAnswersLeft, finishPage, lookStage, pictureOf, runModeStep, sheetStage, startFilter, warpTo, withStrokes } from "../src/lib/pipeline/chain.ts";
+import { blackAnswersLeft, finishPage, lookStage, pictureOf, resizeTo, runModeStep, sheetStage, startFilter, warpTo, withStrokes } from "../src/lib/pipeline/chain.ts";
 import { isNeutralAdjust, NO_ADJUST } from "../src/lib/pipeline/page-edits.ts";
 import {
   ANALYSIS_MAX_SIDE,
@@ -423,6 +423,21 @@ describe("the sheet itself: fingers and bends", () => {
     expect(sheetStage(bent, auto, {}).image).toBe(bent);
     const seen = sheetStage(bent, auto).found;
     expect(sheetStage(bent, auto, seen).found.bow).toBeCloseTo(seen.bow!, 2);
+    // A bend that was found before how it was bent was kept is measured again.
+    expect(sheetStage(bent, auto, { bow: seen.bow! }).found.bow).toBeCloseTo(seen.bow!, 2);
+  });
+
+  it("bends the full page back exactly as the preview, so that what was found on one lies in the same place on the other", () => {
+    const bent = text(38);
+    const small = sheetStage(bent, auto);
+    const kept = JSON.parse(JSON.stringify(small.found)) as typeof small.found;
+    const large = sheetStage(resizeTo(bent, 1400, 1800), auto, kept);
+    expect(large.found).toEqual({ bow: expect.closeTo(kept.bow!, 4), bend: kept.bend });
+    // (on small copies: where the strokes are, not how sharp they are)
+    const [again, before] = [large.image, small.image].map((img) => resizeTo(img, 175, 225));
+    let apart = 0;
+    for (let i = 1; i < before!.data.length; i += 4) apart += Math.abs(again!.data[i]! - before!.data[i]!);
+    expect(apart / (175 * 225)).toBeLessThan(0.9);
   });
 
   it("bends back paper only, and leaves it alone when the automatic fix is off", () => {

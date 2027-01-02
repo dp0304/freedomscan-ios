@@ -3,7 +3,7 @@
  * output resolution per mode and device speed, the physical size (dpi) of a page, which mode step
  * runs, how "auto" resolves per mode, and the geometry helpers for passports (MRZ → data page).
  */
-import type { AutoFixId, FilterMode, MrzFormat, PageEdges, Quad, Rect } from "@freedomscan/imaging";
+import type { AutoFixId, FilterMode, MrzFormat, PageBend, PageEdges, Quad, Rect } from "@freedomscan/imaging";
 import type { CaptureMode } from "@freedomscan/schema";
 import { modeSpec } from "../camera.ts";
 
@@ -185,6 +185,8 @@ export interface ModeFindings {
   edges?: PageEdges;
   /** Bent paper that was laid flat: how far its lines bowed, as a share of the longer side. Absent: it was flat. */
   bow?: number;
+  /** … and how it was bent, so that it is laid flat in the same way at any size. What was found on one size (writing, brush strokes) lies where it did on the other. */
+  bend?: PageBend;
   /** Book: the spread's gutter, as a fraction of the flat width. */
   gutter?: number;
   /** Customs / passport: the machine readable zone, if any. */
