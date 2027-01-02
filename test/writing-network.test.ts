@@ -148,9 +148,9 @@ describe("the engine's side", () => {
     expect(seen.handwriting[171 * W + 121]).toBe(240);
     expect(seen.handwriting[60 * W + 60]).toBe(0);
     expect(seen.ink?.[171 * W + 121]).toBeGreaterThan(150);
-    // a strip of a page: print as large as on the whole sheet
+    // a strip of a page: print as large as on the whole sheet, and larger again where that leaves it too small to read
     const strip = (await findWriting(sheet(), { sheet: 2 * HANDWRITING_SIDE })) as HandwritingSegmentation;
-    expect(strip.width).toBe(W / 2);
+    expect(strip.width).toBe(1.4 * (W / 2));
   });
 
   it("takes what the app already knows about a page, and makes neither the page nor a file for it", async () => {

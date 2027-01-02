@@ -3,7 +3,7 @@
  * @freedomscan/vision) runs in the app (`src/native/vision-models.ts` answers `infer.handwriting`):
  * the ink of the page goes there as a file of bytes and the opinion comes back as one.
  */
-import { inkPlane, type HandwritingSegmentation, type RgbaImage } from "@freedomscan/imaging";
+import { inkPlane, withReadableLetters, type HandwritingSegmentation, type RgbaImage } from "@freedomscan/imaging";
 import { HANDWRITING_SIDE, handwritingInput, handwritingResult } from "@freedomscan/vision/handwriting";
 import { hostIo, readBytes, writeOut } from "./runtime.ts";
 
@@ -33,7 +33,7 @@ export async function findWriting(page: RgbaImage | (() => RgbaImage | Promise<R
     }
     const image = typeof page === "function" ? await page() : page;
     const long = Math.max(image.width, image.height);
-    const ink = inkPlane(image, Math.round(HANDWRITING_SIDE * Math.min(1, long / (sheet ?? long))));
+    const ink = withReadableLetters(inkPlane(image, Math.round(HANDWRITING_SIDE * Math.min(1, long / (sheet ?? long)))));
     const { dims, data } = handwritingInput(ink);
     const r = (await host.ask("infer.handwriting", { uri: await writeOut("ink", "bin", data), dims, width: ink.width, height: ink.height, key })) as { uri: string } | null;
     if (r) return handwritingResult(ink, await readBytes(r.uri), data);
