@@ -144,13 +144,23 @@ export function follow(full: Pick<Sorted, "base" | "bare" | "classes" | "map">, 
 }
 
 /** The bare page with the kept ink put back. */
-function withKept(s: Sorted, remove: InkChoice): RgbaImage {
+export function withKept(s: Pick<Sorted, "base" | "bare" | "classes" | "map" | "network">, remove: InkChoice): RgbaImage {
   const { width: w, height: h } = s.bare;
   const keep = keptMask(s.map, remove, w, h);
   const gone = goneMask(s.map, s.classes, remove, w, h);
   const out = new Uint8ClampedArray(s.bare.data);
-  // Faint strokes that the cleaning left behind. The page is white by now, whatever its paper was.
-  for (let i = 0; i < gone.length; i++) if (gone[i] && !keep[i]) out.fill(255, i * 4, i * 4 + 3);
+  // Faint strokes that the cleaning left behind. The page is white by now, whatever its paper was; only the network's
+  // pages may have a tinted box under the writing. There the stroke has its colour already, and its soft edge takes it.
+  for (let i = 0; i < gone.length; i++) {
+    if (!gone[i] || keep[i]) continue;
+    if (!s.network) out.fill(255, i * 4, i * 4 + 3);
+    else if (!s.map.kind[i]) {
+      let from = -1;
+      for (const q of [i - 1, i + 1, i - w, i + w, i - w - 1, i - w + 1, i + w - 1, i + w + 1, i - 2, i + 2, i - 2 * w, i + 2 * w])
+        if (gone[q] && s.map.kind[q] && (from < 0 || (s.bare.data[q * 4 + 1] as number) > (s.bare.data[from * 4 + 1] as number))) from = q;
+      if (from >= 0) for (let c = 0; c < 3; c++) out[i * 4 + c] = Math.max(out[i * 4 + c] as number, s.bare.data[from * 4 + c] as number);
+    }
+  }
   for (let i = 0; i < keep.length; i++) if (keep[i]) for (let c = 0; c < 3; c++) out[i * 4 + c] = s.base.data[i * 4 + c] as number;
   return { width: w, height: h, data: out };
 }

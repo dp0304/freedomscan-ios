@@ -1,5 +1,6 @@
 /** The sums behind the picture tools: sizes on paper, frames, stamps, ink and old prints. */
 import { describe, expect, it } from "vitest";
+import { withKept } from "../engine/src/tasks/clean.ts";
 import { pad, withDpi } from "../engine/src/tasks/idphoto.ts";
 import { cardKind, isDrawn, kindOfType, sideSize } from "../src/lib/pictures/card-kinds.ts";
 import { copyCounts, layoutCopyPage } from "../src/lib/pictures/copy-layout.ts";
@@ -337,5 +338,29 @@ describe("old photos", () => {
     expect(findScratches(clean)).toMatchObject({ lines: 0, dots: 0 });
     const out = fillThin(damaged, found.mask);
     for (const [x, y] of [[301, 300], [600, 350]] as const) for (let c = 0; c < 3; c++) expect(Math.abs(out.data[(y * 900 + x) * 4 + c]! - clean.data[(y * 900 + x) * 4 + c]!)).toBeLessThan(12);
+  });
+});
+
+describe("handwriting taken off a stored page", () => {
+  it("leaves no white holes in a tinted box", () => {
+    const [w, h, tint] = [40, 30, [252, 236, 222]] as const;
+    const box = new Uint8ClampedArray(w * h * 4).fill(255);
+    for (let i = 0; i < w * h; i++) box.set(tint, i * 4);
+    const base = new Uint8ClampedArray(box);
+    const classes = new Uint8Array(w * h);
+    for (let y = 10; y < 20; y++)
+      for (let x = 17; x < 23; x++) {
+        const soft = x === 17 || x === 22;
+        base.set(soft ? [200, 188, 178] : [40, 40, 40], (y * w + x) * 4);
+        // The soft edge is no writing to the network, and is still there after the cleaning.
+        if (soft) box.set([200, 188, 178], (y * w + x) * 4);
+        else classes[y * w + x] = 6;
+      }
+    const page = (data: Uint8ClampedArray) => ({ width: w, height: h, data });
+    const map = sortInk(classes, base, w, h, true);
+    const out = withKept({ base: page(base), bare: page(box), classes, map, network: true }, { ...DEFAULT_CHOICE, black: true });
+    for (let i = 0; i < w * h; i++) expect([...out.data.slice(i * 4, i * 4 + 3)]).toEqual([...tint]);
+    // Kept pens are put back as they were.
+    expect(withKept({ base: page(base), bare: page(box), classes, map, network: true }, DEFAULT_CHOICE).data[(15 * w + 20) * 4]).toBe(40);
   });
 });
