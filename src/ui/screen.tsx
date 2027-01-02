@@ -1,118 +1,92 @@
 /**
- * Tab screens: the large title sits in the same row as the actions, and a compact bar fills in
- * (title and the top colour of the canvas) once it scrolls away. Stack screens use the native header
- * (see app/_layout).
+ * Screens with a large light title: documents, me, all functions. The way back and the actions stand in the bar above it;
+ * once the title has scrolled away, its name stands in the bar, too. Everything deeper in the app has a `NavBar`.
  */
 import { useRef, type ReactElement, type ReactNode } from "react";
-import { Animated, StyleSheet, View, type ListRenderItem, type ScrollView, type StyleProp, type ViewStyle } from "react-native";
+import { Animated, StyleSheet, View, type ListRenderItem } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useApp } from "../state/app.tsx";
 import { useColumn } from "./column.tsx";
 import { Canvas } from "./ground.tsx";
-import { Txt } from "./kit.tsx";
-import { barHeight, isIOS, pageInset, scanButtonRise, textStyle, useTheme } from "./theme.ts";
+import type { IconName } from "./icons.tsx";
+import { IconButton, Txt } from "./kit.tsx";
+import { goBack } from "./nav-bar.tsx";
+import { barHeight, isCjkText, lightWeight, pageInset, textStyle, useTheme } from "./theme.ts";
 
-const TITLE_H = 44;
-
-/** Large title row; it keeps clear of the actions, which are drawn above the scrolling content. */
-function LargeTitle({ title, overline, actions }: { title: string; overline?: string; actions: boolean }) {
-  const { c } = useTheme();
+/** The one line that says where somebody is: large and light. It grows with the type of the phone only as far as it stays a line. */
+export function BigTitle({ children }: { children: string }) {
   return (
-    <View>
-      <Txt v="largeTitle" header lines={1} style={{ fontSize: 30, lineHeight: TITLE_H, height: TITLE_H, paddingRight: actions ? 132 : 0 }}>
-        {title}
-      </Txt>
-      {overline ? (
-        <Txt v="footnote" color={c.textSecondary} lines={1}>
-          {overline}
-        </Txt>
-      ) : null}
-    </View>
+    <Txt v="display" header maxScale={1.25} style={{ fontSize: 40, lineHeight: isCjkText() ? 52 : 47, fontWeight: lightWeight() }}>
+      {children}
+    </Txt>
   );
 }
 
-/** Compact bar above the content: actions always, title and background once the page scrolled. */
-function CompactBar({ title, actions, y }: { title: string; actions?: ReactNode; y: Animated.Value }) {
+/** Above the content: the way back and the actions always, the name and a ground once the page scrolled. */
+function TopBar({ title, actions, y, icon, onBack }: { title: string; actions?: ReactNode; y: Animated.Value; icon: IconName; onBack: () => void }) {
+  const { t } = useApp();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
-  const fill = y.interpolate({ inputRange: [14, 38], outputRange: [0, 1], extrapolate: "clamp" });
+  const fill = y.interpolate({ inputRange: [34, 62], outputRange: [0, 1], extrapolate: "clamp" });
   return (
     <View pointerEvents="box-none" style={{ position: "absolute", top: 0, left: 0, right: 0, height: insets.top + barHeight }}>
-      <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: c.bgTop, opacity: fill }]}
-      />
-      <View pointerEvents="box-none" style={{ marginTop: insets.top, height: barHeight, flexDirection: "row", alignItems: "center", paddingLeft: pageInset + side, paddingRight: pageInset + side - 8 }}>
-        <Animated.Text
-          numberOfLines={1}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          style={[
-            textStyle(isIOS ? "headline" : "title"),
-            { color: c.text, opacity: fill, flex: 1, textAlign: isIOS ? "center" : "left" },
-            isIOS ? { position: "absolute", left: 80, right: 80 } : null,
-          ]}
-        >
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: c.bgTop, opacity: fill }]} />
+      <View pointerEvents="box-none" style={{ marginTop: insets.top, height: barHeight, flexDirection: "row", alignItems: "center", paddingLeft: 8 + side, paddingRight: pageInset + side - 8, gap: 6 }}>
+        <IconButton icon={icon} label={t(icon === "close" ? "common.close" : "common.back")} onPress={onBack} color={c.text} size={44} />
+        <Animated.Text numberOfLines={1} maxFontSizeMultiplier={1.3} accessibilityElementsHidden importantForAccessibility="no" style={[textStyle("headline"), { color: c.text, opacity: fill, flex: 1 }]}>
           {title}
         </Animated.Text>
-        {isIOS ? <View style={{ flex: 1 }} /> : null}
         {actions ? <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>{actions}</View> : null}
       </View>
     </View>
   );
 }
 
-export function TabScreen({
-  title,
-  overline,
-  actions,
-  children,
-  gap = 28,
-  scrollRef,
-  contentStyle,
-}: {
+const onScrollOf = (y: Animated.Value) => Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true });
+
+interface Common {
   title: string;
-  /** Small line under the large title. */
-  overline?: string;
-  /** Icon buttons in the compact bar (right). */
+  /** Icon buttons on the right of the bar. */
   actions?: ReactNode;
-  children: ReactNode;
-  gap?: number;
-  scrollRef?: React.RefObject<ScrollView | null>;
-  contentStyle?: StyleProp<ViewStyle>;
-}) {
+  icon?: IconName;
+  /** In place of leaving the screen. */
+  onBack?: () => void;
+  /** Room at the end, for what floats there. */
+  bottom?: number;
+}
+
+export function TitleScreen({ title, actions, icon = "back", onBack = goBack, children, gap = 28, bottom = 40 }: Common & { children: ReactNode; gap?: number }) {
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
   const y = useRef(new Animated.Value(0)).current;
   return (
     <Canvas>
       <Animated.ScrollView
-        ref={scrollRef as never}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
+        onScroll={onScrollOf(y)}
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          { paddingTop: insets.top + (barHeight - TITLE_H) / 2, paddingHorizontal: pageInset + side, paddingBottom: scanButtonRise + 40, gap },
-          contentStyle,
-        ]}
+        contentContainerStyle={{ paddingTop: insets.top + barHeight, paddingHorizontal: pageInset + side, paddingBottom: insets.bottom + bottom, gap }}
       >
-        <View style={{ marginBottom: -gap + 14 }}>
-          <LargeTitle title={title} overline={overline} actions={Boolean(actions)} />
+        <View style={{ marginBottom: -gap + 18 }}>
+          <BigTitle>{title}</BigTitle>
         </View>
         {children}
       </Animated.ScrollView>
-      <CompactBar title={title} actions={actions} y={y} />
+      <TopBar title={title} actions={actions} y={y} icon={icon} onBack={onBack} />
     </Canvas>
   );
 }
 
-/** A tab whose content is a long list: same title and bar, rows drawn as they come into view. */
-export function TabList<T>({
+/** The same with a long list: rows are drawn as they come into view. */
+export function TitleList<T>({
   title,
-  overline,
   actions,
+  icon = "back",
+  onBack = goBack,
   header,
+  footer,
   empty,
   data,
   renderItem,
@@ -120,12 +94,10 @@ export function TabList<T>({
   extraData,
   columns = 1,
   gap = 14,
-  bottom = scanButtonRise + 40,
-}: {
-  title: string;
-  overline?: string;
-  actions?: ReactNode;
+  bottom = 40,
+}: Common & {
   header?: ReactElement;
+  footer?: ReactElement | null;
   empty?: ReactElement | null;
   data: readonly T[];
   renderItem: ListRenderItem<T>;
@@ -134,7 +106,6 @@ export function TabList<T>({
   /** Cells side by side, `gap` apart, between the margins; a single column pads its rows itself. */
   columns?: number;
   gap?: number;
-  bottom?: number;
 }) {
   const insets = useSafeAreaInsets();
   const { side } = useColumn();
@@ -151,22 +122,23 @@ export function TabList<T>({
         columnWrapperStyle={columns > 1 ? { paddingHorizontal: pageInset, gap } : undefined}
         initialNumToRender={10}
         windowSize={9}
-        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}
+        onScroll={onScrollOf(y)}
         scrollEventThrottle={16}
         contentInsetAdjustmentBehavior="never"
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingTop: insets.top + (barHeight - TITLE_H) / 2, paddingBottom: bottom, paddingHorizontal: side }}
+        contentContainerStyle={{ paddingTop: insets.top + barHeight, paddingBottom: insets.bottom + bottom, paddingHorizontal: side }}
         ListHeaderComponent={
           <View>
             <View style={{ paddingHorizontal: pageInset, marginBottom: 14 }}>
-              <LargeTitle title={title} overline={overline} actions={Boolean(actions)} />
+              <BigTitle>{title}</BigTitle>
             </View>
             {header}
           </View>
         }
+        ListFooterComponent={footer ?? undefined}
         ListEmptyComponent={empty ?? undefined}
       />
-      <CompactBar title={title} actions={actions} y={y} />
+      <TopBar title={title} actions={actions} y={y} icon={icon} onBack={onBack} />
     </Canvas>
   );
 }

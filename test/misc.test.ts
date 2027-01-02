@@ -7,7 +7,7 @@ import { SessionStore, type SessionPage } from "../src/lib/session.ts";
 import { APP_CATALOG } from "../src/lib/i18n/app-catalog.ts";
 import { createAppI18n } from "../src/lib/i18n/index.ts";
 import { dayOf, isoDateTimeLocal } from "../src/lib/time.ts";
-import { ALL_TOOLS, docRoute, findTools, tool, TOOL_IDS, type ToolId } from "../src/lib/tools.ts";
+import { ALL_TOOLS, docRoute, findTools, tool, TOOL_IDS, type ToolId, toolWords } from "../src/lib/tools.ts";
 
 describe("region", () => {
   it("resolves EXPO_PUBLIC_REGION and lists storage per platform", () => {
@@ -117,7 +117,7 @@ describe("capture session store & tools", () => {
 
   it("every tool has a name, a description and somewhere to go", () => {
     for (const id of TOOL_IDS) {
-      for (const k of [`tool2.${id}`, `tool2.${id}.d`]) expect(k in APP_CATALOG, k).toBe(true);
+      for (const k of [`tool2.${id}`, `tool2.${id}.d`, ...(id === "all" ? [] : [`act.${id}`])]) expect(k in APP_CATALOG, k).toBe(true);
       // A tool that asks for a page must know what to do with it.
       if (tool(id).open.kind === "source") expect(docRoute(id, "d1"), id).toMatch(/^\/doc(ument)?\/d1/);
     }
@@ -127,26 +127,60 @@ describe("capture session store & tools", () => {
     const listed = ALL_TOOLS.flatMap((g) => g.tools);
     expect(new Set(listed).size).toBe(listed.length);
     const hidden = TOOL_IDS.filter((id) => !listed.includes(id));
-    // "all" is the list itself; the others are reached from a neighbour (ID card, guide on the toolbox).
-    expect(hidden.sort()).toEqual(["all", "copies", "guide", "student_card"]);
+    // "all" is the list itself.
+    expect(hidden).toEqual(["all"]);
   });
 
-  it("finds tools by name, description and extra words", () => {
-    const words = (lang: 0 | 1 | 2) => (id: ToolId) => ["", ".k", ".d"].map((x) => APP_CATALOG[`tool2.${id}${x}` as keyof typeof APP_CATALOG]?.[lang] ?? "");
-    const zh = words(1);
-    expect(findTools("馬賽克", zh)).toEqual(["redact"]);
-    expect(findTools("轉 word", zh)[0]).toBe("word");
-    expect(findTools("身分證", zh)[0]).toBe("id_card");
-    expect(findTools("  ", zh)).toEqual([]);
-    // Written in the other script or in full width.
-    expect(findTools("证件", zh)).toEqual(findTools("證件", zh));
-    expect(findTools("水印", zh)).toContain("watermark");
-    expect(findTools("ＷＯＲＤ", zh)[0]).toBe("word");
-    // In English a word is found from its start: "id" is not in "grid".
-    expect(findTools("id", words(0))).toContain("id_card");
-    expect(findTools("id", words(0))).not.toContain("collage");
-    // Every tool is found by its own name, in every language, among the first three.
-    for (const lang of [0, 1, 2] as const) for (const id of TOOL_IDS) if (id !== "all") expect(findTools(words(lang)(id)[0] as string, words(lang)).slice(0, 3), `${id} ${lang}`).toContain(id);
+  describe("finds tools", () => {
+    const words = (locale: "en" | "zh-Hant" | "zh-Hans") => {
+      const i18n = createAppI18n(locale);
+      return (id: ToolId) => toolWords(id, i18n);
+    };
+    const [en, hant, hans] = [words("en"), words("zh-Hant"), words("zh-Hans")];
+
+    it("by name and by extra words", () => {
+      expect(findTools("馬賽克", hant)).toEqual(["redact"]);
+      expect(findTools("轉 word", hant)[0]).toBe("word");
+      expect(findTools("身分證", hant)[0]).toBe("id_card");
+      expect(findTools("  ", hant)).toEqual([]);
+      // Written in the other script or in full width.
+      expect(findTools("证件", hant)).toEqual(findTools("證件", hant));
+      expect(findTools("水印", hant)).toContain("watermark");
+      expect(findTools("ＷＯＲＤ", hant)[0]).toBe("word");
+      // In English a word is found from its start: "id" is not in "grid".
+      expect(findTools("id", en)).toContain("id_card");
+      expect(findTools("id", en)).not.toContain("collage");
+    });
+
+    it("every one by its own name and in plain words, in every language, among the first three", () => {
+      for (const w of [en, hant, hans])
+        for (const id of TOOL_IDS)
+          if (id !== "all") for (const said of w(id).slice(0, 2)) expect(findTools(said, w).slice(0, 3), `${id}: ${said}`).toContain(id);
+    });
+
+    it("a slip from the till leads to the scan and to the table of invoices", () => {
+      for (const [q, w] of [["小票", hans], ["小票", hant], ["收據", hant], ["收据", hans], ["receipt", en], ["receipts", en]] as const) {
+        const found = findTools(q, w).slice(0, 3);
+        expect(found, q).toContain("invoice");
+        if (q !== "receipts") expect(found, q).toContain("receipt");
+      }
+    });
+
+    it("the way people talk", () => {
+      const said: [string, ToolId][] = [
+        ["签字", "sign"], ["發不出去", "compress"], ["发不出去", "compress"], ["太大", "compress"], ["抄下来", "text"], ["扫一扫", "qr_scan"], ["看不懂", "translate"],
+        ["合在一起", "merge"], ["换手机", "backup"], ["过期", "remind"], ["上鎖", "encrypt"], ["锁起来", "encrypt"], ["遮住", "redact"], ["不会做", "solve"], ["橡皮擦", "no_handwriting"],
+        ["怎么把图片变成 PDF", "pdf"], ["我想把文件压小一点", "compress"], ["帮我翻译一下", "translate"], ["去掉手写的字", "no_handwriting"], ["給合約簽名", "sign"],
+      ];
+      for (const [q, id] of said) for (const w of [hant, hans]) expect(findTools(q, w).slice(0, 3), q).toContain(id);
+      const english: [string, ToolId][] = [["too big", "compress"], ["how do I make a file smaller", "compress"], ["remove handwriting", "no_handwriting"], ["turn a picture into a pdf", "pdf"], ["sign a contract", "sign"], ["new phone", "backup"]];
+      for (const [q, id] of english) expect(findTools(q, en).slice(0, 3), q).toContain(id);
+    });
+
+    it("none where nothing fits", () => {
+      for (const q of ["王小明", "台積電", "龘"]) expect(findTools(q, hant), q).toEqual([]);
+      expect(findTools("costco", en)).toEqual([]);
+    });
   });
 });
 

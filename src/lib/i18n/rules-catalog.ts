@@ -3,7 +3,7 @@ import type { Row } from "./format.ts";
 
 export const RULES_CATALOG = {
   "ru.title": ["Filing rules", "自動歸檔", "自动归档"],
-  "ru.desc": ["Papers that file themselves", "什麼文件放哪裡，由你決定", "什么文档放哪里，由你决定"],
+  "ru.desc": ["Papers that file themselves", "什麼文件放哪裡，由你決定", "什么文件放哪里，由你决定"],
 
   // The list -------------------------------------------------------------------------------
   "ru.empty": ["Papers that file themselves", "同樣的文件，放好一次就夠", "同样的文档，放好一次就够"],

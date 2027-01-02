@@ -136,7 +136,7 @@ sees and what is written into the PDF are drawn by the same code.
 
 | Path | What |
 | --- | --- |
-| `app/` | Routes. `(tabs)`: Home, Documents, Scan, Toolbox, Me. `camera`, `review`, `crop`: a scan from photo to document. `document/[id]`: the viewer. `doc/[id]/*`: one tool, one document. `tools/*`: tools with a start of their own. |
+| `app/` | Routes. `index`: home. `search`: "What do you want to do?", files and functions in one field. `documents`, `tools` (all functions), `me`. `camera`, `review`, `crop`: a scan from photo to document. `document/[id]`: the viewer. `doc/[id]/*`: one tool, one document. `tools/*`: tools with a start of their own. |
 | `src/lib/` | Plain TypeScript without React Native, unit-tested: library, page states and versions, capture pipeline, list of all tools, settings, sync bridge, texts in English, 繁體中文 and 简体中文. |
 | `src/native/` | The phone: engine client, documents (`docs.ts` is the API every screen uses), models, text recognition, sync, sharing. |
 | `src/state/`, `src/ui/` | Hooks and components. Pictures and icons come from `@freedomscan/ui/art`. |

@@ -1,10 +1,10 @@
 /**
- * Every tool of the app, once. Home, the toolbox, the camera's "all tools" sheet, the document
+ * Every tool of the app, once. "What do you want to do?", "All functions", the camera's sheet, the document
  * menu and tool search all read this list. Ids are the names of the icons in @freedomscan/ui/art.
  */
 import { searchFold } from "@freedomscan/core";
 import type { CaptureMode, Shortcut, UseProfile } from "@freedomscan/schema";
-import type { IconArt, SceneArt } from "@freedomscan/ui/art/native";
+import type { IconArt } from "@freedomscan/ui/art/native";
 import type { HueName } from "@freedomscan/ui/tokens";
 
 export type ToolId = IconArt;
@@ -178,97 +178,19 @@ export function docRoute(id: ToolId, docId: string): string | null {
 // Layouts
 // ---------------------------------------------------------------------------------------------
 
-/** One row of the toolbox: large cards with pictures, or a card of icons. */
-export type ToolRow =
-  | { row: "tall"; tools: readonly [SceneTool, SceneTool] }
-  /** One tall card beside two flat ones. */
-  | { row: "tall-left" | "tall-right"; tall: SceneTool; wide: readonly [SceneTool, SceneTool] }
-  | { row: "wide"; tools: readonly [SceneTool, SceneTool] }
-  | { row: "third"; tools: readonly [SceneTool, SceneTool, SceneTool] }
-  | { row: "icons"; tools: readonly ToolId[] };
-
-/** A tool with its picture (usually the one of the same name). */
-export interface SceneTool {
-  id: ToolId;
-  scene: SceneArt;
-}
-const s = (id: ToolId, scene: SceneArt = id as SceneArt): SceneTool => ({ id, scene });
-
-export interface ToolSection {
-  id: "scan" | "convert" | "edit" | "read" | "learn" | "import" | "handy" | "more";
-  rows: readonly ToolRow[];
-}
-
-export const TOOLBOX: readonly ToolSection[] = [
-  {
-    id: "scan",
-    rows: [
-      { row: "tall-left", tall: s("id_card"), wide: [s("id_photo"), s("book")] },
-      { row: "icons", tools: ["scan", "exam", "receipt", "customs", "whiteboard", "slides", "handwriting_pad", "copies"] },
-    ],
-  },
-  {
-    id: "convert",
-    rows: [
-      { row: "third", tools: [s("word"), s("excel"), s("ppt")] },
-      { row: "wide", tools: [s("pages_to_images", "images"), s("long_image")] },
-    ],
-  },
-  {
-    id: "read",
-    rows: [
-      { row: "tall", tools: [s("text"), s("translate")] },
-      { row: "wide", tools: [s("invoice"), s("statement")] },
-      { row: "third", tools: [s("formula"), s("compare"), s("tamper")] },
-    ],
-  },
-  {
-    id: "edit",
-    rows: [
-      { row: "tall-right", tall: s("sign"), wide: [s("erase"), s("edit_text")] },
-      { row: "tall-left", tall: s("watermark"), wide: [s("no_handwriting"), s("collage")] },
-      { row: "icons", tools: ["merge", "split", "compress", "encrypt", "pages", "fill_form", "redact", "title"] },
-    ],
-  },
-  {
-    id: "learn",
-    rows: [
-      { row: "tall-left", tall: s("solve"), wide: [s("grade"), s("mistakes")] },
-      { row: "wide", tools: [s("resume"), s("photo_hd")] },
-    ],
-  },
-  {
-    id: "handy",
-    rows: [
-      { row: "wide", tools: [s("count"), s("qr_scan", "qr")] },
-      { row: "wide", tools: [s("stamp_camera"), s("evidence")] },
-      { row: "wide", tools: [s("import_images"), s("import_files")] },
-    ],
-  },
-  {
-    id: "more",
-    rows: [
-      { row: "third", tools: [s("print"), s("send_pc"), s("backup")] },
-      { row: "icons", tools: ["wallet", "remind", "to_album", "qr_make", "greeting", "pdf", "flatten", "retouch"] },
-    ],
-  },
-];
-
 export interface ToolGroup {
-  id: "scan" | "convert" | "edit" | "read" | "learn" | "photo" | "special" | "output";
+  id: "scan" | "convert" | "read" | "edit" | "write" | "send";
   tools: readonly ToolId[];
 }
 
-/** The "all tools" sheet: every tool as an icon, by what it is for. */
+/** Everything the app can do, by what somebody wants: "All functions", and the camera's sheet. Every tool stands here once. */
 export const ALL_TOOLS: readonly ToolGroup[] = [
-  { id: "scan", tools: ["scan", "id_card", "book", "exam", "receipt", "customs", "whiteboard", "slides", "handwriting_pad"] },
+  { id: "scan", tools: ["scan", "id_card", "receipt", "exam", "book", "handwriting_pad", "whiteboard", "slides", "customs", "student_card", "stamp_camera", "evidence", "count", "qr_scan"] },
   { id: "convert", tools: ["word", "excel", "ppt", "pdf", "pages_to_images", "long_image"] },
-  { id: "read", tools: ["text", "translate", "formula", "invoice", "statement", "compare", "qr_scan", "tamper"] },
-  { id: "edit", tools: ["sign", "watermark", "erase", "edit_text", "no_handwriting", "redact", "fill_form", "title", "pages", "merge", "split", "compress", "encrypt", "collage", "flatten"] },
-  { id: "learn", tools: ["solve", "grade", "mistakes", "ask", "summary", "proofread", "polish", "coedit", "beautify", "resume"] },
-  { id: "photo", tools: ["id_photo", "photo_hd", "retouch"] },
-  { id: "special", tools: ["stamp_camera", "count", "evidence", "greeting", "qr_make"] },
-  { id: "output", tools: ["print", "send_pc", "to_album", "wallet", "remind", "backup", "import_images", "import_files"] },
+  { id: "read", tools: ["text", "translate", "formula", "invoice", "statement", "compare", "tamper"] },
+  { id: "edit", tools: ["sign", "watermark", "no_handwriting", "erase", "edit_text", "redact", "fill_form", "title", "pages", "merge", "split", "compress", "encrypt", "collage", "flatten", "retouch", "photo_hd"] },
+  { id: "write", tools: ["solve", "grade", "mistakes", "ask", "summary", "proofread", "polish", "coedit", "beautify", "resume"] },
+  { id: "send", tools: ["print", "send_pc", "to_album", "backup", "import_images", "import_files", "copies", "id_photo", "wallet", "remind", "qr_make", "greeting", "guide"] },
 ];
 
 export type AiTab = "general" | "study" | "edit" | "write";
@@ -279,8 +201,9 @@ export const AI_TABS: readonly { id: AiTab; tools: readonly ToolId[] }[] = [
   { id: "write", tools: ["retouch", "proofread", "polish", "coedit", "beautify"] },
 ];
 
-/** Home: seven tools, then "all tools". The user's purposes come first. */
-const HOME_DEFAULT: readonly ToolId[] = ["id_card", "text", "word", "excel", "id_photo", "no_handwriting", "translate"];
+/** How many things "What do you want to do?" lists by itself. */
+export const COMMON = 7;
+const USUAL: readonly ToolId[] = ["no_handwriting", "word", "text", "sign", "id_card", "translate", "compress"];
 const SHORTCUT_TOOL: Record<Shortcut, ToolId> = {
   exam_clean: "no_handwriting",
   book_scan: "book",
@@ -304,15 +227,22 @@ export const shortcutTool = (x: Shortcut): ToolId => SHORTCUT_TOOL[x];
 const isTool = (id: string): id is ToolId => id !== "all" && id in DEFS;
 
 /**
- * The tools on the home screen: the user's choice (saved names may be from another version), or what suits their use.
- * Who skipped the question about it gets the ordinary ones. Home and the page that arranges them both ask here: when
- * each had its own idea of "skipped", the page listed tools that were not on home.
+ * What "What do you want to do?" lists: the user's choice (saved names may be from another version), or what suits their
+ * use, then the usual things. The page that arranges them asks here, too, so that both always show the same.
  */
-export function homeTools(profile: Pick<UseProfile, "uses" | "shortcuts">, chosen?: readonly string[] | null): ToolId[] {
+export function commonTools(profile: Pick<UseProfile, "uses" | "shortcuts">, chosen?: readonly string[] | null): ToolId[] {
   const own = (chosen ?? []).filter(isTool);
   const forUse = profile.uses.length > 0 ? profile.shortcuts.filter((x) => x !== "scan").map(shortcutTool) : [];
-  return [...new Set(own.length > 0 ? own : [...forUse, ...HOME_DEFAULT])].slice(0, 7);
+  return [...new Set(own.length > 0 ? own : [...forUse, ...USUAL])].slice(0, COMMON);
 }
+
+/** What a tool is known by: its name, what it does in plain words, other words for it ("小票", "發不出去"), its id. */
+export const toolWords = (id: ToolId, i18n: { t: (key: string) => string; has: (key: string) => boolean }): string[] => [
+  i18n.t(`tool2.${id}`),
+  i18n.t(`act.${id}`),
+  i18n.has(`tool2.${id}.k`) ? i18n.t(`tool2.${id}.k`) : "",
+  id.replace(/_/g, " "),
+];
 
 /** Where `word` starts in `text`: Chinese anywhere, letters only at the start of a word ("id" is not in "grid"). */
 function startOf(text: string, word: string): number {
@@ -321,15 +251,36 @@ function startOf(text: string, word: string): number {
   return -1;
 }
 
+/** What people put around the thing they want: "怎么把图片变成 PDF", "how do I make a PDF smaller". */
+const AROUND = new RegExp(
+  ["怎麼樣?", "怎么样?", "怎樣", "怎样", "如何", "我想要?", "我要", "幫我", "帮我", "請問?", "请问?", "可以", "能不能", "一下子?", "一[點点]", "這個", "这个", "什麼", "什么", "[把將将給给的嗎吗呢啊了]"].join("|"),
+  "g",
+);
+const SMALL = new Set("a an the i to my me of on in it is this that can do does how want need please make get from for with into and".split(" "));
+
+/** A sentence in pieces that can be found one by one: words, and Chinese two characters at a time. */
+function piecesOf(query: string): string[] {
+  const out: string[] = [];
+  for (const run of query.replace(AROUND, " ").match(/[a-z0-9]+|[\u3400-\u9fff]+/g) ?? []) {
+    if (/^[a-z0-9]/.test(run)) {
+      if (!SMALL.has(run)) out.push(run);
+    } else if (run.length === 1) out.push(run);
+    else for (let i = 0; i + 2 <= run.length; i++) out.push(run.slice(i, i + 2));
+  }
+  return [...new Set(out)];
+}
+
 /**
- * Tool search. `words` gives what a tool is known by, the most telling first (name, extra words, description):
- * tools found by their name come first. 证件 finds 證件.
+ * Tool search. `words` gives what a tool is known by, the most telling first (name, what it does in plain words, extra
+ * words, description): tools found by their name come first. 证件 finds 證件. A sentence that no tool has word for word
+ * ("去掉手写的字") finds those that have at least half of it.
  */
 export function findTools(query: string, words: (id: ToolId) => readonly string[]): ToolId[] {
-  const terms = searchFold(query).split(/\s+/).filter(Boolean);
+  const asked = searchFold(query);
+  const terms = asked.split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
-  const scored = TOOL_IDS.filter((id) => id !== "all").flatMap((id) => {
-    const texts = words(id).map(searchFold);
+  const known = TOOL_IDS.filter((id) => id !== "all").map((id) => ({ id, texts: words(id).map(searchFold) }));
+  const exact = known.flatMap(({ id, texts }) => {
     // A word counts where it is found first; the tool is as good as its best word.
     const places = terms.map((q) => {
       const n = texts.findIndex((x) => startOf(x, q) >= 0);
@@ -337,5 +288,12 @@ export function findTools(query: string, words: (id: ToolId) => readonly string[
     });
     return places.includes(-1) ? [] : [{ id, at: Math.min(...places) }];
   });
-  return scored.sort((a, b) => a.at - b.at).map((x) => x.id);
+  if (exact.length > 0) return exact.sort((a, b) => a.at - b.at).map((x) => x.id);
+  const pieces = piecesOf(asked);
+  if (pieces.length < 2) return pieces[0] && pieces[0] !== asked ? findTools(pieces[0], words) : [];
+  return known
+    .map(({ id, texts }) => ({ id, share: pieces.filter((q) => texts.some((x) => startOf(x, q) >= 0)).length / pieces.length, at: Math.min(...pieces.map((q) => texts.findIndex((x) => startOf(x, q) >= 0)).filter((n) => n >= 0)) }))
+    .filter((x) => x.share >= 0.5)
+    .sort((a, b) => b.share - a.share || a.at - b.at)
+    .map((x) => x.id);
 }

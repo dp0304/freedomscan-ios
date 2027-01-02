@@ -284,5 +284,21 @@ export function docThumbUri(files: Pick<FileStore, "uri">, doc: Pick<DocumentRec
   if (!uri) known.set(doc.id, (uri = files.uri(thumbPath(doc.id))));
   return `${uri}?v=${doc.versionNumber}-${doc.updatedAt.replace(/[^0-9]/g, "")}`;
 }
+/**
+ * The picture of a document's first page at its full size, where a paper stands large: the thumbnail has 320 pixels, and of
+ * a long receipt only 80 across. Null when there is none yet (a PDF nobody opened, a document that lies in the cloud):
+ * nothing is drawn or fetched for it here.
+ */
+export async function pagePictureUri(files: Pick<FileStore, "uri" | "readText">, doc: Pick<DocumentRecord, "id" | "versionNumber">): Promise<string | null> {
+  try {
+    const s = JSON.parse(await files.readText(statePath(doc.id))) as Partial<DocState>;
+    // Older than the document: sync has replaced the file, the pages follow when it is opened.
+    const image = (s.version ?? 0) >= doc.versionNumber ? s.pages?.[0]?.image : undefined;
+    return image ? files.uri(image) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Every row of every list asks for its picture each time it is drawn, and the file system answers slowly. */
 const thumbs = new WeakMap<object, Map<string, string>>();

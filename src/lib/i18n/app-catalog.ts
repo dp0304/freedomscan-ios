@@ -13,6 +13,7 @@ import { DOCS_CATALOG } from "./docs-catalog.ts";
 import { FINANCE_CATALOG } from "./finance-catalog.ts";
 import { FORMS_CATALOG } from "./forms-catalog.ts";
 import { GOOGLE_CATALOG } from "./google-catalog.ts";
+import { HOME_CATALOG } from "./home-catalog.ts";
 import { ONBOARDING_CATALOG } from "./onboarding-catalog.ts";
 import { PICTURE_CATALOG } from "./picture-catalog.ts";
 import { READ_CATALOG } from "./read-catalog.ts";
@@ -26,6 +27,7 @@ import { UI_CATALOG } from "./ui-catalog.ts";
 export const APP_CATALOG = {
   ...TOOLS_CATALOG,
   ...UI_CATALOG,
+  ...HOME_CATALOG,
   ...DOCS_CATALOG,
   ...CAPTURE_CATALOG,
   ...EDIT_CATALOG,
@@ -64,7 +66,6 @@ export const APP_CATALOG = {
   "m.ob.firstScan.go": ["Scan now", "開始掃描", "开始扫描"],
 
   // Tabs / scan button -------------------------------------------------------------------
-  "m.scan.longPressHint": ["Long-press to choose a mode", "長按可以選模式", "长按可以选模式"],
   "m.scan.chooseMode": ["Choose a mode", "選擇模式", "选择模式"],
 
   // Home ---------------------------------------------------------------------------------
@@ -83,7 +84,6 @@ export const APP_CATALOG = {
   "m.basic.d": ["To use this, agree to the privacy policy first.", "要使用這項功能，請先同意隱私政策。", "要使用这项功能，请先同意隐私政策。"],
   "m.basic.go": ["Read the privacy policy", "閱讀隱私政策", "阅读隐私政策"],
   "m.basic.agree": ["You can withdraw this at any time in Privacy and lock.", "同意後隨時可以在「隱私與鎖定」撤回。", "同意后随时可以在“隐私与锁定”撤回。"],
-  "m.home.expiringRow": ["{date} · {relative}", "{date} · {relative}", "{date} · {relative}"],
   "m.home.empty.title": ["No documents yet", "還沒有文件", "还没有文档"],
   "m.home.empty.body": [
     "Scan your first piece of paper, or bring in photos you already took.",
@@ -112,11 +112,10 @@ export const APP_CATALOG = {
   "m.docs.folderEmpty": ["This folder is empty.", "這個資料夾是空的。", "这个文件夹是空的。"],
 
   // Search -------------------------------------------------------------------------------
-  "m.search.results": ["{count, plural, one {# result} other {# results}}", "{count} 筆結果", "{count} 条结果"],
 
   // Trash --------------------------------------------------------------------------------
   "m.trash.emptyTitle": ["Trash is empty", "回收桶是空的", "回收站是空的"],
-  "m.trash.emptyBody": ["Deleted documents stay here for {days} days.", "刪除的文件會在這裡保留 {days} 天。", "删除的文档会在这里保留 {days} 天。"],
+  "m.trash.emptyBody": ["Deleted documents stay here for {days} days.", "刪除的文件會在這裡保留 {days} 天。", "删除的文件会在这里保留 {days} 天。"],
   "m.trash.daysLeft": ["{count, plural, one {# day left} other {# days left}}", "還剩 {count} 天", "还剩 {count} 天"],
   "m.trash.deleteForever": ["Delete forever", "永久刪除", "永久删除"],
   "m.trash.deleteForever.confirm": [

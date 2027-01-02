@@ -61,6 +61,8 @@ export function PaperThumb({
   uri,
   width,
   maxHeight,
+  crop,
+  sharp,
   aspect,
   pages = 1,
   seed = "",
@@ -73,6 +75,10 @@ export function PaperThumb({
   uri?: string | null;
   width: number;
   maxHeight?: number;
+  /** A page longer than this keeps its width and shows its top: a receipt among papers would be a thread otherwise. */
+  crop?: number;
+  /** The same page with more pixels, laid over the thumbnail as soon as it is there. */
+  sharp?: string | null;
   aspect?: number;
   pages?: number;
   seed?: string;
@@ -95,10 +101,11 @@ export function PaperThumb({
   }
   w = Math.round(w);
   h = Math.round(h);
+  const shown = crop ? Math.min(h, crop) : h;
   const showImage = Boolean(uri) && failed !== uri;
-  const sheet = (extra?: StyleProp<ViewStyle>) => [{ width: w, height: h, borderRadius: radius.paper, backgroundColor: c.paper, boxShadow: shadow.paper }, extra];
+  const sheet = (extra?: StyleProp<ViewStyle>) => [{ width: w, height: shown, borderRadius: radius.paper, backgroundColor: c.paper, boxShadow: shadow.paper }, extra];
   return (
-    <View style={[{ width: w + (pages > 1 ? 4 : 0), height: h + (pages > 1 ? 4 : 0) }, style]}>
+    <View style={[{ width: w + (pages > 1 ? 4 : 0), height: shown + (pages > 1 ? 4 : 0) }, style]}>
       {pages > 1 ? <View style={sheet({ position: "absolute", left: 4, top: 4, opacity: 0.75 })} /> : null}
       <View style={[sheet(), { overflow: "hidden" }]}>
         {showImage ? (
@@ -119,6 +126,7 @@ export function PaperThumb({
         ) : (
           <PaperLines width={w} height={h} seed={seed} />
         )}
+        {sharp && showImage ? <Image source={{ uri: sharp }} resizeMethod="resize" resizeMode="cover" fadeDuration={120} style={{ position: "absolute", left: 0, top: 0, width: w, height: h }} accessibilityIgnoresInvertColors /> : null}
         {dim && scheme === "dark" ? <View pointerEvents="none" style={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: fx.paperDim }} /> : null}
         {children}
       </View>

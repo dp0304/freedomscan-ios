@@ -84,8 +84,7 @@ export default function Import() {
       sessionStore.clear();
       forgetAllPages();
     }
-    if (router.canGoBack()) goBack();
-    else router.replace("/(tabs)");
+    goBack();
   };
 
   useBack(leave);
@@ -148,7 +147,7 @@ export default function Import() {
     if (then || records.length === 1) return open(first.id);
     toast(t("im.done", { count: records.length }), { tone: "success" });
     if (from === "share") clearIncoming();
-    router.replace("/(tabs)/documents");
+    router.replace("/documents");
   };
 
   const fromPhotos = async () => {

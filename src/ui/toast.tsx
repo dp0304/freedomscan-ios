@@ -1,7 +1,7 @@
 /**
  * Toasts (spec › Overlays › Toast): `inverse` pill with `onInverse` text, 24 radius, `lg` shadow,
  * a leading status icon and an optional action (Undo) in the inverse scheme's link colour.
- * Shown above the tab bar / bottom bar of the current screen for as long as it takes to read
+ * Shown above the bar at the bottom of the current screen for as long as it takes to read
  * (`toastTime`), or until it is touched; slides in, or fades with reduced motion.
  */
 import { useIsFocused, usePathname } from "expo-router";
@@ -12,7 +12,7 @@ import { toastTime } from "../lib/toast-time.ts";
 import { Icon, type IconName } from "./icons.tsx";
 import { Txt } from "./kit.tsx";
 import { duration, ease, easeExit, useReducedMotion } from "./motion.ts";
-import { LIGHT_THEME, pageInset, radius, scanButtonRise, tabBarHeight, ThemeContext, themeFor, useTheme } from "./theme.ts";
+import { LIGHT_THEME, pageInset, radius, ThemeContext, themeFor, useTheme } from "./theme.ts";
 
 export type ToastTone = "neutral" | "success" | "warning" | "error";
 type Action = { label: string; onPress: () => void };
@@ -63,7 +63,6 @@ const dismiss = (id: number) => {
 /** How far the system's picture of what was copied reaches up from its own bar at the bottom. */
 const COPY_PICTURE = 100;
 
-const TAB_ROUTES = new Set(["/", "/documents", "/tools", "/me"]);
 /** Screens with one button pinned to the bottom. */
 const BUTTON_ROUTES = new Set(["/crop", "/onboarding", "/wallet", "/move", "/me/rules", "/me/rules-edit", "/me/rules-try"]);
 
@@ -84,9 +83,8 @@ export function useToastLift(height: number): void {
   }, [focused, height]);
 }
 
-/** Room to leave under the toast on the other screens: the tab bar, a bottom action bar, or nothing. */
+/** Room to leave under the toast on the other screens: a bottom action bar, or nothing. */
 function obstruction(pathname: string): number {
-  if (TAB_ROUTES.has(pathname)) return tabBarHeight + scanButtonRise;
   if (pathname.startsWith("/document/")) return 122;
   if (pathname === "/review") return 190;
   if (BUTTON_ROUTES.has(pathname) || pathname.startsWith("/tools/") || pathname.startsWith("/doc/")) return 78;

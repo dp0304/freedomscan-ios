@@ -1,4 +1,4 @@
-/** Every tool as an icon, grouped by what it is for (camera sheet, toolbox search page). */
+/** Every tool as an icon, grouped by what it is for (the camera's sheet). */
 import { View } from "react-native";
 import { ALL_TOOLS, type ToolId } from "../lib/tools.ts";
 import { useApp } from "../state/app.tsx";
@@ -10,7 +10,7 @@ export function AllTools({ onTool }: { onTool: (id: ToolId) => void }) {
     <View style={{ gap: 22 }}>
       {ALL_TOOLS.map((g) => (
         <View key={g.id}>
-          <SectionTitle title={t(g.id === "photo" ? "tb.photo" : g.id === "special" ? "tb.special" : g.id === "output" ? "tb.more.output" : `tb.${g.id}`)} />
+          <SectionTitle title={t(`al.${g.id}`)} />
           <ToolGrid tools={g.tools} size={44} onTool={onTool} />
         </View>
       ))}

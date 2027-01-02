@@ -1,5 +1,5 @@
 /**
- * The top bar of every screen that is not a tab: back, a title with a small line under it, actions. Drawn by the
+ * The top bar of every screen but the few with a large title (`screen.tsx`): back, a title with a small line under it, actions. Drawn by the
  * screen itself so that the title can be tapped and the line can tell what the app is doing.
  */
 import { router } from "expo-router";
@@ -17,7 +17,7 @@ import { barHeight, isCjkText, useTheme } from "./theme.ts";
 /** Back, or home when the screen was opened from a notification or a link. */
 export function goBack(): void {
   if (router.canGoBack()) router.back();
-  else router.replace("/(tabs)");
+  else router.replace("/");
 }
 
 export function NavBar({

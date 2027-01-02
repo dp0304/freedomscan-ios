@@ -42,8 +42,9 @@ export default function Onboarding() {
   const o = settings.onboarding;
   /** A button that knows where to go next does it itself. */
   const leaving = useRef(false);
+  // Started again from the settings, home lies below: one is enough.
   useEffect(() => {
-    if (o.step === "done" && !leaving.current) router.replace("/(tabs)");
+    if (o.step === "done" && !leaving.current) router.dismissTo("/");
   }, [o.step]);
   useBack(canGoBack(o) ? () => onboard({ type: "BACK" }) : null);
 
@@ -61,7 +62,7 @@ export default function Onboarding() {
   const finishWith = (path: string) => {
     leaving.current = true;
     onboard({ type: o.step === "camera" ? "SKIP_CAMERA" : "SKIP_FIRST_SCAN" });
-    router.replace("/(tabs)");
+    router.dismissTo("/");
     router.push(path as never);
   };
 

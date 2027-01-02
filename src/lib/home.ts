@@ -1,21 +1,19 @@
 /**
- * Use profile & home screen model (§3.1, §7.4, §8.3, §13.3).
- * - Shortcuts: concatenate each chosen use's 4 shortcuts in selection order, de-duplicate,
- *   first 4 on the home screen, the rest under "More". Skipped → generic set + document mode.
+ * What the use somebody chose sets up, and what the home screen shows (§3.1, §7.4, §13.3).
+ * - Shortcuts: each chosen use's 4 shortcuts in selection order, de-duplicated. They lead the list of
+ *   "What do you want to do?" (`commonTools`). Skipped → generic set + document mode.
  * - Camera default mode: the first chosen use's mode (applications → ID card).
- * - Sections: per use (§7.4) + search and "recent" for everyone; "to review" appears for everyone
- *   whenever a document carries a "please confirm" (§8.3).
  */
 import {
   CaptureMode,
   USE_CASE_CAMERA_MODE,
   USE_CASE_SHORTCUTS,
   type DocumentType,
+  type Field,
   type Shortcut,
   type UseCase,
   type UseProfile,
 } from "@freedomscan/schema";
-import { daysBetween, parseIsoDate } from "./time.ts";
 
 export const GENERIC_SHORTCUTS: Shortcut[] = ["scan", "id_front_back", "extract_text", "compress_to_size"];
 
@@ -47,163 +45,73 @@ export function buildUseProfile(uses: readonly UseCase[]): UseProfile {
   };
 }
 
-export type HomeSectionId =
-  | "review_today"
-  | "recent_handouts"
-  | "to_review"
-  | "expiring"
-  | "family_recent"
-  | "active_packets"
-  | "id_expiring"
-  | "recent";
-
-export const USE_CASE_SECTIONS: Record<UseCase, HomeSectionId[]> = {
-  study: ["review_today", "recent_handouts"],
-  work: ["to_review", "recent"],
-  household: ["expiring", "to_review", "family_recent"],
-  applications: ["active_packets", "id_expiring"],
-};
-
-/** Section order for the home screen. "recent" is always last; "to_review" always present. */
-export function homeSectionOrder(uses: readonly UseCase[]): HomeSectionId[] {
-  const base = uses.length === 0 ? (["to_review", "expiring"] as HomeSectionId[]) : uses.flatMap((u) => USE_CASE_SECTIONS[u]);
-  const order: HomeSectionId[] = dedupe(base).filter((s) => s !== "recent");
-  if (!order.includes("to_review")) order.push("to_review");
-  order.push("recent");
-  return order;
-}
-
 // ---------------------------------------------------------------------------
-// Home model: which sections have something to show
+// The home screen: one paper in front, the others below it
 // ---------------------------------------------------------------------------
 
-export interface HomeDocument {
-  id: string;
-  title: string;
-  type: DocumentType;
-  folderPath: string;
-  documentDate: string | null;
-  capturedAt: string;
-  needsReview: boolean;
-  thumbnailUri?: string;
-}
+/** What is due within a month stands on the home screen, however long ago it was scanned. */
+export const SOON_DAYS = 30;
+/** How many papers stand below the first one; the rest is behind "all files". Three, two or four go into a row. */
+export const SHELF = 24;
+/** So many scans and edits that wait have a row of their own; the others come out with one tap. */
+export const ROWS = 3;
 
-export interface HomeReminder {
-  id: string;
-  documentId: string | null;
-  title: string;
-  dueDate: string;
-  documentType?: DocumentType;
-}
-
-export interface HomeInput {
-  uses: readonly UseCase[];
-  recent: HomeDocument[];
-  toReview: HomeDocument[];
-  reminders: HomeReminder[];
-  mistakesDueToday: number;
-  activePackets: { id: string; title: string; missing: number }[];
-  familyRecent: HomeDocument[];
-  today: Date;
-  /** "Expiring" window in days (default 90). */
-  expiringWithinDays?: number;
-}
-
-export interface ExpiringItem extends HomeReminder {
-  daysLeft: number;
-}
-
-export type HomeSection =
-  | { id: "review_today"; count: number }
-  | { id: "recent_handouts"; items: HomeDocument[] }
-  | { id: "to_review"; items: HomeDocument[] }
-  | { id: "expiring"; items: ExpiringItem[] }
-  | { id: "id_expiring"; items: ExpiringItem[] }
-  | { id: "family_recent"; items: HomeDocument[] }
-  | { id: "active_packets"; items: { id: string; title: string; missing: number }[] }
-  | { id: "recent"; items: HomeDocument[] };
-
-const ID_TYPES: ReadonlySet<DocumentType> = new Set<DocumentType>(["id_card", "passport", "drivers_license", "insurance_card"]);
-const HANDOUT_TYPES: ReadonlySet<DocumentType> = new Set<DocumentType>(["notes", "exam_paper", "other"]);
-
-export function expiringItems(reminders: HomeReminder[], today: Date, withinDays: number): ExpiringItem[] {
-  return reminders
-    .map((r) => {
-      const due = parseIsoDate(r.dueDate);
-      return due ? { ...r, daysLeft: daysBetween(today, due) } : null;
-    })
-    .filter((r): r is ExpiringItem => r !== null && r.daysLeft >= 0 && r.daysLeft <= withinDays)
-    .sort((a, b) => a.daysLeft - b.daysLeft);
+export interface HomeView<W, D> {
+  /** The paper in front: what came in or was left last. Null: there is nothing at all. */
+  first: { kind: "waiting"; item: W } | { kind: "doc"; doc: D } | null;
+  /** The other scans and edits that wait, the latest first. All of them: none may be forgotten. */
+  waiting: W[];
+  /** The papers below. */
+  shelf: D[];
 }
 
 /**
- * Sections to render, in order. Empty sections are dropped except "recent", which shows the
- * §13.17 empty state ("No documents yet…") when the library is empty.
+ * `waiting`: scans and edits nobody has saved yet. `recent`: the library, what came in last first. `due`: documents with
+ * a day that is near, the soonest first; they stand right behind the newest paper, because nobody scrolls for a bill.
  */
-export function buildHomeModel(input: HomeInput): HomeSection[] {
-  const within = input.expiringWithinDays ?? 90;
-  const expiring = expiringItems(input.reminders, input.today, within);
-  const out: HomeSection[] = [];
-  for (const id of homeSectionOrder(input.uses)) {
-    switch (id) {
-      case "review_today":
-        if (input.mistakesDueToday > 0) out.push({ id, count: input.mistakesDueToday });
-        break;
-      case "recent_handouts": {
-        const items = input.recent.filter((d) => HANDOUT_TYPES.has(d.type) && d.folderPath !== "").slice(0, 3);
-        if (items.length > 0) out.push({ id, items });
-        break;
-      }
-      case "to_review":
-        if (input.toReview.length > 0) out.push({ id, items: input.toReview.slice(0, 6) });
-        break;
-      case "expiring":
-        if (expiring.length > 0) out.push({ id, items: expiring.slice(0, 5) });
-        break;
-      case "id_expiring": {
-        const items = expiring.filter((e) => e.documentType && ID_TYPES.has(e.documentType));
-        // Avoid listing the same reminders twice when "expiring" is already shown.
-        const shownAlready = out.some((s) => s.id === "expiring");
-        if (items.length > 0 && !shownAlready) out.push({ id, items: items.slice(0, 5) });
-        break;
-      }
-      case "family_recent":
-        if (input.familyRecent.length > 0) out.push({ id, items: input.familyRecent.slice(0, 5) });
-        break;
-      case "active_packets":
-        if (input.activePackets.length > 0) out.push({ id, items: input.activePackets });
-        break;
-      case "recent":
-        out.push({ id, items: input.recent.slice(0, 10) });
-        break;
-    }
-  }
-  return out;
+export function homeView<W extends { at: string }, D extends { id: string; capturedAt: string }>({ waiting, recent, due }: { waiting: readonly W[]; recent: readonly D[]; due: readonly D[] }): HomeView<W, D> {
+  const open = [...waiting].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+  const [newest] = recent;
+  // What was left later than the last paper came in is what somebody was just doing.
+  const goOn = open[0] && (!newest || Date.parse(open[0].at) >= Date.parse(newest.capturedAt)) ? open[0] : null;
+  const first: HomeView<W, D>["first"] = goOn ? { kind: "waiting", item: goOn } : newest ? { kind: "doc", doc: newest } : null;
+  const shown = first?.kind === "doc" ? first.doc.id : null;
+  const papers = recent.filter((d) => d.id !== shown);
+  const soon = due.filter((d) => d.id !== shown);
+  const near = new Set(soon.map((d) => d.id));
+  const lead = papers.slice(0, 1).filter((d) => !near.has(d.id));
+  const rest = papers.slice(lead.length).filter((d) => !near.has(d.id));
+  return { first, waiting: goOn ? open.slice(1) : open, shelf: [...lead, ...soon, ...rest].slice(0, SHELF) };
 }
 
-/** Mode preselected on the camera: explicit request (long-press menu / shortcut) wins, then the use profile. */
-export function initialCameraMode(profile: UseProfile, requested?: string | null): CaptureMode {
-  return isCaptureMode(requested) ? requested : profile.cameraDefaultMode;
+/** "Just scanned" is true for an hour. */
+export const isJustNow = (capturedAt: string, now: Date): boolean => {
+  const ago = now.getTime() - Date.parse(capturedAt);
+  return ago > -60_000 && ago < 3_600_000;
+};
+
+/** The sum on a paper that is about one: what was paid, what has to be paid. Salaries and balances stay inside. */
+const AMOUNT: Partial<Record<DocumentType, string>> = { receipt: "total", invoice: "amount", bill: "amountDue" };
+export function amountOf(doc: { type: DocumentType; sensitivity: string; meta: { fields: readonly Field[] } }): Field | null {
+  const key = AMOUNT[doc.type];
+  if (!key || doc.sensitivity === "sensitive") return null;
+  const f = doc.meta.fields.find((x) => x.key === key);
+  const value = typeof f?.value === "string" ? Number(f.value.replace(/,/g, "")) : f?.value;
+  return f && typeof value === "number" && Number.isFinite(value) && value !== 0 ? { ...f, value } : null;
 }
+
+/**
+ * The home screen says one thing at a time, in one line: somebody who waits for an answer comes first, a proposal last.
+ * What is not said now is said when this one is dealt with.
+ */
+export const WORDS = ["requests", "arriving", "basic", "news", "remind"] as const;
+export type Word = (typeof WORDS)[number];
+export const firstWord = (has: Record<Word, boolean>): Word | null => WORDS.find((w) => has[w]) ?? null;
 
 const CAPTURE_MODES: ReadonlySet<string> = new Set<string>(CaptureMode.options);
 
 export function isCaptureMode(v: unknown): v is CaptureMode {
   return typeof v === "string" && CAPTURE_MODES.has(v);
-}
-
-// ---------------------------------------------------------------------------------------------
-// Home layout helpers (visual language › Mobile screens › Home)
-// ---------------------------------------------------------------------------------------------
-
-export type Greeting = "morning" | "afternoon" | "evening";
-
-/** Large-title greeting by local time: 05–11 morning, 12–17 afternoon, otherwise evening. */
-export function greetingFor(now: Date): Greeting {
-  const h = now.getHours();
-  if (h >= 5 && h < 12) return "morning";
-  if (h >= 12 && h < 18) return "afternoon";
-  return "evening";
 }
 
 export interface FolderPreview<F, D> {
@@ -215,7 +123,7 @@ export interface FolderPreview<F, D> {
 }
 
 /**
- * Folder cards for home and Documents: top-level folders with their document count and the three
+ * Folder cards for Documents: top-level folders with their document count and the three
  * most recently captured documents (subfolders included), in the repository's folder order, the empty ones last.
  */
 export function folderPreviews<F extends { path: string; parentId: string | null }, D extends { id: string; folderPath: string; capturedAt: string }>(

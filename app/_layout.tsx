@@ -70,7 +70,7 @@ function Root() {
   const app = useApp();
   const { t, locked } = app;
   const { c, scheme } = useTheme();
-  const arrived = useFirstScreen();
+  const arrived = useFirstScreen(app.settings.onboarding.step === "done");
   // The window behind screens and transitions follows the canvas, so nothing flashes black or white.
   useEffect(() => {
     void SystemUI.setBackgroundColorAsync(c.bg).catch(() => undefined);
@@ -130,7 +130,8 @@ function Root() {
           contentStyle: { backgroundColor: DARK_SCREENS.has(route.name) ? camera.background : c.bg },
         })}
       >
-        <Stack.Screen name="(tabs)" options={{ animation: "fade" }} />
+        <Stack.Screen name="index" options={{ animation: "fade" }} />
+        <Stack.Screen name="search" options={{ animation: "fade" }} />
         <Stack.Screen name="onboarding" options={{ gestureEnabled: false, animation: "fade" }} />
         <Stack.Screen name="camera" options={{ animation: "fade" }} />
         <Stack.Screen name="review" options={{ animation: "fade" }} />
@@ -160,11 +161,11 @@ function Root() {
 }
 
 /**
- * The app opens from its mark into the first screen. The start address only sends on, to home or to the first steps:
- * the splash used to go with it, and an empty page stood there before home came in from the side.
+ * The app opens from its mark into the first screen. The start address is the home screen, or sends on to the first steps:
+ * the splash used to go with it, and an empty page stood there before they came in from the side.
  */
-function useFirstScreen(): boolean {
-  const there = useSegments().length > 0;
+function useFirstScreen(welcomed: boolean): boolean {
+  const there = useSegments().length > 0 || welcomed;
   const [arrived, setArrived] = useState(there);
   useEffect(() => {
     if (there) setArrived(true);

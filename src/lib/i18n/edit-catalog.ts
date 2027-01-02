@@ -24,7 +24,7 @@ export const EDIT_CATALOG = {
   "ed.saving": ["Saving pages…", "正在儲存頁面…", "正在保存页面…"],
   "ed.saved": ["Saved. The version before it is kept.", "已儲存，改之前的版本也留著。", "已保存，改之前的版本也留着。"],
   "el.leave": ["Your changes are not saved yet", "修改還沒存", "修改还没存"],
-  "el.leave.d": ["Keep them and go on later from the home screen or from the document.", "先留著的話，之後從首頁或這份文件都能接著弄。", "先留着的话，之后从首页或这份文档都能接着弄。"],
+  "el.leave.d": ["Keep them and go on later from the home screen or from the document.", "先留著的話，之後從首頁或這份文件都能接著弄。", "先留着的话，之后从首页或这份文件都能接着弄。"],
   "el.edit": ["Unsaved changes", "改到一半，還沒存", "改到一半，还没存"],
   "el.fill": ["Unfinished form", "表格填到一半", "表格填到一半"],
   "el.at": ["Last changed {when}", "上次改：{when}", "上次改：{when}"],

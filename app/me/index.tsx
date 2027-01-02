@@ -23,7 +23,7 @@ import { Icon, type IconName } from "../../src/ui/icons.tsx";
 import { BAR_LABEL, IconButton, Txt } from "../../src/ui/kit.tsx";
 import { BrandTile } from "../../src/ui/paper.tsx";
 import { Press } from "../../src/ui/press.tsx";
-import { TabScreen } from "../../src/ui/screen.tsx";
+import { TitleScreen } from "../../src/ui/screen.tsx";
 import { NewsBell } from "../../src/ui/server/bell.tsx";
 import { placeIcon } from "../../src/ui/storage-place.ts";
 import { Hatch } from "../../src/ui/hatch.tsx";
@@ -44,7 +44,7 @@ export default function Me() {
   );
   const n = (v: number | undefined) => (v ? String(v) : "");
   return (
-    <TabScreen
+    <TitleScreen
       title={t("nav.me")}
       gap={22}
       actions={
@@ -67,6 +67,7 @@ export default function Me() {
       <Rows
         rows={[
           { icon: "profileCard", hue: "teal", label: t("dc.title"), desc: t("dc.desc"), go: "/me/cards" },
+          { icon: "wand", hue: "coral", label: t("al.ai"), desc: t("tb.ai.body"), go: "/ai" },
           { icon: "sparkle", hue: "violet", label: t("me2.ai"), desc: t("me2.ai.d"), go: "/me/ai" },
           { icon: "camera", hue: "cobalt", label: t("me2.scan"), desc: t("me2.scan.d"), go: "/me/scan" },
           { icon: "smartFolder", hue: "amber", label: t("ru.title"), desc: t("ru.desc"), go: "/me/rules" },
@@ -76,7 +77,7 @@ export default function Me() {
       <Rows
         rows={[
           { icon: "lock", hue: "emerald", label: t("me2.privacy"), desc: t("me2.privacy.d"), go: "/me/privacy" },
-          { icon: "layout", hue: "pink", label: t("me2.home"), desc: t("me2.home.d"), go: "/me/home-settings" },
+          { icon: "star", hue: "pink", label: t("cm.title"), desc: t("cm.d"), go: "/me/often" },
           { icon: "language", hue: "teal", label: t("me2.look"), desc: t("me2.look.d"), go: "/me/settings" },
           { icon: "help", hue: "amber", label: t("tool2.guide"), desc: t("tool2.guide.d"), go: "/guide" },
         ]}
@@ -98,7 +99,7 @@ export default function Me() {
           {t("me2.source")}
         </Txt>
       </Press>
-    </TabScreen>
+    </TitleScreen>
   );
 }
 

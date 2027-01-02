@@ -1,4 +1,4 @@
-/** A slim card about something that waits: in the row on the home screen, and on the document it is about. */
+/** A slim card about something that waits, on the document it is about. */
 import type { ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 import { Icon } from "./icons.tsx";
@@ -6,13 +6,10 @@ import { Button, IconButton, Txt } from "./kit.tsx";
 import { Press } from "./press.tsx";
 import { radius, useTheme } from "./theme.ts";
 
-/** `wide`: the only one, it takes the whole row. */
 export function Notice({
   art,
   title,
   body,
-  tone,
-  wide,
   action,
   onPress,
   onClose,
@@ -21,8 +18,6 @@ export function Notice({
   art: ReactNode;
   title: string;
   body: string;
-  tone?: string;
-  wide: boolean;
   action?: { label: string; onPress: () => void };
   onPress?: () => void;
   onClose?: () => void;
@@ -36,14 +31,14 @@ export function Notice({
       accessibilityLabel={`${title}, ${body}`}
       onPress={onPress}
       disabled={!onPress}
-      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.sm, paddingLeft: 12, paddingRight: onClose ? 6 : 16, ...(wide ? { flex: 1 } : { maxWidth: 330 }), overflow: "hidden" }}
+      style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 60, borderRadius: radius.lg, backgroundColor: c.surface, boxShadow: shadow.sm, paddingLeft: 12, paddingRight: onClose ? 6 : 16, flex: 1, overflow: "hidden" }}
     >
       {art}
-      <View style={wide ? { flex: 1 } : { flexShrink: 1 }}>
+      <View style={{ flex: 1 }}>
         <Txt v="subhead" weight="600" lines={2}>
           {title}
         </Txt>
-        <Txt v="label" color={tone ?? c.textSecondary} lines={1} style={{ fontWeight: tone ? "600" : "400" }}>
+        <Txt v="label" color={c.textSecondary} lines={1} style={{ fontWeight: "400" }}>
           {body}
         </Txt>
       </View>

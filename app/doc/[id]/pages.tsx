@@ -3,7 +3,7 @@
  * save or delete them. With `pick=split` a tap says where a new document starts.
  */
 import type { HueName } from "@freedomscan/ui/tokens";
-import { router, useLocalSearchParams } from "expo-router";
+import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { memo, useState } from "react";
 import { View } from "react-native";
 import { moveToTrash } from "../../../src/lib/library/documents.ts";
@@ -14,6 +14,7 @@ import { captureModeOf, useDocument, usePageUri } from "../../../src/state/docs.
 import { AddPagesSheet } from "../../../src/ui/add-pages.tsx";
 import { useHue } from "../../../src/ui/art.tsx";
 import { ask } from "../../../src/ui/ask.tsx";
+import { leaveDocument } from "../../../src/ui/capture/leave.ts";
 import { ColumnLimit, columnsIn, PAGE_COLUMN, useColumn } from "../../../src/ui/column.tsx";
 import { SelectDot } from "../../../src/ui/doc-row.tsx";
 import { Dock } from "../../../src/ui/dock.tsx";
@@ -42,6 +43,7 @@ export default function Pages() {
 
 function PageGrid() {
   const { id, pick } = useLocalSearchParams<{ id: string; pick?: string }>();
+  const navigation = useNavigation();
   const { t, deps, refresh } = useApp();
   const { c } = useTheme();
   const { width, side } = useColumn();
@@ -90,7 +92,7 @@ function PageGrid() {
             if (!deps) return;
             await moveToTrash(id, deps);
             refresh();
-            router.dismissTo("/(tabs)/documents" as never);
+            leaveDocument(navigation, id);
           })(),
       },
     ]);

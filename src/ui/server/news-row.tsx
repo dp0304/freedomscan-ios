@@ -34,7 +34,7 @@ const FACE: Record<string, { icon: IconName; hue: HueName } | { icon: IconName; 
 const OTHER = { icon: "bell", hue: "cobalt" } as const;
 
 /** A paper shows itself instead of a sign. */
-export function NewsArt({ line, size }: { line: Pick<NewsLine, "kind" | "paper" | "locked">; size: number }) {
+function NewsArt({ line, size }: { line: Pick<NewsLine, "kind" | "paper" | "locked">; size: number }) {
   const thumb = useThumbUri();
   if (line.locked) return <HueTile icon="lock" hue="ink" size={size} />;
   if (line.paper)

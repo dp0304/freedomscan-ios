@@ -45,7 +45,7 @@ describe("grounds", () => {
 describe("how screens use them", () => {
   it("a dark bar is a forest ground: on any other its words would be dark on dark", () => {
     const bars = files.filter((f) => /backgroundColor: c\.bar\b/.test(readFileSync(join(root, f), "utf8")));
-    expect(bars.length).toBeGreaterThan(2);
+    expect(bars.length).toBeGreaterThan(1);
     for (const f of bars) expect(readFileSync(join(root, f), "utf8"), f).toMatch(/on="forest"/);
   });
   it("the lime is no colour for words and glyphs: on a pale ground nobody could read them", () => {

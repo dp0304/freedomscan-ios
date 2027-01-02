@@ -18,7 +18,7 @@ import { Press } from "./press.tsx";
 import { alpha, onHue, useTheme } from "./theme.ts";
 import { toast } from "./toast.tsx";
 
-export function AddSheet({ visible, folder, onClose }: { visible: boolean; folder?: FolderRecord | null; onClose: () => void }) {
+export function AddSheet({ visible, folder, folders = true, onClose }: { visible: boolean; folder?: FolderRecord | null; /** Whether a folder can be made here, too. */ folders?: boolean; onClose: () => void }) {
   const { t, useProfile } = useApp();
   const { c } = useTheme();
   const [naming, setNaming] = useState(false);
@@ -30,12 +30,12 @@ export function AddSheet({ visible, folder, onClose }: { visible: boolean; folde
   const bring = (from: "photos" | "files") => router.push({ pathname: "/import", params: { from, ...into } } as never);
   return (
     <>
-      <Sheet visible={visible} onClose={onClose} title={folder ? t("fo.add", { name: folder.name }) : t("dl.add")} closeLabel={t("common.close")} background={c.bg}>
+      <Sheet visible={visible} onClose={onClose} title={folder ? t("fo.add", { name: folder.name }) : t(folders ? "dl.add" : "hm.import")} closeLabel={t("common.close")} background={c.bg}>
         <Panel style={{ overflow: "hidden", marginBottom: 8 }}>
           {folder ? <AddRow art={<ArtIcon name="scan" size={44} />} title={t("common.scan")} body={t("fo.scan.d")} onPress={go(() => openCamera(useProfile.cameraDefaultMode, into))} /> : null}
           <AddRow art={<ArtIcon name="import_images" size={44} />} title={t("tool2.import_images")} body={t("tool2.import_images.d")} line={Boolean(folder)} onPress={go(() => bring("photos"))} />
           <AddRow art={<ArtIcon name="import_files" size={44} />} title={t("tool2.import_files")} body={t("tool2.import_files.d")} line onPress={go(() => bring("files"))} />
-          <AddRow art={<FolderArt />} title={t("m.docs.newFolder")} body={t("dl.newFolder.d")} line onPress={go(() => setNaming(true))} />
+          {folders ? <AddRow art={<FolderArt />} title={t("m.docs.newFolder")} body={t("dl.newFolder.d")} line onPress={go(() => setNaming(true))} /> : null}
         </Panel>
       </Sheet>
       <NewFolderSheet

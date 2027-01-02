@@ -7,29 +7,29 @@ import { TRASH_RETENTION_DAYS } from "@freedomscan/schema";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, ScrollView, View } from "react-native";
-import { folderPreviews } from "../../src/lib/home.ts";
-import { moveToTrash, restoreFromTrash, updateDocumentMeta } from "../../src/lib/library/documents.ts";
-import type { ListedDocument, SortKey } from "../../src/lib/library/types.ts";
-import { CARD_TYPES, comingUp, dueDays, EXPIRING_DAYS } from "../../src/lib/smart.ts";
-import { shareDocuments } from "../../src/native/share.ts";
-import { useApp } from "../../src/state/app.tsx";
-import { useLibraryQuery } from "../../src/state/hooks.ts";
-import { AddSheet } from "../../src/ui/add-sheet.tsx";
-import { SectionTitle } from "../../src/ui/art.tsx";
-import { ColumnLimit, columnsIn, PAGE_COLUMN, TEXT_COLUMN, useColumn } from "../../src/ui/column.tsx";
-import { DocCell, docItems, MonthLabel, type DocItem } from "../../src/ui/doc-list.tsx";
-import { DocGridCard } from "../../src/ui/doc-row.tsx";
-import { toastError } from "../../src/ui/errors.ts";
-import { FolderTile } from "../../src/ui/folder-card.tsx";
-import { Icon } from "../../src/ui/icons.tsx";
-import { ActionBar, Button, Chip, EmptyState, IconButton, OptionList, Sheet, TextField, Txt } from "../../src/ui/kit.tsx";
-import { openCamera } from "../../src/ui/navigate.ts";
-import { Press } from "../../src/ui/press.tsx";
-import { TabList } from "../../src/ui/screen.tsx";
-import { sheets } from "../../src/ui/sheet-store.ts";
-import { tabBar } from "../../src/ui/tab-bar.tsx";
-import { pageInset, radius, scanButtonRise, useTheme } from "../../src/ui/theme.ts";
-import { toast } from "../../src/ui/toast.tsx";
+import { folderPreviews } from "../src/lib/home.ts";
+import { moveToTrash, restoreFromTrash, updateDocumentMeta } from "../src/lib/library/documents.ts";
+import type { ListedDocument, SortKey } from "../src/lib/library/types.ts";
+import { CARD_TYPES, comingUp, dueDays, EXPIRING_DAYS } from "../src/lib/smart.ts";
+import { shareDocuments } from "../src/native/share.ts";
+import { useApp } from "../src/state/app.tsx";
+import { useLibraryQuery } from "../src/state/hooks.ts";
+import { AddSheet } from "../src/ui/add-sheet.tsx";
+import { SectionTitle } from "../src/ui/art.tsx";
+import { ColumnLimit, columnsIn, PAGE_COLUMN, TEXT_COLUMN, useColumn } from "../src/ui/column.tsx";
+import { DocCell, docItems, MonthLabel, type DocItem } from "../src/ui/doc-list.tsx";
+import { DocGridCard } from "../src/ui/doc-row.tsx";
+import { toastError } from "../src/ui/errors.ts";
+import { FolderTile } from "../src/ui/folder-card.tsx";
+import { HomeBar, useBarRoom } from "../src/ui/home-bar.tsx";
+import { Icon } from "../src/ui/icons.tsx";
+import { ActionBar, Button, Chip, EmptyState, IconButton, OptionList, Sheet, TextField, Txt } from "../src/ui/kit.tsx";
+import { openCamera } from "../src/ui/navigate.ts";
+import { Press } from "../src/ui/press.tsx";
+import { TitleList } from "../src/ui/screen.tsx";
+import { sheets } from "../src/ui/sheet-store.ts";
+import { pageInset, radius, useTheme } from "../src/ui/theme.ts";
+import { toast } from "../src/ui/toast.tsx";
 
 const SORTS: SortKey[] = ["captured_at", "document_date", "title"];
 const sortLabelKey = (s: SortKey) => (s === "document_date" ? "m.docs.sort.documentDate" : s === "captured_at" ? "m.docs.sort.added" : "m.docs.sort.name");
@@ -42,12 +42,12 @@ export default function Documents() {
   const grid = useApp().settings.documentsView === "grid";
   return (
     <ColumnLimit max={grid ? PAGE_COLUMN : TEXT_COLUMN}>
-      <DocumentsTab />
+      <AllDocuments />
     </ColumnLimit>
   );
 }
 
-function DocumentsTab() {
+function AllDocuments() {
   const app = useApp();
   const { t, i18n, library, deps, refresh, settings, update, useProfile, syncReminders } = app;
   const { c } = useTheme();
@@ -60,6 +60,7 @@ function DocumentsTab() {
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null);
   const selecting = selected !== null;
   const view = settings.documentsView;
+  const room = useBarRoom();
   useEffect(() => {
     if (params.filter) setFilter(params.filter);
   }, [params.filter]);
@@ -105,7 +106,6 @@ function DocumentsTab() {
 
   // Selecting ----------------------------------------------------------------------------------
   useEffect(() => {
-    tabBar.setHidden(selecting);
     if (!selecting) return;
     const back = BackHandler.addEventListener("hardwareBackPress", () => {
       setSelected(null);
@@ -113,15 +113,7 @@ function DocumentsTab() {
     });
     return () => back.remove();
   }, [selecting]);
-  useFocusEffect(
-    useCallback(
-      () => () => {
-        tabBar.setHidden(false);
-        setSelected(null);
-      },
-      [],
-    ),
-  );
+  useFocusEffect(useCallback(() => () => setSelected(null), []));
   /** Also what starts selecting: a long press. */
   const toggle = useCallback(
     (id: string) =>
@@ -196,7 +188,7 @@ function DocumentsTab() {
       {docs.length > 0 ? (
         <View style={{ flexDirection: "row", alignItems: "center", paddingHorizontal: pageInset, minHeight: 36, marginBottom: -4 }}>
           <Txt v="headline" header lines={1} style={{ flex: 1, fontSize: 18 }}>
-            {active ? active.label : t("dl.everything")}
+            {active ? active.label : t("dl.count", { count: docs.length })}
           </Txt>
           {due ? null : (
             <Press
@@ -227,29 +219,28 @@ function DocumentsTab() {
   const everything = docs.length > 0 && ids.length === docs.length;
   return (
     <View style={{ flex: 1 }}>
-      <TabList<DocItem>
-        title={selecting ? t("dl.selected", { count: ids.length }) : t("nav.documents")}
+      <TitleList<DocItem>
+        title={selecting ? t("dl.selected", { count: ids.length }) : t("hm.files")}
         actions={
           selecting ? (
-            <>
-              <Button kind="text" size="sm" title={everything ? t("dl.none") : t("dl.selectAll")} onPress={() => setSelected(new Set(everything ? [] : docs.map((d) => d.id)))} style={{ paddingHorizontal: 8 }} />
-              <IconButton icon="close" label={t("common.cancel")} onPress={() => setSelected(null)} />
-            </>
+            <Button kind="text" size="sm" title={everything ? t("dl.none") : t("dl.selectAll")} onPress={() => setSelected(new Set(everything ? [] : docs.map((d) => d.id)))} style={{ paddingHorizontal: 8 }} />
           ) : (
             <>
-              <IconButton icon="search" label={t("common.search")} onPress={() => router.push("/search")} />
               {all.length > 0 ? <IconButton icon="selectAll" label={t("dl.select")} onPress={() => setSelected(new Set())} /> : null}
               <IconButton icon="plus" label={t("dl.add")} onPress={() => setSheet("add")} />
+              <IconButton icon="trash" label={t("nav.trash")} onPress={() => router.push("/trash")} />
             </>
           )
         }
+        icon={selecting ? "close" : "back"}
+        onBack={selecting ? () => setSelected(null) : undefined}
         header={header}
         data={items}
         columns={columns}
         gap={GAP}
         extraData={selected}
         keyExtractor={(x) => x.key}
-        bottom={selecting ? 24 : scanButtonRise + 44}
+        bottom={selecting ? 24 : room}
         empty={
           data ? (
             <View style={{ paddingHorizontal: pageInset }}>
@@ -284,7 +275,9 @@ function DocumentsTab() {
             { icon: "trash", label: t("common.delete"), danger: true, disabled: ids.length === 0, onPress: () => void trash() },
           ]}
         />
-      ) : null}
+      ) : (
+        <HomeBar />
+      )}
 
       <Sheet visible={sheet === "sort"} onClose={() => setSheet(null)} title={t("m.docs.sortBy")} closeLabel={t("common.close")}>
         <OptionList

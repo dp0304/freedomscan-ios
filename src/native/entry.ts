@@ -79,20 +79,15 @@ export const shareLibrary = async (root: string | null, closed: readonly string[
 /** The screen in front, and whether the first steps are done; `_layout.tsx` keeps both. */
 export const now = { front: "", welcomed: false };
 
-/** The four tabs. Every other address is a screen on top of them. */
-const TABS: ReadonlyMap<string, string> = new Map(["", "/documents", "/tools", "/me"].map((path) => [path || "/", `/(tabs)${path}`]));
-
 /**
- * Goes where an address points, while the app is open. A camera that is in front already is replaced: two can't run at
- * once. The tabs are there already, too: pushed, a second set of them would lie on the first, and take memory until the
- * app ends.
+ * Goes where an address points, while the app is open. A screen that is in front already is replaced: two cameras can't
+ * run at once. Home is always there at the bottom: everything on it goes away, instead of a second one lying on top.
  */
 export function enter(url: string): void {
   if (!now.welcomed) return;
   const path = `/${url.replace(/^[a-z][a-z\d.+-]*:\/+|^\/+/i, "")}`;
   const bare = path.split("?")[0]!;
-  const tab = TABS.get(bare);
-  if (tab) router.dismissTo(tab as never);
+  if (bare === "/") router.dismissTo("/");
   else if (bare === now.front) router.replace(path as never);
   else router.push(path as never);
 }

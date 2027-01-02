@@ -10,8 +10,8 @@ const BY_TYPE: Record<DocumentType, readonly ToolId[]> = {
   passport: ["copies", "watermark", "wallet", "translate", "encrypt", "print"],
   drivers_license: ID,
   id_photo: ["print", "retouch", "to_album"],
-  receipt: ["invoice", "text", "excel", "translate", "collage", "compress"],
-  invoice: ["invoice", "excel", "text", "translate", "compress"],
+  receipt: ["invoice", "text", "translate", "excel", "collage", "compress"],
+  invoice: ["invoice", "text", "translate", "excel", "compress"],
   bill: ["excel", "text", "ask", "translate"],
   bank_statement: ["statement", "excel", "encrypt", "watermark", "ask"],
   pay_stub: ["excel", "encrypt", "watermark", "text"],
@@ -24,7 +24,7 @@ const BY_TYPE: Record<DocumentType, readonly ToolId[]> = {
   medical_record: ["text", "summary", "translate", "encrypt", "redact"],
   certificate: ["watermark", "copies", "translate", "encrypt", "word"],
   business_card: ["text", "translate", "wallet", "collage"],
-  exam_paper: ["no_handwriting", "grade", "mistakes", "print", "word"],
+  exam_paper: ["no_handwriting", "mistakes", "grade", "print", "word"],
   mistake: ["no_handwriting", "mistakes", "print", "text"],
   notes: ["text", "summary", "beautify", "word", "translate"],
   form: ["fill_form", "sign", "word", "text", "print"],
@@ -43,6 +43,8 @@ const BY_MODE: Record<string, readonly ToolId[]> = {
 };
 
 export const MAX_SUGGESTIONS = 6;
+/** As many stand beside the newest paper on the home screen. */
+export const NEXT_STEPS = 3;
 
 export function suggestTools(doc: Pick<DocumentRecord, "id" | "type" | "mode"> & { text?: string }): ToolId[] {
   const usual = (doc.type === "other" && doc.mode ? BY_MODE[doc.mode] : undefined) ?? BY_TYPE[doc.type];

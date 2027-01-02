@@ -16,8 +16,7 @@ export function openTool(id: ToolId): void {
       openCamera(target.mode, target.preset ? { preset: target.preset } : {});
       return;
     case "route":
-      if (id === "all") router.navigate("/tools");
-      else router.push(target.path as never);
+      router.push(target.path as never);
       return;
     case "source":
       sheets.open({ kind: "source", tool: id });

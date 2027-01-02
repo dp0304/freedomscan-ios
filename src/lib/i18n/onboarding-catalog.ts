@@ -3,9 +3,9 @@ import type { Row } from "./format.ts";
 
 export const ONBOARDING_CATALOG = {
   // The animation on the welcome screen
-  "ob.demo.label": ["Demo: the app finds a page on a desk, pulls it straight and removes the shadow.", "示範：找到桌上的文件、拉正，再去掉陰影。", "演示：找到桌上的文档、拉正，再去掉阴影。"],
+  "ob.demo.label": ["Demo: the app finds a page on a desk, pulls it straight and removes the shadow.", "示範：找到桌上的文件、拉正，再去掉陰影。", "演示：找到桌上的文件、拉正，再去掉阴影。"],
   "ob.demo.again": ["Plays the demo again", "再播一次", "再播一次"],
-  "ob.demo.look": ["Point at the page", "對準文件", "对准文档"],
+  "ob.demo.look": ["Point at the page", "對準文件", "对准文件"],
   "ob.demo.found": ["Edges found", "找到邊緣", "找到边缘"],
   "ob.demo.pull": ["Pulled straight", "自動拉正", "自动拉正"],
   "ob.demo.clean": ["Shadow gone, text sharp", "去陰影、文字變清楚", "去阴影、文字变清楚"],
@@ -13,7 +13,7 @@ export const ONBOARDING_CATALOG = {
 
   // What for
   "ob.noAccount": ["No account needed", "不用註冊就能開始", "无需注册即可开始"],
-  "ob.uses.d": ["Your home screen and camera will match. Choose as many as you like.", "首頁和相機會照你選的準備好，可以多選。", "首页和相机会照你选的准备好，可以多选。"],
+  "ob.uses.d": ["What you need comes first, and the camera is set for it. Choose as many as you like.", "常做的事會排在前面，相機也會先設好，可以多選。", "常做的事会排在前面，相机也会先设好，可以多选。"],
 
   // Where files live
   "ob.st.title": ["Where should your files live?", "檔案要放在哪裡？", "文件要放在哪里？"],
@@ -29,7 +29,7 @@ export const ONBOARDING_CATALOG = {
   "ob.st.connected": ["Connected: {name}", "已連接：{name}", "已连接：{name}"],
 
   // Camera
-  "ob.cam.title": ["Scan your first document", "掃描第一份文件", "扫描第一份文档"],
+  "ob.cam.title": ["Scan your first document", "掃描第一份文件", "扫描第一份文件"],
   "ob.cam.d": ["The camera is only used to scan, and what it sees never leaves this phone.", "相機只用來掃描，畫面不會離開這支手機。", "相机只用来扫描，画面不会离开这部手机。"],
   "ob.consent.camera": ["Camera", "相機", "相机"],
   "ob.consent.camera.d": ["Asked for only when you start a scan", "開始掃描時才會要求", "开始扫描时才会申请"],

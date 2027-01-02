@@ -42,7 +42,7 @@ export function askToLeaveEdit(t: T, ed: Editor): void {
 }
 
 /** What was being done, as the tool's own picture. */
-export const leftArt = (n: Pick<EditNote, "kind">) => <ArtIcon name={n.kind === "fill" ? "fill_form" : "edit_text"} size={36} />;
+const leftArt = (n: Pick<EditNote, "kind">) => <ArtIcon name={n.kind === "fill" ? "fill_form" : "edit_text"} size={36} />;
 
 export const goOnEditing = (n: Pick<EditNote, "docId" | "kind" | "page">): void => router.push({ pathname: `/doc/[id]/${n.kind}`, params: { id: n.docId, page: n.page } });
 
@@ -60,7 +60,7 @@ export function LeftEditNotice({ docId, state }: { docId: string; state: DocStat
     .filter((n) => stillFits(n, marks))
     .map((n) => (
       <View key={n.kind} style={{ flexDirection: "row" }}>
-        <Notice art={leftArt(n)} wide title={t(`el.${n.kind}`)} body={t("el.at", { when: i18n.moment(n.at) })} action={{ label: t("uf.go"), onPress: () => goOnEditing(n) }} onPress={() => goOnEditing(n)} onClose={() => throwEditAway(t, n)} closeLabel={t("uf.drop")} />
+        <Notice art={leftArt(n)} title={t(`el.${n.kind}`)} body={t("el.at", { when: i18n.moment(n.at) })} action={{ label: t("uf.go"), onPress: () => goOnEditing(n) }} onPress={() => goOnEditing(n)} onClose={() => throwEditAway(t, n)} closeLabel={t("uf.drop")} />
       </View>
     ));
 }

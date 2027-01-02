@@ -28,10 +28,15 @@ describe("addresses from outside", () => {
     expect(went).toEqual(["replace /camera?mode=id_card"]);
   });
 
-  it("goes back to the tabs that are there instead of laying a second set on them", () => {
+  it("goes back to the home that is there instead of laying a second one on it", () => {
     now.front = "/document/a1";
-    for (const url of ["freedomscan://", "freedomscan:///", "freedomscan://documents", "freedomscan://tools", "freedomscan://me"]) enter(url);
-    expect(went).toEqual(["dismissTo /(tabs)", "dismissTo /(tabs)", "dismissTo /(tabs)/documents", "dismissTo /(tabs)/tools", "dismissTo /(tabs)/me"]);
+    for (const url of ["freedomscan://", "freedomscan:///", "freedomscan://?from=widget"]) enter(url);
+    expect(went).toEqual(["dismissTo /", "dismissTo /", "dismissTo /"]);
+  });
+
+  it("opens what used to be a tab on top, so that back leads home", () => {
+    for (const url of ["freedomscan://documents", "freedomscan://tools", "freedomscan://me"]) enter(url);
+    expect(went).toEqual(["push /documents", "push /tools", "push /me"]);
   });
 
   it("takes no picture from the network", () => {

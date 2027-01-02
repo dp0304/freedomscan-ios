@@ -2,7 +2,7 @@ import type { Layer } from "@freedomscan/studio";
 import { describe, expect, it } from "vitest";
 import { deleteForever } from "../src/lib/library/documents.ts";
 import { ensureFolder } from "../src/lib/library/folders.ts";
-import { DocsError, pagesDir, type DocState, type NewPage, type PageRender } from "../src/lib/library/pages.ts";
+import { DocsError, pagePictureUri, pagesDir, statePath, type DocState, type NewPage, type PageRender } from "../src/lib/library/pages.ts";
 import { filesOf, KEEP_VERSIONS } from "../src/lib/library/page-store.ts";
 import type { FolderRecord } from "../src/lib/library/types.ts";
 import { DEFAULT_SESSION_OPTIONS } from "../src/lib/session.ts";
@@ -52,6 +52,26 @@ const madeFrom: PageRender = {
   found: null,
   variant: "main",
 };
+
+describe("the picture for a paper that stands large", () => {
+  it("is the first page as it is now, and nothing where there is none", async () => {
+    const l = await testLibrary();
+    const id = await newDoc(l, ["a", "b"]);
+    const now = async () => (await l.repo.getDocument(id))!;
+    const first = async () => (await l.docs.state(id)).pages[0]!;
+    expect(await pagePictureUri(l.files, await now())).toBe(l.files.uri((await first()).image));
+    // Turned: another file, the old one is not shown again.
+    const before = (await first()).image;
+    await l.docs.rotatePages(id, [(await first()).key], 90);
+    expect((await first()).image).not.toBe(before);
+    expect(await pagePictureUri(l.files, await now())).toBe(l.files.uri((await first()).image));
+    // Another device was ahead, the pages here are still the old ones.
+    expect(await pagePictureUri(l.files, { ...(await now()), versionNumber: 99 })).toBeNull();
+    await l.files.write(statePath(id), "{");
+    expect(await pagePictureUri(l.files, await now())).toBeNull();
+    expect(await pagePictureUri(l.files, { id: "gone", versionNumber: 1 })).toBeNull();
+  });
+});
 
 describe("a new document", () => {
   it("is there at once, its PDF follows", async () => {

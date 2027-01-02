@@ -5,14 +5,14 @@
  */
 import type { SyncState } from "@freedomscan/schema";
 import { router } from "expo-router";
-import { memo, type ReactNode } from "react";
+import { memo, useEffect, useState, type ReactNode } from "react";
 import { Platform } from "react-native";
 import { syncWord } from "../lib/backup-words.ts";
 import { docLineText, splitName, type DocLineText } from "../lib/doc-line.ts";
 import { docStatusOf, type DocStatusKind } from "../lib/doc-status.ts";
 import { keepName } from "../lib/even-lines.ts";
 import { atStart, type AppI18n } from "../lib/i18n/index.ts";
-import { docThumbUri } from "../lib/library/pages.ts";
+import { docThumbUri, pagePictureUri } from "../lib/library/pages.ts";
 import type { ListedDocument, SortKey } from "../lib/library/types.ts";
 import { hasWords, markHits } from "../lib/search.ts";
 import { daysBetween } from "../lib/time.ts";
@@ -28,12 +28,25 @@ import { radius, useTheme, type TextVariant } from "./theme.ts";
 
 export { docDate } from "../lib/doc-line.ts";
 
-const openDoc = (id: string) => router.push({ pathname: "/document/[id]", params: { id } });
-const openMenu = (id: string) => sheets.open({ kind: "doc", id });
+export const openDoc = (id: string) => router.push({ pathname: "/document/[id]", params: { id } });
+export const openMenu = (id: string) => sheets.open({ kind: "doc", id });
 
 export function useThumbUri(): (doc: Pick<ListedDocument, "id" | "updatedAt" | "versionNumber">) => string | null {
   const { library } = useApp();
   return (doc) => (library ? docThumbUri(library.files, doc) : null);
+}
+
+/** The first page with all its pixels, for a paper that stands large. Null until it is known, and where there is only the thumbnail. */
+export function usePagePicture(doc: Pick<ListedDocument, "id" | "updatedAt" | "versionNumber">): string | null {
+  const { library } = useApp();
+  const [picture, setPicture] = useState<string | null>(null);
+  useEffect(() => {
+    if (!library) return;
+    let alive = true;
+    void pagePictureUri(library.files, doc).then((uri) => alive && setPicture(uri));
+    return () => void (alive = false);
+  }, [library, doc.id, doc.updatedAt, doc.versionNumber]);
+  return picture;
 }
 
 function useDocSync(doc: ListedDocument): SyncState | null {
@@ -49,6 +62,13 @@ function docStatus(doc: ListedDocument, sync: SyncState | null, t: (key: string)
   if (!s || s.kind === known) return null;
   if (s.kind === "sync") return { label: t(syncWord(s.state)), tone: SYNC_TONE[s.state] };
   return s.kind === "toSort" ? { label: t("m.docs.filter.toSort"), tone: "warning" } : { label: t("m.docs.filter.pendingPdf"), tone: "neutral" };
+}
+
+/** A backup that failed, or two versions that wait for a decision: the only states worth a word under a paper on the home screen. */
+export function useDocTrouble(doc: ListedDocument): string | null {
+  const { t } = useApp();
+  const s = useDocSync(doc);
+  return s === "conflict" || s === "failed" ? t(syncWord(s)) : null;
 }
 
 /** What a screen reader hears for a document: title, meta, status, sensitivity. */
@@ -78,7 +98,7 @@ export const ownDay = (i18n: AppI18n, day: string): string => (day.startsWith(St
 const dayText = (i18n: AppI18n, doc: ListedDocument, line: DocLineText): string => (line.added ? cameIn(i18n, doc.capturedAt) : ownDay(i18n, line.day));
 
 /** Text with the words that were looked for marked like with a highlighter. `whole`: a name, which goes on to its second line with a whole word. */
-function Marks({ text, terms, whole }: { text: string; terms: readonly string[] | undefined; whole?: boolean }) {
+export function Marks({ text, terms, whole }: { text: string; terms: readonly string[] | undefined; whole?: boolean }) {
   const { c } = useTheme();
   if (!terms?.length) return whole ? keepName(text) : text;
   return markHits(text, terms).map((p, i) => {
@@ -176,7 +196,7 @@ export const DocGridCard = memo(function DocGridCard({
   );
 });
 
-/** Document line of home and lists: page picture, the whole name, one line about it, and one button for everything one can do with it. */
+/** Document line of lists: page picture, the whole name, one line about it, and one button for everything one can do with it. */
 export const DocLine = memo(function DocLine({
   doc,
   sort = "captured_at",

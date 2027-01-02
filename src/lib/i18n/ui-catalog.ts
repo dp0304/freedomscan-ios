@@ -1,44 +1,13 @@
-/** Strings of the v2 screens (home, toolbox, AI page, sheets). Columns: [en, zh-Hant, zh-Hans]. */
+/** Strings of the v2 screens (AI page, sheets, settings). Columns: [en, zh-Hant, zh-Hans]. */
 import type { Row } from "./format.ts";
 
 export const UI_CATALOG = {
   // Home
-  "h.search": ["Search documents and text", "搜尋文件和內容", "搜索文档和内容"],
-  "h.scanCode": ["Scan a code", "掃碼", "扫码"],
-  "h.recent": ["Recent", "最近文件", "最近文档"],
-  "h.all": ["All", "全部", "全部"],
-  "h.hero.title": ["A photo in, a clean scan out", "拍一張，就是掃描件", "拍一张，就是扫描件"],
-  "h.hero.body": [
-    "Edges are found, the page is straightened and turned white. Every feature is free and nothing leaves your phone.",
-    "自動找邊、拉直、變白。所有功能免費，檔案不離開你的手機。",
-    "自动找边、拉直、变白。所有功能免费，文件不离开你的手机。",
-  ],
-  "h.hero.scan": ["Scan my first page", "掃描第一份文件", "扫描第一份文档"],
-  "h.hero.import": ["Use a photo I have", "用現有的照片", "用现有的照片"],
   "h.remind.title": ["Remind me before IDs expire?", "證件快到期時提醒你？", "证件快到期时提醒你？"],
-  "h.remind.body": ["Set on this phone only", "提醒只排在這支手機上", "提醒只排在这部手机上"],
   "h.remind.yes": ["Turn on", "開啟", "开启"],
-  "h.toSort": ["{count, plural, one {# document} other {# documents}} to sort", "{count} 份文件待整理", "{count} 份文档待整理"],
-  "h.toSort.body": ["Check the name and folder", "確認名稱和資料夾", "确认名称和文件夹"],
-  "h.free": ["Free, open source, no ads", "免費、開源、沒有廣告", "免费、开源、没有广告"],
 
-  // Toolbox
-  "tb.title": ["Toolbox", "工具箱", "工具箱"],
-  "tb.search": ["Find a tool", "找工具", "找工具"],
-  "tb.noMatch": ["No tool with that name", "沒有這個工具", "没有这个工具"],
-  "tb.scan": ["Scan", "掃描", "扫描"],
-  "tb.convert": ["Convert", "格式轉換", "格式转换"],
-  "tb.edit": ["Edit and protect", "編輯與保護", "编辑与保护"],
-  "tb.read": ["Recognise", "智慧辨識", "智能识别"],
-  "tb.learn": ["Study and work", "學習與求職", "学习与求职"],
-  "tb.import": ["Bring in", "匯入", "导入"],
-  "tb.handy": ["Handy", "實用工具", "实用工具"],
-  "tb.more": ["More", "其他", "其他"],
-  "tb.more.output": ["Print and send", "輸出與傳送", "输出与发送"],
-  "tb.photo": ["Pictures", "圖片處理", "图片处理"],
-  "tb.special": ["Special scans", "特別掃描", "特别扫描"],
-  "tb.ai.title": ["AI assistant", "AI 助手", "AI 助手"],
-  "tb.ai.body": ["Ask, summarise, check, rewrite", "問文件、抓重點、批改、潤色", "问文档、抓重点、批改、润色"],
+  // The AI assistant among all functions
+  "tb.ai.body": ["Ask, summarise, check, rewrite", "問文件、抓重點、批改、潤色", "问文件、抓重点、批改、润色"],
 
   // Where a page comes from
   "src.title": ["Where is the page?", "要處理哪一份？", "要处理哪一份？"],
@@ -54,7 +23,7 @@ export const UI_CATALOG = {
   // Document menu and sharing
   "ds.edit": ["Edit", "編輯", "编辑"],
   "ds.smart": ["Work with the content", "智慧處理", "智能处理"],
-  "ds.manage": ["Document", "文件管理", "文档管理"],
+  "ds.manage": ["Document", "文件管理", "文件管理"],
   "ds.tag": ["Tag", "標籤", "标签"],
   "ds.tags": ["Tags", "標籤", "标签"],
   "ds.tags.new": ["New tag", "新標籤", "新标签"],
@@ -80,7 +49,7 @@ export const UI_CATALOG = {
 
   // Me
   "me2.here": ["Kept on this phone", "都存在這支手機", "都存在这部手机"],
-  "me2.used": ["{size} used by documents", "文件占用 {size}", "文档占用 {size}"],
+  "me2.used": ["{size} used by documents", "文件占用 {size}", "文件占用 {size}"],
   "me2.free": ["{size} free", "還有 {size} 可用", "还有 {size} 可用"],
   "me2.backupLook": ["the backup needs a look", "備份需要處理", "备份需要处理"],
   "me2.reminders": ["Reminders", "提醒", "提醒"],
@@ -92,8 +61,6 @@ export const UI_CATALOG = {
   "me2.storage.d": ["This phone, NAS, WebDAV, export", "手機、NAS、WebDAV、匯出", "手机、NAS、WebDAV、导出"],
   "me2.privacy": ["Privacy and lock", "隱私與鎖定", "隐私与锁定"],
   "me2.privacy.d": ["App lock, what leaves the phone", "App 鎖、哪些資料會離開手機", "应用锁、哪些数据会离开手机"],
-  "me2.home": ["Home screen", "首頁工具", "首页工具"],
-  "me2.home.d": ["Choose what stands there", "選擇要放哪些工具", "选择要放哪些工具"],
   "me2.look": ["Language and appearance", "語言與外觀", "语言与外观"],
   "me2.look.d": ["Light, dark, notifications", "淺色、深色、通知", "浅色、深色、通知"],
   "me2.freeTitle": ["Every feature is free", "所有功能都免費", "所有功能都免费"],
@@ -134,11 +101,6 @@ export const UI_CATALOG = {
   "pv.ai": ["AI: only what you send", "AI：只有你送出的內容", "AI：只有你发送的内容"],
   "pv.ai.d": ["Goes to the AI account you chose. Sensitive documents always ask first.", "送到你選的 AI 帳號，敏感文件每次都會先問。", "发到你选的 AI 账号，敏感文档每次都会先问。"],
   "pv.policy": ["Privacy policy", "隱私政策", "隐私政策"],
-  "ht.sub": ["{count} of {max}, hold to sort", "{count} / {max}，長按可以排序", "{count} / {max}，长按可以排序"],
-  "ht.reset": ["Reset", "恢復預設", "恢复默认"],
-  "ht.add": ["Add", "加入", "添加"],
-  "ht.full": ["All {max} places are taken. Tap one above to free it.", "{max} 個位置都滿了，先點上面的拿掉一個。", "{max} 个位置都满了，先点上面的拿掉一个。"],
-  "ht.remove": ["Remove", "移除", "移除"],
 
   // Guide
   "gd.title": ["How to", "使用教學", "使用教程"],
@@ -231,7 +193,7 @@ export const UI_CATALOG = {
   "st.place.s3": ["Cloudflare R2, MinIO, AWS and others", "Cloudflare R2、MinIO、AWS 等", "Cloudflare R2、MinIO、AWS 等"],
   "st.place.self_hosted": ["Your own Freedomscan server", "你自己架設的自由掃描伺服器", "你自己搭建的自由扫描服务器"],
   "st.files": ["Files", "檔案", "文件"],
-  "st.versions": ["Every document keeps its original and the last {count} versions", "每份文件保留原件和最近 {count} 個版本", "每份文档保留原件和最近 {count} 个版本"],
+  "st.versions": ["Every document keeps its original and the last {count} versions", "每份文件保留原件和最近 {count} 個版本", "每份文件保留原件和最近 {count} 个版本"],
   "st.export.d": ["All PDFs in their folders, as one ZIP", "所有 PDF 連同資料夾，打包成一個 ZIP", "所有 PDF 连同文件夹，打包成一个 ZIP"],
   "st.import": ["Bring files from other apps", "從其他 App 搬進來", "从其他应用搬进来"],
   "st.import.d": ["PDFs, Word files and pictures, many at once", "PDF、Word 和圖片，可以一次選很多個", "PDF、Word 和图片，可以一次选很多个"],
@@ -239,15 +201,13 @@ export const UI_CATALOG = {
   "st.sidecars.d": ["Type, date and fields as a JSON file other programs can read", "類型、日期和欄位的 JSON 檔，其他程式也能讀", "类型、日期和字段的 JSON 文件，其他程序也能读"],
 
   // Trash
-  "tr.note": ["Documents here are deleted for good after {days} days.", "這裡的文件會在 {days} 天後永久刪除。", "这里的文档会在 {days} 天后永久删除。"],
+  "tr.note": ["Documents here are deleted for good after {days} days.", "這裡的文件會在 {days} 天後永久刪除。", "这里的文件会在 {days} 天后永久删除。"],
   "tr.empty": ["Empty", "清空", "清空"],
-  "tr.empty.ask": ["Delete {count} documents for good? This cannot be undone.", "要永久刪除 {count} 份文件嗎？刪除後無法復原。", "要永久删除 {count} 份文档吗？删除后无法恢复。"],
+  "tr.empty.ask": ["Delete {count} documents for good? This cannot be undone.", "要永久刪除 {count} 份文件嗎？刪除後無法復原。", "要永久删除 {count} 份文件吗？删除后无法恢复。"],
   "tr.restored": ["Back in {folder}", "已放回「{folder}」", "已放回“{folder}”"],
 
   // Search
-  "se.placeholder": ["Words, or “receipts from last month”", "文字，或「上個月的收據」", "文字，或“上个月的收据”"],
   "se.clear": ["Clear", "清除", "清除"],
-  "se.recent": ["Recent", "最近搜尋", "最近搜索"],
   "se.forget": ["Clear", "清除", "清除"],
   "se.byType": ["By type", "依類型", "按类型"],
   "se.period": ["When", "時間", "时间"],
@@ -255,20 +215,14 @@ export const UI_CATALOG = {
   "se.period.week": ["Last 7 days", "最近 7 天", "最近 7 天"],
   "se.period.month": ["Last 30 days", "最近 30 天", "最近 30 天"],
   "se.period.year": ["Last 12 months", "最近一年", "最近一年"],
-  "se.tools": ["Tools", "工具", "工具"],
-  "se.widen": ["Search everything", "搜尋全部文件", "搜索全部文档"],
-  "se.try": ["You can also ask", "也可以這樣找", "也可以这样找"],
+  "se.widen": ["Search everything", "搜尋全部文件", "搜索全部文件"],
   "se.try.month": ["{type} from last month", "上個月的{type}", "上个月的{type}"],
   "se.try.year": ["{type} from this year", "今年的{type}", "今年的{type}"],
   "se.try.over": ["Amount over 1,000", "金額超過 1,000", "金额超过 1,000"],
   "se.try.amount": ["amount>1000", "金額>1000", "金额>1000"],
   "se.year": ["{year}", "{year} 年", "{year} 年"],
   "se.late": ["Nothing from {when}. {count, plural, one {# result} other {# results}} from other times:", "{when}沒有符合的，以下 {count} 筆是其他時間的", "{when}没有符合的，以下 {count} 条是其他时间的"],
-  "se.some": ["No document has all of these words. {count, plural, one {# has} other {# have}} some of them:", "沒有文件同時有這些字，以下 {count} 筆有其中一些", "没有文档同时有这些字，以下 {count} 条有其中一些"],
-  "se.none": ["No document found", "沒有符合的文件", "没有符合的文档"],
-  "se.none.body": ["Try fewer words, or a word you remember from the page.", "少打幾個字，或換一個頁面上的字試試。", "少输几个字，或换一个页面上的字试试。"],
-  "se.nothing": ["Nothing to search yet", "還沒有可以搜尋的文件", "还没有可以搜索的文档"],
-  "se.nothing.body": ["Text on every page you scan can be found here.", "掃描過的每一頁文字，都可以在這裡找到。", "扫描过的每一页文字，都可以在这里找到。"],
+  "se.some": ["No document has all of these words. {count, plural, one {# has} other {# have}} some of them:", "沒有文件同時有這些字，以下 {count} 筆有其中一些", "没有文件同时有这些字，以下 {count} 条有其中一些"],
 
   // Reminders
   "rm.title": ["Reminders", "提醒", "提醒"],

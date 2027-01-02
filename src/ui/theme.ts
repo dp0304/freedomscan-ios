@@ -138,13 +138,13 @@ export const SEAM = -1;
 export const pageInset = Dimensions.get("window").width >= 400 ? pageMargin.phoneLarge : pageMargin.phone;
 /** Height of the compact top bar (iOS navigation bar / Android small top app bar). */
 export const barHeight = isIOS ? 44 : 56;
-export const tabBarHeight = isIOS ? layout.tabBarHeight.ios : layout.tabBarHeight.android;
-/** The scan button sits 12 above the tab bar; screens keep this much room above the bar. */
-export const scanButtonRise = 12;
 
 export { brand, camera, gradient, hatch, layout, motion, radius, space, typography };
 
 let cjk = false;
+/** Large light type. Android has Chinese in the regular weight only: a light "Word" beside it would look like another font. */
+export const lightWeight = (): "300" | "400" => (!isIOS && isCjkText() ? "400" : "300");
+
 /** CJK locales get the taller line heights and no Latin tracking (spec › Type). */
 export function setCjkText(v: boolean): void {
   cjk = v;

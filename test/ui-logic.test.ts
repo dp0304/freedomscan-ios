@@ -1,13 +1,14 @@
-/** The small rules behind the screens: search, suggestions, home tools, storage bar, saved settings. */
+/** The small rules behind the screens: search, suggestions, what is listed first, storage bar, saved settings. */
 import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { DocumentType } from "@freedomscan/schema";
+import { CaptureMode, DocumentType } from "@freedomscan/schema";
 import { describe, expect, it } from "vitest";
+import { createAppI18n } from "../src/lib/i18n/index.ts";
 import { lastOnly } from "../src/lib/last-only.ts";
 import { inPeriod, isBlank, markHits, parseLocalQuery, rememberSearch, snippetOf } from "../src/lib/search.ts";
 import { DEFAULT_CAMERA_PREFS, parseSettings } from "../src/lib/settings.ts";
 import { MAX_SUGGESTIONS, suggestTools } from "../src/lib/suggest.ts";
-import { AI_TABS, ALL_TOOLS, docRoute, homeTools, TOOL_IDS, tool, TOOLBOX } from "../src/lib/tools.ts";
+import { AI_TABS, ALL_TOOLS, commonTools, docRoute, TOOL_IDS, tool } from "../src/lib/tools.ts";
 import { usageByGroup } from "../src/lib/usage.ts";
 
 describe("search", () => {
@@ -86,18 +87,24 @@ describe("tools", () => {
     expect(suggestTools({ id: "d1", type: "medical_record", mode: "document", text: "姓名\n陳小華\n診斷\n感冒" })).not.toContain("fill_form");
     expect(suggestTools({ id: "d1", type: "tax_form", mode: "form" }).filter((t) => t === "fill_form")).toHaveLength(1);
   });
-  it("keeps the user's home tools, ignores names from other versions, never shows more than seven", () => {
+  it("keeps what the user chose, ignores names from other versions, never shows more than seven", () => {
     const none = { uses: [], shortcuts: [] };
-    expect(homeTools(none, ["word", "gone", "all", "excel"])).toEqual(["word", "excel"]);
-    expect(homeTools(none, ["gone"]).length).toBe(7);
-    expect(homeTools({ uses: ["work"], shortcuts: ["sign", "scan"] }, null)[0]).toBe("sign");
-    expect(homeTools(none, [...TOOL_IDS]).length).toBe(7);
+    expect(commonTools(none, ["word", "gone", "all", "excel"])).toEqual(["word", "excel"]);
+    expect(commonTools(none, ["gone"]).length).toBe(7);
+    expect(commonTools({ uses: ["work"], shortcuts: ["sign", "scan"] }, null)[0]).toBe("sign");
+    expect(commonTools(none, [...TOOL_IDS]).length).toBe(7);
+  });
+  it("every next step has a short name for its button", () => {
+    const t = createAppI18n("en");
+    for (const type of DocumentType.options)
+      for (const mode of [...CaptureMode.options, null])
+        for (const text of ["", "姓名\n身分證字號\n出生日期\n聯絡電話\n通訊地址\n病患簽名：\n日期："])
+          for (const id of suggestTools({ id: "d1", type, mode, text })) expect(t.has(`do.${id}`), `${type}/${mode}: do.${id}`).toBe(true);
   });
   it("every tool is in the all-tools sheet once", () => {
     const listed = ALL_TOOLS.flatMap((g) => g.tools);
     expect(new Set(listed).size).toBe(listed.length);
-    const missing = TOOL_IDS.filter((id) => id !== "all" && id !== "guide" && !listed.includes(id));
-    expect(missing).toEqual(["student_card", "copies"].filter((x) => missing.includes(x as never)));
+    expect(TOOL_IDS.filter((id) => !listed.includes(id))).toEqual(["all"]);
   });
 });
 
@@ -120,12 +127,7 @@ describe("no dead ends", () => {
     });
     expect(missing).toEqual([]);
   });
-  it("the toolbox and the AI page only show known tools", () => {
-    for (const s of TOOLBOX)
-      for (const row of s.rows) {
-        const ids = "tall" in row ? [row.tall.id, ...row.wide.map((x) => x.id)] : row.tools.map((x) => (typeof x === "string" ? x : x.id));
-        for (const id of ids) expect(TOOL_IDS).toContain(id);
-      }
+  it("the AI page only shows known tools", () => {
     for (const tab of AI_TABS) for (const id of tab.tools) expect(TOOL_IDS).toContain(id);
   });
 });

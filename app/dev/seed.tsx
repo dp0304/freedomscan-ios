@@ -21,10 +21,11 @@ import { shortId } from "../../src/lib/ids.ts";
 import { docRoute, type ToolId } from "../../src/lib/tools.ts";
 import { updateDocumentMeta, type MetaPatch } from "../../src/lib/library/documents.ts";
 import { sessionStore } from "../../src/lib/session.ts";
-import { isoDateTimeLocal } from "../../src/lib/time.ts";
+import { addDays, isoDate, isoDateTimeLocal } from "../../src/lib/time.ts";
 import { capturePhoto } from "../../src/native/capture.ts";
 import { docs as documents } from "../../src/native/docs.ts";
 import { planNotifications, requestNotifications } from "../../src/native/notifications.ts";
+import { changeReminders } from "../../src/native/reminders.ts";
 import { saveScan } from "../../src/native/quick-save.ts";
 import { useApp } from "../../src/state/app.tsx";
 import { Button, Txt } from "../../src/ui/kit.tsx";
@@ -36,25 +37,28 @@ const DIR = "file:///data/local/tmp/fsbench/seed/";
 interface Sample {
   mode: CaptureMode;
   photos: string[];
-  title: string;
+  /** Traditional, simplified. */
+  title: [string, string];
   type?: DocumentType;
   tags?: string[];
   fields?: MetaPatch["fields"];
   daysAgo?: number;
+  /** A reminder in so many days. */
+  due?: number;
 }
 const field = (key: string, value: string) => ({ key, value, confidence: 0.96 }) as NonNullable<MetaPatch["fields"]>[number];
 
 const SAMPLES: Sample[] = [
-  { mode: "book", photos: ["book-easy"], title: "共同體的邊界 第 3 章", daysAgo: 20 },
-  { mode: "whiteboard", photos: ["whiteboard-medium"], title: "週會白板", tags: ["會議"], daysAgo: 12 },
-  { mode: "customs", photos: ["customs-easy"], title: "入境申報單", daysAgo: 9 },
-  { mode: "passport", photos: ["passport-easy"], title: "護照", fields: [field("expiryDate", "2027-08-14")], daysAgo: 8 },
-  { mode: "id_card", photos: ["idcard-front-easy", "idcard-back-easy"], title: "身分證", daysAgo: 8 },
-  { mode: "receipt", photos: ["receipt-full-easy"], title: "超市收據", tags: ["報帳"], fields: [field("total", "428")], daysAgo: 5 },
-  { mode: "invoice", photos: ["invoice-easy"], title: "十二月發票", type: "invoice", tags: ["報帳"], daysAgo: 4 },
-  { mode: "exam_paper", photos: ["exam-easy", "exam-medium"], title: "數學期中考", tags: ["複習"], daysAgo: 2 },
-  { mode: "handwritten_notes", photos: ["notes-easy"], title: "物理筆記", type: "notes", daysAgo: 1 },
-  { mode: "document", photos: ["contract-easy", "contract-medium", "showthrough-easy"], title: "租賃契約書", type: "lease", tags: ["重要"], daysAgo: 0 },
+  { mode: "book", photos: ["book-easy"], title: ["共同體的邊界 第 3 章", "共同体的边界 第 3 章"], daysAgo: 20 },
+  { mode: "whiteboard", photos: ["whiteboard-medium"], title: ["週會白板", "周会白板"], tags: ["會議"], daysAgo: 12 },
+  { mode: "customs", photos: ["customs-easy"], title: ["入境申報單", "入境申报单"], daysAgo: 9 },
+  { mode: "passport", photos: ["passport-easy"], title: ["護照", "护照"], fields: [field("expiryDate", "2027-08-14")], daysAgo: 8 },
+  { mode: "id_card", photos: ["idcard-front-easy", "idcard-back-easy"], title: ["身分證", "身份证"], daysAgo: 8 },
+  { mode: "invoice", photos: ["invoice-easy"], title: ["十二月發票", "十二月发票"], type: "invoice", tags: ["報帳"], daysAgo: 7 },
+  { mode: "document", photos: ["contract-easy", "contract-medium", "showthrough-easy"], title: ["租賃契約書", "租房合同"], type: "lease", tags: ["重要"], daysAgo: 5, due: 13 },
+  { mode: "handwritten_notes", photos: ["notes-easy"], title: ["物理筆記", "物理笔记"], type: "notes", daysAgo: 2 },
+  { mode: "receipt", photos: ["receipt-full-easy"], title: ["超市收據", "超市小票"], tags: ["報帳"], fields: [field("total", "428")], daysAgo: 1 },
+  { mode: "exam_paper", photos: ["exam-easy", "exam-medium"], title: ["數學期中考", "数学期中试卷"], tags: ["複習"], daysAgo: 0 },
 ];
 
 export default function Seed() {
@@ -111,18 +115,20 @@ function SeedScreen() {
       if (have.length === 0 || more === "1") {
         for (const s of SAMPLES) {
           const t0 = Date.now();
+          const title = s.title[app.locale === "zh-Hans" ? 1 : 0];
+          const day = new Date(t0 - (s.daysAgo ?? 0) * 86_400_000);
           try {
-            sessionStore.start({ id: shortId(), mode: s.mode, purpose: "library", source: "photos", startedAt: isoDateTimeLocal(new Date()), title: s.title });
+            sessionStore.start({ id: shortId(), mode: s.mode, purpose: "library", source: "camera", startedAt: isoDateTimeLocal(day), title });
             for (const name of s.photos) {
               const session = sessionStore.get()!;
               for (const p of await capturePhoto({ uri: `${DIR}${name}.jpg` }, s.mode, session.options)) sessionStore.addPage({ ...p, cornersUncertain: false });
             }
             const { docId } = await saveScan(app);
-            const day = new Date(Date.now() - (s.daysAgo ?? 0) * 86_400_000);
             await updateDocumentMeta(docId, { ...(s.type ? { type: s.type } : {}), ...(s.fields ? { fields: s.fields } : {}), ...(s.tags ? { tags: s.tags } : {}), documentDate: isoDateTimeLocal(day).slice(0, 10), needsReview: false }, deps);
-            say(`${s.title}: ${Date.now() - t0} ms`);
+            if (s.due !== undefined) await changeReminders(app, docId, (now) => [...now, { kind: "custom", dueDate: isoDate(addDays(new Date(), s.due!)), leadTimes: [{ days: 7 }], enabled: true }]);
+            say(`${title}: ${Date.now() - t0} ms`);
           } catch (e) {
-            say(`${s.title}: ${e instanceof Error ? e.message : String(e)}`);
+            say(`${title}: ${e instanceof Error ? e.message : String(e)}`);
           }
         }
         app.refresh();

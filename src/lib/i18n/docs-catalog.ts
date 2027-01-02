@@ -2,10 +2,9 @@
 import type { Row } from "./format.ts";
 
 export const DOCS_CATALOG = {
-  // Documents tab
+  // All documents
   "dl.all": ["All", "全部", "全部"],
-  "dl.everything": ["All documents", "全部文件", "全部文档"],
-  "dl.count": ["{count, plural, one {# document} other {# documents}}", "{count} 份文件", "{count} 份文档"],
+  "dl.count": ["{count, plural, one {# document} other {# documents}}", "{count} 份文件", "{count} 份文件"],
   "dl.ids": ["IDs", "證件", "证件"],
   "dl.money": ["Receipts and invoices", "收據發票", "票据"],
   "dl.manage": ["All", "全部", "全部"],
@@ -15,11 +14,11 @@ export const DOCS_CATALOG = {
   "dl.selected": ["{count} selected", "已選 {count} 份", "已选 {count} 份"],
   "dl.move": ["Move", "移動", "移动"],
   "dl.add": ["Add", "新增", "新增"],
-  "dl.newFolder.d": ["Keep documents apart", "把文件分開放", "把文档分开放"],
+  "dl.newFolder.d": ["Keep documents apart", "把文件分開放", "把文件分开放"],
   "dl.trashed": [
     "{count, plural, one {# document} other {# documents}} moved to Trash for {days} days",
     "{count} 份文件已移到回收桶，保留 {days} 天",
-    "{count} 份文档已移到回收站，保留 {days} 天",
+    "{count} 份文件已移到回收站，保留 {days} 天",
   ],
 
   // Folders
@@ -29,20 +28,20 @@ export const DOCS_CATALOG = {
   "fo.delete.body": [
     "The documents inside move to {to}. Nothing is lost.",
     "裡面的文件會移到「{to}」，不會遺失。",
-    "里面的文档会移到“{to}”，不会丢失。",
+    "里面的文件会移到“{to}”，不会丢失。",
   ],
   "fo.sub": ["Folders inside", "子資料夾", "子文件夹"],
   "fo.sub.new": ["New folder here", "在這裡新增資料夾", "在这里新建文件夹"],
   "fo.add": ["Add to {name}", "加進「{name}」", "加入“{name}”"],
   "fo.scan.d": ["Straight into this folder", "直接放進這個資料夾", "直接放进这个文件夹"],
-  "fo.none": ["Empty", "尚無文件", "暂无文档"],
-  "fo.empty": ["Nothing here yet", "還沒有文件", "还没有文档"],
-  "fo.empty.body": ["Scan something, or move documents here.", "掃描一份，或把文件移到這裡。", "扫描一份，或把文档移到这里。"],
+  "fo.none": ["Empty", "尚無文件", "暂无文件"],
+  "fo.empty": ["Nothing here yet", "還沒有文件", "还没有文件"],
+  "fo.empty.body": ["Scan something, or move documents here.", "掃描一份，或把文件移到這裡。", "扫描一份，或把文件移到这里。"],
 
   // Picking and moving
-  "pk.title": ["Choose a document", "選擇文件", "选择文档"],
+  "pk.title": ["Choose a document", "選擇文件", "选择文件"],
   "pk.search": ["Search by name or text", "搜尋名稱或內容", "搜索名称或内容"],
-  "pk.none": ["No documents yet", "還沒有文件", "还没有文档"],
+  "pk.none": ["No documents yet", "還沒有文件", "还没有文件"],
   "pk.noMatch": ["Nothing found", "找不到符合的文件", "没有找到"],
   "mv.title": ["Move to", "移到哪裡", "移到哪里"],
   "mv.copyTitle": ["Copy to", "複製到哪裡", "复制到哪里"],
@@ -52,8 +51,8 @@ export const DOCS_CATALOG = {
   "mv.movedTo": ["Moved to {name}", "已移到「{name}」", "已移到“{name}”"],
   "mv.copiedTo": ["Copied to {name}", "已複製到「{name}」", "已复制到“{name}”"],
   "mv.pages": ["{count, plural, one {# page} other {# pages}}", "{count} 頁", "{count} 页"],
-  "mv.newDoc": ["A new document", "新文件", "新文档"],
-  "mv.toDoc": ["Another document", "另一份文件", "另一份文档"],
+  "mv.newDoc": ["A new document", "新文件", "新文件"],
+  "mv.toDoc": ["Another document", "另一份文件", "另一份文件"],
 
   // Import
   "im.photos": ["Importing photos", "正在匯入照片", "正在导入照片"],
@@ -87,7 +86,7 @@ export const DOCS_CATALOG = {
   ],
   "er.damaged": ["{name} is damaged", "「{name}」已經損壞", "“{name}”已损坏"],
   "er.page": ["Page {n} could not be processed. Try again, or delete that page", "第 {n} 頁處理失敗，請再試一次，或刪除這一頁", "第 {n} 页处理失败，请再试一次，或删除这一页"],
-  "er.leftOut": ["Not everything is in the file", "有文件沒有匯出", "有文档没有导出"],
+  "er.leftOut": ["Not everything is in the file", "有文件沒有匯出", "有文件没有导出"],
   "er.leftOut.body": [
     "The PDF of these documents could not be made: {names}. Their pages are still in the app. Open them there and try again.",
     "這些文件的 PDF 沒有做成：{names}。頁面都還在 App 裡，請打開文件再試一次。",
@@ -110,8 +109,8 @@ export const DOCS_CATALOG = {
   "er.memory": ["Too large for this phone’s memory. Try fewer pages", "內容太大，手機記憶體不夠，請分幾次做", "内容太大，手机内存不够，请分几次做"],
   "er.offline": ["No connection", "連不上網路", "连不上网络"],
   "er.fileGone": ["The file is no longer there", "檔案已經不在了", "文件已经不在了"],
-  "er.lastPage": ["A document needs at least one page", "文件至少要有一頁", "文档至少要有一页"],
-  "er.gone": ["This document is gone", "這份文件已經不在了", "这份文档已经不在了"],
+  "er.lastPage": ["A document needs at least one page", "文件至少要有一頁", "文件至少要有一页"],
+  "er.gone": ["This document is gone", "這份文件已經不在了", "这份文件已经不在了"],
 
   // Document page
   "dp.add": ["Add pages", "加頁", "加页"],
@@ -121,7 +120,7 @@ export const DOCS_CATALOG = {
   "dp.pdfFailed": ["The PDF could not be written. Your pages are safe.", "PDF 沒有寫成功，頁面都還在。", "PDF 没有写成功，页面都还在。"],
   "dp.retry": ["Try again", "再試一次", "再试一次"],
   "dp.confirm.ok": ["Looks right", "沒問題", "没问题"],
-  "dp.empty": ["This document is gone", "這份文件已經不在了", "这份文档已经不在了"],
+  "dp.empty": ["This document is gone", "這份文件已經不在了", "这份文件已经不在了"],
   "dp.added": ["{count, plural, one {# page} other {# pages}} added", "已加入 {count} 頁", "已加入 {count} 页"],
 
   "dp.sorted": ["Filed for you", "已自動整理", "已自动整理"],
@@ -146,10 +145,10 @@ export const DOCS_CATALOG = {
   "pm.rotate": ["Rotate", "旋轉", "旋转"],
   "pm.extract": ["Extract", "抽出", "提取"],
   "pm.moveCopy": ["Move", "移動 / 複製", "移动 / 复制"],
-  "pm.last": ["A document needs at least one page. Delete the document instead?", "文件至少要留一頁。要刪除整份文件嗎？", "文档至少要留一页。要删除整份文档吗？"],
-  "pm.deleteDoc": ["Delete document", "刪除文件", "删除文档"],
+  "pm.last": ["A document needs at least one page. Delete the document instead?", "文件至少要留一頁。要刪除整份文件嗎？", "文件至少要留一页。要删除整份文件吗？"],
+  "pm.deleteDoc": ["Delete document", "刪除文件", "删除文件"],
   "pm.deleted": ["{count, plural, one {# page} other {# pages}} deleted", "已刪除 {count} 頁", "已删除 {count} 页"],
-  "pm.extracted": ["{count, plural, one {# page} other {# pages}} saved as a new document", "{count} 頁已存成新文件", "{count} 页已存为新文档"],
+  "pm.extracted": ["{count, plural, one {# page} other {# pages}} saved as a new document", "{count} 頁已存成新文件", "{count} 页已存为新文件"],
   "pm.count": ["{count, plural, one {# page} other {# pages}}", "共 {count} 頁", "共 {count} 页"],
   "pm.none": ["Tap pages to choose them", "點一下頁面就能選取", "点一下页面就能选择"],
   "pm.collage": ["Collage", "拼圖", "拼图"],
@@ -157,17 +156,17 @@ export const DOCS_CATALOG = {
   "pm.saved": ["{count, plural, one {# picture} other {# pictures}} saved to Photos", "{count} 張圖片已存到相簿", "{count} 张图片已存到相册"],
   "pm.reordered": ["New order saved", "已調整順序", "已调整顺序"],
   "pm.split.every": ["Every {count, plural, one {page} other {# pages}}", "每 {count} 頁一份", "每 {count} 页一份"],
-  "pm.split.title": ["Split document", "拆分文件", "拆分文档"],
-  "pm.split.body": ["Tap the pages where a new document starts. The original stays as it is.", "點一下頁面，新文件就從那一頁開始。原來的文件不會改變。", "点一下页面，新文档就从那一页开始。原来的文档不会改变。"],
-  "pm.split.doc": ["Document {number}", "文件 {number}", "文档 {number}"],
-  "pm.split.go": ["Split into {count} documents", "拆成 {count} 份文件", "拆成 {count} 份文档"],
-  "pm.split.done": ["Split into {count} documents", "已拆成 {count} 份文件", "已拆成 {count} 份文档"],
+  "pm.split.title": ["Split document", "拆分文件", "拆分文件"],
+  "pm.split.body": ["Tap the pages where a new document starts. The original stays as it is.", "點一下頁面，新文件就從那一頁開始。原來的文件不會改變。", "点一下页面，新文件就从那一页开始。原来的文件不会改变。"],
+  "pm.split.doc": ["Document {number}", "文件 {number}", "文件 {number}"],
+  "pm.split.go": ["Split into {count} documents", "拆成 {count} 份文件", "拆成 {count} 份文件"],
+  "pm.split.done": ["Split into {count} documents", "已拆成 {count} 份文件", "已拆成 {count} 份文件"],
 
   // Details
   "di.title": ["Details", "詳細資料", "详细信息"],
   "di.size": ["Size", "大小", "大小"],
   "di.added": ["Added", "加入時間", "添加时间"],
-  "di.date": ["Document date", "文件日期", "文档日期"],
+  "di.date": ["Document date", "文件日期", "文件日期"],
   "di.history": ["History", "修改記錄", "修改记录"],
   "di.history.note": ["Every edit keeps the version before it. The original photo is never changed.", "每次修改都會保留前一版，原始照片不會被改動。", "每次修改都会保留前一版，原始照片不会被改动。"],
   "di.restore": ["Restore", "還原", "还原"],
@@ -193,6 +192,6 @@ export const DOCS_CATALOG = {
   "di.inWallet": ["Now in your ID wallet", "已放進證件夾", "已放进证件夹"],
   "di.version": ["Version {number}", "第 {number} 版", "第 {number} 版"],
   "di.allVersions": ["Show all {count} versions", "顯示全部 {count} 個版本", "显示全部 {count} 个版本"],
-  "di.restore.body": ["The document looks the way it did then. The versions after it stay in the history.", "文件會回到當時的樣子，之後的版本仍然保留在記錄裡。", "文档会回到当时的样子，之后的版本仍然保留在记录里。"],
+  "di.restore.body": ["The document looks the way it did then. The versions after it stay in the history.", "文件會回到當時的樣子，之後的版本仍然保留在記錄裡。", "文件会回到当时的样子，之后的版本仍然保留在记录里。"],
   "di.noFields": ["Nothing was found on this page yet.", "還沒有整理出欄位。", "还没有整理出字段。"],
 } satisfies Record<string, Row>;
